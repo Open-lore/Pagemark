@@ -1,4 +1,3 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -6,20 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LayoutService } from './layout.service';
 import { LocalStorageService } from '../service/local-storage.service';
-import { UserService } from '../../features/settings/user-management/user.service';
 
 describe('LayoutService', () => {
   let service: LayoutService;
   let routerEvents: Subject<unknown>;
-  const currentUser = signal({
-    id: 7,
-    userSettings: {
-      sidebarLibrarySorting: { field: 'id', order: 'DESC' },
-      sidebarShelfSorting: { field: 'name', order: 'asc' },
-      sidebarMagicShelfSorting: { field: 'id', order: 'asc' },
-    },
-  } as never);
-  const updateUserSetting = vi.fn();
   let resizeListener: (() => void) | undefined;
   let mobileShellActive = false;
   const localStorageService = {
@@ -53,7 +42,6 @@ describe('LayoutService', () => {
       providers: [
         LayoutService,
         { provide: LocalStorageService, useValue: localStorageService },
-        { provide: UserService, useValue: { currentUser, updateUserSetting } },
         {
           provide: Router,
           useValue: {
@@ -65,7 +53,6 @@ describe('LayoutService', () => {
     });
 
     service = TestBed.inject(LayoutService);
-    TestBed.flushEffects();
   });
 
   afterEach(() => {
@@ -73,17 +60,25 @@ describe('LayoutService', () => {
     vi.restoreAllMocks();
     localStorageService.get.mockClear();
     localStorageService.set.mockClear();
-    updateUserSetting.mockClear();
   });
 
-  it('opens and closes the mobile drawer', () => {
-    vi.spyOn(service, 'isDesktop').mockReturnValue(false);
-
-    expect(service.mobileDrawerOpen()).toBe(false);
+  it('opens the mobile drawer, and closing it ends sidebar editing', () => {
     service.openMobileSidebar();
+    service.sidebarEditing.set(true);
     expect(service.mobileDrawerOpen()).toBe(true);
+
     service.closeMobileSidebar();
     expect(service.mobileDrawerOpen()).toBe(false);
+    expect(service.sidebarEditing()).toBe(false);
+  });
+
+  it('shows the desktop sidebar expanded while it is being edited, without changing the preference', () => {
+    service.toggleSidebarCollapsed();
+    expect(service.desktopSidebarCollapsed()).toBe(true);
+
+    service.sidebarEditing.set(true);
+    expect(service.desktopSidebarCollapsed()).toBe(false);
+    expect(service.sidebarCollapsed()).toBe(true);
   });
 
   it('derives desktop state from the mobile shell CSS state', () => {
@@ -116,18 +111,6 @@ describe('LayoutService', () => {
     expect(localStorageService.set).toHaveBeenCalledWith('sidebarCollapsed', true);
   });
 
-  it('hydrates sidebar sort preferences from the current user', () => {
-    expect(service.librarySort()).toEqual({ field: 'id', order: 'desc' });
-    expect(service.shelfSort()).toEqual({ field: 'name', order: 'asc' });
-    expect(service.magicShelfSort()).toEqual({ field: 'id', order: 'asc' });
-  });
-
-  it('persists sidebar sort changes through UserService', () => {
-    service.setLibrarySort({ field: 'name', order: 'asc' });
-
-    expect(service.librarySort()).toEqual({ field: 'name', order: 'asc' });
-    expect(updateUserSetting).toHaveBeenCalledWith(7, 'sidebarLibrarySorting', { field: 'name', order: 'asc' });
-  });
 
   it('seeds currentPath from the router URL without query string', () => {
     expect(service.currentPath()).toBe('/dashboard');

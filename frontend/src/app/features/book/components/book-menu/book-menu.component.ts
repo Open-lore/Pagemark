@@ -33,6 +33,7 @@ import {
   ShelfMembershipMenuComponent,
   type ShelfMembershipItem,
 } from '../../../../shared/components/shelf-menu/shelf-membership-menu.component';
+import {orderShelvesBySidebarLayout} from '../../../../shared/layout/layout-sidebar/sidebar-layout';
 import {UserService} from '../../../settings/user-management/user.service';
 import {MetadataSourceCommandService} from '../../../metadata/sources/metadata-source-command.service';
 import {BookCommandService} from '../../data/book-command.service';
@@ -189,9 +190,9 @@ export class BookMenuComponent {
       return [];
     }
     const onShelfIds = overlayShelfIds(book, this.pendingShelfMembership().get(book.id));
-    const currentUserId = this.userService.currentUser()?.id;
-    return (this.shelvesQuery.data() ?? [])
-      .filter(shelf => shelf.userId === currentUserId)
+    const currentUser = this.userService.currentUser();
+    const userShelves = (this.shelvesQuery.data() ?? []).filter(shelf => shelf.userId === currentUser?.id);
+    return orderShelvesBySidebarLayout(userShelves, currentUser?.userSettings.sidebarLayout)
       .map(shelf => ({id: shelf.id, name: shelf.name, checked: onShelfIds.has(shelf.id)}));
   });
   private readonly shownFile = computed(() => this.fileSnapshot() ?? this.book()?.primaryFile);

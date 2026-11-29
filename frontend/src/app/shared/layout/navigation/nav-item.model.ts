@@ -18,6 +18,7 @@ export interface SidebarLeaf extends NavItem {
   bookScope?: BookBrowseScope | null;
   bookCount?: number;
   unhealthy?: boolean;
+  pinned?: boolean;
 }
 
 /** A heading that groups leaves in the sidebar. */

@@ -4,9 +4,11 @@ import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.exception.APIException;
 import org.booklore.mapper.custom.BookLoreUserTransformer;
 import org.booklore.model.dto.BookLoreUser;
+import org.booklore.model.dto.request.UpdateUserSettingRequest;
 import org.booklore.model.dto.request.UserProfileUpdateRequest;
 import org.booklore.model.entity.BookLoreUserEntity;
 import org.booklore.model.entity.UserPermissionsEntity;
+import org.booklore.model.entity.UserSettingEntity;
 import org.booklore.repository.LibraryRepository;
 import org.booklore.repository.UserRepository;
 import org.booklore.service.audit.AuditService;
@@ -16,10 +18,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,8 +50,8 @@ class UserServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
-    @Mock
-    private ObjectMapper objectMapper;
+    @Spy
+    private ObjectMapper objectMapper = new ObjectMapper();
 
     @Mock
     private BookLoreUserTransformer bookLoreUserTransformer;
@@ -246,6 +252,55 @@ class UserServiceTest {
                 .hasMessageContaining("permission to update this User");
 
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void updateUserSetting_validatesAndPersistsSidebarLayout() {
+        BookLoreUserEntity user = userEntity(1L);
+        user.setSettings(new HashSet<>());
+        UpdateUserSettingRequest request = new UpdateUserSettingRequest();
+        request.setKey("sidebarLayout");
+        request.setValue(Map.of(
+                "shelf", Map.of("sort", "manual", "order", List.of("shelf:2", "shelf:1")),
+                "main", Map.of("hidden", List.of("notebook"))
+        ));
+
+        when(userRepository.findByIdWithSettings(1L)).thenReturn(Optional.of(user));
+
+        userService.updateUserSetting(1L, request);
+
+        verify(userRepository).save(user);
+        UserSettingEntity saved = user.getSettings().iterator().next();
+        assertThat(saved.getSettingKey()).isEqualTo("sidebarLayout");
+        assertThat(saved.getSettingValue()).contains("\"sort\":\"manual\"");
+        assertThat(saved.getSettingValue()).contains("\"hidden\":[]");
+        assertThat(saved.getSettingValue()).contains("\"order\":[]");
+    }
+
+    @Test
+    void updateUserSetting_rejectsInvalidSidebarLayout() {
+        BookLoreUserEntity user = userEntity(1L);
+        user.setSettings(new HashSet<>());
+        UpdateUserSettingRequest badSort = new UpdateUserSettingRequest();
+        badSort.setKey("sidebarLayout");
+        badSort.setValue(Map.of("shelf", Map.of("sort", "random", "order", List.of(), "hidden", List.of())));
+
+        when(userRepository.findByIdWithSettings(1L)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> userService.updateUserSetting(1L, badSort))
+                .isInstanceOf(APIException.class)
+                .hasMessageContaining("Unsupported sidebar sort");
+
+        UpdateUserSettingRequest badShape = new UpdateUserSettingRequest();
+        badShape.setKey("sidebarLayout");
+        badShape.setValue("not-a-layout");
+
+        assertThatThrownBy(() -> userService.updateUserSetting(1L, badShape))
+                .isInstanceOf(APIException.class)
+                .hasMessageContaining("Invalid sidebar layout");
+
+        verify(userRepository, never()).save(any());
+        assertThat(user.getSettings()).isEmpty();
     }
 
     private BookLoreUserEntity userEntity(Long id) {

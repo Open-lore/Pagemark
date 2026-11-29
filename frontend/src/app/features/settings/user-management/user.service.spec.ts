@@ -42,9 +42,6 @@ function buildUserSettings(overrides: Partial<UserSettings> = {}): UserSettings 
     },
     cbxReaderSetting: {pageSpread: 'EVEN', pageViewMode: 'SINGLE_PAGE', fitMode: 'AUTO'},
     newPdfReaderSetting: {pageSpread: 'EVEN', pageViewMode: 'SINGLE_PAGE', fitMode: 'AUTO'},
-    sidebarLibrarySorting: {field: 'name', order: 'ASC'},
-    sidebarShelfSorting: {field: 'name', order: 'ASC'},
-    sidebarMagicShelfSorting: {field: 'name', order: 'ASC'},
     metadataCenterViewMode: 'route',
     enableSeriesView: true,
     entityViewPreferences: {

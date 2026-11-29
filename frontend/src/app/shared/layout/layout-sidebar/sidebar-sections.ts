@@ -11,7 +11,6 @@ import {
 } from '../../../features/book/browse/book-browse-scope';
 import { NavItem, SidebarLeaf, SidebarSection } from '../navigation/nav-item.model';
 import { buildBrowseNavItems, findPageNavItem, ShellNavPermissions } from '../navigation/nav-catalog';
-import { SortPref } from '../sidebar-sort-preferences';
 
 export interface MainCounts {
   series: number;
@@ -33,15 +32,8 @@ type TranslateFn = (key: string) => string;
  */
 type WithId<T extends { id?: number | null }> = T & { id: number };
 
-function withIds<T extends { id?: number | null }>(items: T[]): WithId<T>[] {
-  return items.filter((item): item is WithId<T> => item.id != null);
-}
-
-function sortEntities<T extends { id: number; name: string }>(items: T[], pref: SortPref): T[] {
-  const sorted = [...items].sort((a, b) =>
-    pref.field === 'id' ? a.id - b.id : a.name.localeCompare(b.name)
-  );
-  return pref.order === 'desc' ? sorted.reverse() : sorted;
+function inCreationOrder<T extends { id?: number | null }>(items: T[]): WithId<T>[] {
+  return items.filter((item): item is WithId<T> => item.id != null).sort((a, b) => a.id - b.id);
 }
 
 export function buildMainSection(
@@ -78,18 +70,14 @@ function browseItemBookCount(itemId: string, counts: MainCounts): number | undef
 
 export function buildLibrarySection(
   libraries: Library[],
-  sort: SortPref,
   translate: TranslateFn,
   deps: LibrarySectionDeps,
-): SidebarSection[] {
-  const sorted = sortEntities(withIds(libraries), sort);
-  if (sorted.length === 0 && !deps.create) return [];
-
-  return [{
+): SidebarSection {
+  return {
     id: 'library',
     label: translate('layout.menu.libraries'),
     create: deps.create ?? undefined,
-    items: sorted.map((library) => ({
+    items: inCreationOrder(libraries).map((library) => ({
       id: `library:${library.id}`,
       label: library.name,
       menuTarget: {type: 'library', entity: library},
@@ -99,19 +87,15 @@ export function buildLibrarySection(
       bookScope: libraryBrowseScope(library.id),
       unhealthy: deps.health.isUnhealthy(library.id),
     })),
-  }];
+  };
 }
 
 export function buildShelfSection(
   shelves: Shelf[],
-  sort: SortPref,
   translate: TranslateFn,
   create: NavItem | null,
-): SidebarSection[] {
-  const sorted = sortEntities(withIds(shelves), sort);
-  const pinned = sorted.find((shelf) => shelf.systemKey === 'kobo');
-
-  return [{
+): SidebarSection {
+  return {
     id: 'shelf',
     label: translate('layout.menu.shelves'),
     create: create ?? undefined,
@@ -122,36 +106,32 @@ export function buildShelfSection(
         icon: 'book-dashed',
         routerLink: ['/unshelved-books'],
         bookScope: UNSHELVED_BROWSE_SCOPE,
+        pinned: true,
       },
-      ...(pinned ? [toShelfNavItem(pinned)] : []),
-      ...sorted.filter((shelf) => shelf !== pinned).map(toShelfNavItem),
+      ...inCreationOrder(shelves).map((shelf): SidebarLeaf => ({
+        id: `shelf:${shelf.id}`,
+        label: shelf.name,
+        menuTarget: {type: 'shelf', entity: shelf},
+        icon: shelf.icon || undefined,
+        iconType: shelf.iconType ?? undefined,
+        routerLink: [`/shelf/${shelf.id}/books`],
+        bookScope: shelfBrowseScope(shelf.id),
+        pinned: shelf.systemKey === 'kobo',
+      })),
     ],
-  }];
-}
-
-function toShelfNavItem(shelf: WithId<Shelf>): SidebarLeaf {
-  return {
-    id: `shelf:${shelf.id}`,
-    label: shelf.name,
-    menuTarget: {type: 'shelf', entity: shelf},
-    icon: shelf.icon || undefined,
-    iconType: shelf.iconType ?? undefined,
-    routerLink: [`/shelf/${shelf.id}/books`],
-    bookScope: shelfBrowseScope(shelf.id),
   };
 }
 
 export function buildMagicShelfSection(
   shelves: MagicShelf[],
-  sort: SortPref,
   translate: TranslateFn,
   create: NavItem | null,
-): SidebarSection[] {
-  return [{
+): SidebarSection {
+  return {
     id: 'magicShelf',
     label: translate('layout.menu.magicShelves'),
     create: create ?? undefined,
-    items: sortEntities(withIds(shelves), sort).map((shelf) => ({
+    items: inCreationOrder(shelves).map((shelf) => ({
       id: `magicShelf:${shelf.id}`,
       label: shelf.name,
       menuTarget: {type: 'magicShelf', entity: shelf},
@@ -160,5 +140,5 @@ export function buildMagicShelfSection(
       routerLink: [`/magic-shelf/${shelf.id}/books`],
       bookScope: magicShelfBrowseScope(shelf.id),
     })),
-  }];
+  };
 }

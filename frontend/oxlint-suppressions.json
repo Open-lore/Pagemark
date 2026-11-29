@@ -240,14 +240,8 @@
     }
   },
   "src/app/features/book/components/shelf-assigner/shelf-assigner.component.ts": {
-    "anti-slop/no-chained-type-assertions": {
-      "count": 2
-    },
-    "anti-slop/no-unsafe-dictionary-type": {
-      "count": 2
-    },
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 5
+      "count": 1
     },
     "typescript/no-floating-promises": {
       "count": 1

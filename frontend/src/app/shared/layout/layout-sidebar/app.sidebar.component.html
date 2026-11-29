@@ -1,4 +1,5 @@
 <ng-container *transloco="let t; prefix: 'layout.menu'">
+@let editInert = layoutService.sidebarEditing() ? '' : null;
 <div class="flex h-full min-h-0 flex-col">
   <div
     class="mb-4.5 flex items-center gap-1 pt-3.5 group-data-[collapsed]/sidebar:mb-1
@@ -7,120 +8,122 @@
       mobile-shell:pr-[calc(--spacing(3.5)+var(--safe-edge-right))]
       mobile-shell:pl-[calc(--spacing(3.5)+var(--safe-edge-left))] mobile-shell:landscape:pr-3.5"
   >
-    <a
-      class="mr-auto inline-flex h-8 shrink-0 items-center rounded-md px-2 text-text focus-visible:outline-2
-        focus-visible:-outline-offset-2 focus-visible:outline-primary group-data-[collapsed]/sidebar:hidden
-        pointer-coarse:h-10 mobile-shell:px-3"
-      [routerLink]="['/dashboard']"
-      [attr.aria-label]="t('goToDashboard')"
-    >
-      <svg class="h-6 w-auto shrink-0" viewBox="0 0 100 126" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M25.8062 106.614V113.077V119.537V126L32.2559 119.537L38.7093 126V119.537V113.077V106.614H25.8062Z" fill="var(--color-logo-bookmark)"/>
-        <path d="M38.7093 29.0758H96.7715C98.5535 29.0758 99.9964 27.6307 99.9964 25.846V3.22984C99.9964 1.44512 98.5535 0 96.7715 0H12.9031C10.5512 0 8.35077 0.63224 6.44975 1.73414C4.49102 2.86856 2.86054 4.50155 1.72787 6.4633C0.631268 8.36363 0 10.5674 0 12.923V106.614C0 113.753 5.7752 119.537 12.9031 119.537H21.1529V113.077H12.9031C9.33915 113.077 6.44975 110.183 6.44975 106.614C6.44975 103.044 9.33915 100.15 12.9031 100.15H93.5466C97.1106 100.15 100 97.2566 100 93.6871V41.9988C100 38.4293 97.1106 35.5355 93.5466 35.5355H38.7093C36.9273 35.5355 35.4845 36.9806 35.4845 38.7653V61.3815C35.4845 63.1662 36.9273 64.6113 38.7093 64.6113H67.7404C69.5224 64.6113 70.9653 66.0564 70.9653 67.8412C70.9653 69.6259 69.5224 71.071 67.7404 71.071H38.7093C33.3634 71.071 29.0311 66.732 29.0311 61.3779V38.7617C29.0311 33.4076 33.3634 29.0686 38.7093 29.0686V29.0758Z" fill="url(#sidebar-brand-primary-gradient)"/>
-        <path d="M96.7715 113.077H43.5539V119.537H96.7715C98.5535 119.537 99.9964 118.092 99.9964 116.307C99.9964 114.522 98.5535 113.077 96.7715 113.077Z" fill="url(#sidebar-brand-secondary-gradient)"/>
-        <defs>
-          <linearGradient id="sidebar-brand-primary-gradient" x1="50" y1="0" x2="50" y2="119.537" gradientUnits="userSpaceOnUse">
-            <stop offset="0" style="stop-color: var(--color-logo-start)"/>
-            <stop offset="1" style="stop-color: var(--color-logo-end)"/>
-          </linearGradient>
-          <linearGradient id="sidebar-brand-secondary-gradient" x1="50" y1="0" x2="50" y2="119.537" gradientUnits="userSpaceOnUse">
-            <stop offset="0" style="stop-color: var(--color-logo-start)"/>
-            <stop offset="1" style="stop-color: var(--color-logo-end)"/>
-          </linearGradient>
-        </defs>
-      </svg>
-    </a>
+    <div class="contents *:inert:opacity-50" [attr.inert]="editInert">
+      <a
+        class="mr-auto inline-flex h-8 shrink-0 items-center rounded-md px-2 text-text focus-visible:outline-2
+          focus-visible:-outline-offset-2 focus-visible:outline-primary group-data-[collapsed]/sidebar:hidden
+          pointer-coarse:h-10 mobile-shell:px-3"
+        [routerLink]="['/dashboard']"
+        [attr.aria-label]="t('goToDashboard')"
+      >
+        <svg class="h-6 w-auto shrink-0" viewBox="0 0 100 126" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M25.8062 106.614V113.077V119.537V126L32.2559 119.537L38.7093 126V119.537V113.077V106.614H25.8062Z" fill="var(--color-logo-bookmark)"/>
+          <path d="M38.7093 29.0758H96.7715C98.5535 29.0758 99.9964 27.6307 99.9964 25.846V3.22984C99.9964 1.44512 98.5535 0 96.7715 0H12.9031C10.5512 0 8.35077 0.63224 6.44975 1.73414C4.49102 2.86856 2.86054 4.50155 1.72787 6.4633C0.631268 8.36363 0 10.5674 0 12.923V106.614C0 113.753 5.7752 119.537 12.9031 119.537H21.1529V113.077H12.9031C9.33915 113.077 6.44975 110.183 6.44975 106.614C6.44975 103.044 9.33915 100.15 12.9031 100.15H93.5466C97.1106 100.15 100 97.2566 100 93.6871V41.9988C100 38.4293 97.1106 35.5355 93.5466 35.5355H38.7093C36.9273 35.5355 35.4845 36.9806 35.4845 38.7653V61.3815C35.4845 63.1662 36.9273 64.6113 38.7093 64.6113H67.7404C69.5224 64.6113 70.9653 66.0564 70.9653 67.8412C70.9653 69.6259 69.5224 71.071 67.7404 71.071H38.7093C33.3634 71.071 29.0311 66.732 29.0311 61.3779V38.7617C29.0311 33.4076 33.3634 29.0686 38.7093 29.0686V29.0758Z" fill="url(#sidebar-brand-primary-gradient)"/>
+          <path d="M96.7715 113.077H43.5539V119.537H96.7715C98.5535 119.537 99.9964 118.092 99.9964 116.307C99.9964 114.522 98.5535 113.077 96.7715 113.077Z" fill="url(#sidebar-brand-secondary-gradient)"/>
+          <defs>
+            <linearGradient id="sidebar-brand-primary-gradient" x1="50" y1="0" x2="50" y2="119.537" gradientUnits="userSpaceOnUse">
+              <stop offset="0" style="stop-color: var(--color-logo-start)"/>
+              <stop offset="1" style="stop-color: var(--color-logo-end)"/>
+            </linearGradient>
+            <linearGradient id="sidebar-brand-secondary-gradient" x1="50" y1="0" x2="50" y2="119.537" gradientUnits="userSpaceOnUse">
+              <stop offset="0" style="stop-color: var(--color-logo-start)"/>
+              <stop offset="1" style="stop-color: var(--color-logo-end)"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </a>
 
-    @if (canUploadBooks()) {
+      @if (canUploadBooks()) {
+        <app-button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          [styleClass]="iconButtonClass"
+          [ariaLabel]="t('uploadBook')"
+          [title]="layoutService.desktopSidebarCollapsed() ? '' : t('uploadBook')"
+          [appTooltip]="t('uploadBook')"
+          [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
+          appTooltipPosition="right"
+          (clicked)="openUploadDialog()"
+        >
+          <svg lucideUpload aria-hidden="true"></svg>
+        </app-button>
+      }
+
       <app-button
+        class="group-data-[collapsed]/sidebar:order-first mobile-shell:hidden"
         variant="ghost"
         size="sm"
         iconOnly
         [styleClass]="iconButtonClass"
-        [ariaLabel]="t('uploadBook')"
-        [title]="layoutService.desktopSidebarCollapsed() ? '' : t('uploadBook')"
-        [appTooltip]="t('uploadBook')"
+        [ariaLabel]="layoutService.sidebarCollapsed() ? t('expandSidebar') : t('collapseSidebar')"
+        [ariaExpanded]="!layoutService.sidebarCollapsed()"
+        [title]="layoutService.desktopSidebarCollapsed() ? '' : t('collapseSidebar')"
+        [appTooltip]="t('expandSidebar')"
         [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
         appTooltipPosition="right"
-        (clicked)="openUploadDialog()"
+        (clicked)="layoutService.toggleSidebarCollapsed()"
       >
-        <svg lucideUpload aria-hidden="true"></svg>
-      </app-button>
-    }
-
-    <app-button
-      class="group-data-[collapsed]/sidebar:order-first mobile-shell:hidden"
-      variant="ghost"
-      size="sm"
-      iconOnly
-      [styleClass]="iconButtonClass"
-      [ariaLabel]="layoutService.sidebarCollapsed() ? t('expandSidebar') : t('collapseSidebar')"
-      [ariaExpanded]="!layoutService.sidebarCollapsed()"
-      [title]="layoutService.desktopSidebarCollapsed() ? '' : t('collapseSidebar')"
-      [appTooltip]="t('expandSidebar')"
-      [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
-      appTooltipPosition="right"
-      (clicked)="layoutService.toggleSidebarCollapsed()"
-    >
-      @if (layoutService.sidebarCollapsed()) {
-        <svg lucideChevronsRight aria-hidden="true"></svg>
-      } @else {
-        <svg lucideChevronsLeft aria-hidden="true"></svg>
-      }
-    </app-button>
-
-    <app-button
-      class="hidden! mobile-shell:landscape:inline-block!"
-      cdkOverlayOrigin
-      #notificationsMobileOrigin="cdkOverlayOrigin"
-      variant="ghost"
-      size="sm"
-      iconOnly
-      rounded
-      [styleClass]="iconButtonClass"
-      [ariaLabel]="t('notifications')"
-      ariaHasPopup="dialog"
-      [ariaExpanded]="notificationsOpen()"
-      (clicked)="toggleHeaderNotificationsPopover(notificationsMobileOrigin)"
-    >
-      <span class="relative inline-flex items-center justify-center overflow-visible whitespace-normal">
-        <svg lucideBell aria-hidden="true"></svg>
-        @if (shouldShowNotificationBadge()) {
-          <span [class]="notificationBadgeClass">{{ completedTaskCount() }}</span>
+        @if (layoutService.sidebarCollapsed()) {
+          <svg lucideChevronsRight aria-hidden="true"></svg>
+        } @else {
+          <svg lucideChevronsLeft aria-hidden="true"></svg>
         }
-      </span>
-    </app-button>
+      </app-button>
 
-    <a
-      [class]="landscapeSettingsLinkClass"
-      routerLink="/settings"
-      routerLinkActive
-      ariaCurrentWhenActive="page"
-      [attr.aria-label]="t('settings')"
-    >
-      <svg lucideSettings aria-hidden="true"></svg>
-    </a>
-
-    @if (currentUser(); as user) {
-      <button
-        type="button"
+      <app-button
+        class="hidden! mobile-shell:landscape:inline-block!"
         cdkOverlayOrigin
-        #userMobileOrigin="cdkOverlayOrigin"
-        class="group/mobile-user hidden shrink-0 items-center justify-center rounded-full focus-visible:outline-2
-          focus-visible:-outline-offset-2 focus-visible:outline-primary mobile-shell:landscape:inline-flex
-          mobile-shell:landscape:size-10"
-        [attr.aria-label]="t('profile')"
-        aria-haspopup="dialog"
-        [attr.aria-expanded]="userPopoverOpen() ? 'true' : 'false'"
-        (click)="toggleUserPopover(userMobileOrigin)"
+        #notificationsMobileOrigin="cdkOverlayOrigin"
+        variant="ghost"
+        size="sm"
+        iconOnly
+        rounded
+        [styleClass]="iconButtonClass"
+        [ariaLabel]="t('notifications')"
+        ariaHasPopup="dialog"
+        [ariaExpanded]="notificationsOpen()"
+        (clicked)="toggleHeaderNotificationsPopover(notificationsMobileOrigin)"
       >
-        <span
-          class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-app-sm
-            leading-none font-semibold tracking-wide text-primary uppercase group-hover/mobile-user:bg-primary/20"
-          aria-hidden="true"
-        >{{ userInitials() }}</span>
-      </button>
-    }
+        <span class="relative inline-flex items-center justify-center overflow-visible whitespace-normal">
+          <svg lucideBell aria-hidden="true"></svg>
+          @if (shouldShowNotificationBadge()) {
+            <span [class]="notificationBadgeClass">{{ completedTaskCount() }}</span>
+          }
+        </span>
+      </app-button>
+
+      <a
+        [class]="landscapeSettingsLinkClass"
+        routerLink="/settings"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="t('settings')"
+      >
+        <svg lucideSettings aria-hidden="true"></svg>
+      </a>
+
+      @if (currentUser(); as user) {
+        <button
+          type="button"
+          cdkOverlayOrigin
+          #userMobileOrigin="cdkOverlayOrigin"
+          class="group/mobile-user hidden shrink-0 items-center justify-center rounded-full focus-visible:outline-2
+            focus-visible:-outline-offset-2 focus-visible:outline-primary
+            mobile-shell:landscape:inline-flex mobile-shell:landscape:size-10"
+          [attr.aria-label]="t('profile')"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="userPopoverOpen() ? 'true' : 'false'"
+          (click)="toggleUserPopover(userMobileOrigin)"
+        >
+          <span
+            class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-app-sm
+              leading-none font-semibold tracking-wide text-primary uppercase group-hover/mobile-user:bg-primary/20"
+            aria-hidden="true"
+          >{{ userInitials() }}</span>
+        </button>
+      }
+    </div>
 
     <app-button
       class="hidden! mobile-shell:inline-block!"
@@ -135,7 +138,7 @@
     </app-button>
   </div>
 
-  <div class="pb-3 mobile-shell:hidden">
+  <div class="pb-3 inert:opacity-50 mobile-shell:hidden" [attr.inert]="editInert">
     <button
       type="button"
       class="flex h-8 w-full min-w-0 items-center gap-2 rounded-md bg-text/5 px-2 text-left text-app-base text-text
@@ -173,28 +176,15 @@
     <ul
       class="mobile-shell:pr-[calc(--spacing(3.5)+var(--safe-edge-right))]
         mobile-shell:pl-[calc(--spacing(3.5)+var(--safe-edge-left))] mobile-shell:landscape:pr-3.5"
+      [attr.inert]="savingSidebar() ? '' : null"
     >
       @for (section of sections(); track section.id) {
         <li
           appSidebarSection
           [item]="section"
-        >
-          @if (section.create; as create) {
-            <app-button
-              sidebarSectionAction
-              class="pointer-coarse:-mr-2"
-              variant="ghost"
-              size="sm"
-              iconOnly
-              [styleClass]="sectionActionClass"
-              [ariaLabel]="create.label"
-              [title]="create.label"
-              (clicked)="create.action?.()"
-            >
-              <svg lucidePlus aria-hidden="true"></svg>
-            </app-button>
-          }
-        </li>
+          (toggleItemHidden)="onToggleSectionItemHidden(section.id, $event)"
+          (sortChange)="onSortSection(section.id, $event)"
+        ></li>
       }
     </ul>
   </div>
@@ -202,9 +192,49 @@
   <div class="flex flex-col gap-1.5 border-t border-border pt-2 group-data-[collapsed]/sidebar:gap-1
     mobile-shell:mr-[calc(--spacing(3.5)+var(--safe-edge-right))] mobile-shell:mb-(--safe-edge-panel-bottom)
     mobile-shell:ml-[calc(--spacing(3.5)+var(--safe-edge-left))] mobile-shell:gap-2 mobile-shell:pt-2.5
-    mobile-shell:landscape:hidden"
+    mobile-shell:landscape:mr-3.5 mobile-shell:landscape:not-data-[editing]:hidden"
+    [attr.data-editing]="layoutService.sidebarEditing() ? '' : null"
   >
-    <div class="flex items-center gap-1 group-data-[collapsed]/sidebar:flex-col">
+    @if (layoutService.sidebarEditing()) {
+      <div class="mb-1.5 flex flex-col gap-2">
+        <app-button
+          fluid
+          size="sm"
+          tone="primary"
+          variant="solid"
+          styleClass="transition-none"
+          [label]="'common.save' | transloco"
+          [loading]="savingSidebar()"
+          (clicked)="saveSidebar()"
+        />
+        <div class="flex flex-wrap gap-2">
+          <app-button
+            class="flex-1"
+            fluid
+            size="sm"
+            styleClass="transition-none"
+            [label]="t('resetSidebar')"
+            [disabled]="savingSidebar()"
+            (clicked)="resetSidebarDraft()"
+          />
+          <app-button
+            class="flex-1"
+            fluid
+            size="sm"
+            styleClass="transition-none"
+            [label]="'common.cancel' | transloco"
+            [disabled]="savingSidebar()"
+            (clicked)="endSidebarEdit()"
+          />
+        </div>
+      </div>
+    }
+
+    <div
+      class="flex items-center gap-1 group-data-[collapsed]/sidebar:flex-col inert:opacity-50
+        mobile-shell:landscape:hidden"
+      [attr.inert]="editInert"
+    >
       @if (currentUser(); as user) {
         <button
           type="button"
@@ -375,6 +405,11 @@
                 <span>{{ 'settingsProfile.title' | transloco }}</span>
               </button>
             }
+
+            <button type="button" [class]="userMenuActionClass" (click)="startEditingSidebar()">
+              <svg lucidePencil aria-hidden="true"></svg>
+              <span>{{ t('editSidebar') }}</span>
+            </button>
 
             <div class="flex flex-col-reverse">
               <button

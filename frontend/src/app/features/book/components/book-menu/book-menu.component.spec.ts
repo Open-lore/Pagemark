@@ -11,6 +11,7 @@ import {MetadataSourceCommandService} from '../../../metadata/sources/metadata-s
 import {BookCommandService} from '../../data/book-command.service';
 import {ShelfCommandService} from '../../../shelf/data/shelf-command.service';
 import {ShelfQueryService} from '../../../shelf/data/shelf-query.service';
+import type {SidebarLayout} from '../../../../shared/layout/layout-sidebar/sidebar-layout';
 import {BookSummary} from '../../data/book-response.models';
 import {BookDialogHelperService} from '../../service/book-dialog-helper.service';
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
@@ -45,23 +46,27 @@ describe('BookMenuComponent row gating', () => {
   let fixture: ComponentFixture<BookMenuComponent>;
   let element: HTMLElement;
   let permissions: WritableSignal<Permissions>;
+  let sidebarLayout: WritableSignal<SidebarLayout | undefined>;
+  let queryClient: ReturnType<typeof createQueryClientHarness>['queryClient'];
   let diskType: WritableSignal<string>;
   let regenerateCover: ReturnType<typeof vi.fn>;
   let generateCover: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     permissions = signal(NO_PERMISSIONS);
+    sidebarLayout = signal<SidebarLayout | undefined>(undefined);
     diskType = signal('LOCAL');
     regenerateCover = vi.fn(() => Promise.resolve());
     generateCover = vi.fn(() => Promise.resolve());
     const harness = createQueryClientHarness();
+    queryClient = harness.queryClient;
 
     TestBed.configureTestingModule({
       imports: [BookMenuComponent, getTranslocoModule()],
       providers: [
         ...harness.providers,
         provideRouter([{path: '**', children: []}]),
-        {provide: UserService, useValue: {currentUser: () => ({id: 1, permissions: permissions()})}},
+        {provide: UserService, useValue: {currentUser: () => ({id: 1, permissions: permissions(), userSettings: {sidebarLayout: sidebarLayout()}})}},
         {provide: ShelfQueryService, useValue: {shelves: () => ({queryKey: ['shelves'], queryFn: () => []})}},
         {provide: MetadataSourceCommandService, useValue: {refreshMetadata: () => ({mutationFn: () => Promise.resolve()})}},
         {provide: BookCommandService, useValue: {
@@ -252,5 +257,16 @@ describe('BookMenuComponent row gating', () => {
     expect(hasSubmenu('Delete')).toBe(true);
     expect(submenuLabels('Download')).toEqual(['warden.epub (2.00 MB)', 'warden.pdf (30.0 MB)', 'warden.opf']);
     expect(submenuLabels('Delete')).toEqual(['Book & all files', 'warden.pdf (30.0 MB)', 'warden.opf']);
+  });
+
+  it('orders shelf submenu items using the sidebar shelf layout', () => {
+    queryClient.setQueryData(['shelves'], [
+      {id: 1, name: 'Zulu', userId: 1, publicShelf: false},
+      {id: 2, name: 'Alpha', userId: 1, publicShelf: false},
+      {id: 3, name: 'Foreign', userId: 2, publicShelf: false},
+    ]);
+    sidebarLayout.set({shelf: {sort: 'nameAsc', order: [], hidden: []}});
+
+    expect(fixture.componentInstance['shelves']().map(shelf => shelf.name)).toEqual(['Alpha', 'Zulu']);
   });
 });

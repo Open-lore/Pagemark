@@ -4,7 +4,7 @@ import {lastValueFrom, Observable} from 'rxjs';
 import {tap} from 'rxjs/operators';
 import {injectQuery, queryOptions, QueryClient} from '@tanstack/angular-query';
 
-import {Shelf} from '../model/shelf.model';
+import {isKoboShelf, Shelf} from '../model/shelf.model';
 import {shelfQueryKeys} from '../../shelf/data/shelf-query-keys';
 import {invalidateAllBookCaches} from './legacy-book-cache';
 import {SHELVES_QUERY_KEY} from './shelf-query-keys';
@@ -12,9 +12,6 @@ import {BookService} from './book.service';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {Book} from '../model/book.model';
 import {AuthService} from '../../../shared/service/auth.service';
-
-const KOBO_SHELF_NAME = 'Kobo';
-const KOBO_SHELF_ICON = 'pi pi-tablet';
 
 @Service()
 export class ShelfService {
@@ -104,7 +101,7 @@ export class ShelfService {
   }
 
   private getSystemKey(shelf: Shelf): Shelf['systemKey'] {
-    return shelf.name === KOBO_SHELF_NAME && shelf.icon === KOBO_SHELF_ICON ? 'kobo' : null;
+    return isKoboShelf(shelf) ? 'kobo' : null;
   }
 
 }

@@ -6,6 +6,7 @@ import { Library } from '../../book/model/library.model';
 import { catchError, map, tap } from 'rxjs/operators';
 import { AuthService } from '../../../shared/service/auth.service';
 import { DashboardConfig } from '../../dashboard/models/dashboard-config.model';
+import type { SidebarLayout } from '../../../shared/layout/layout-sidebar/sidebar-layout';
 import { injectQuery, queryOptions, QueryClient } from '@tanstack/angular-query';
 import { CURRENT_USER_QUERY_KEY } from './user-query-keys';
 import { AppTheme, CustomPrimary } from '../../../shared/model/app-state.model';
@@ -37,21 +38,6 @@ export interface EntityViewPreferenceOverride {
   entityType: 'LIBRARY' | 'SHELF' | 'MAGIC_SHELF';
   entityId: number;
   preferences: EntityViewPreference;
-}
-
-export interface SidebarLibrarySorting {
-  field: string;
-  order: string;
-}
-
-export interface SidebarShelfSorting {
-  field: string;
-  order: string;
-}
-
-export interface SidebarMagicShelfSorting {
-  field: string;
-  order: string;
 }
 
 export interface PerBookSetting {
@@ -232,9 +218,7 @@ export interface UserSettings {
   ebookReaderSetting: EbookReaderSetting;
   cbxReaderSetting: CbxReaderSetting;
   newPdfReaderSetting: NewPdfReaderSetting;
-  sidebarLibrarySorting: SidebarLibrarySorting;
-  sidebarShelfSorting: SidebarShelfSorting;
-  sidebarMagicShelfSorting: SidebarMagicShelfSorting;
+  sidebarLayout?: SidebarLayout;
   metadataCenterViewMode: 'route' | 'dialog';
   enableSeriesView: boolean;
   entityViewPreferences: EntityViewPreferences;
@@ -436,7 +420,7 @@ export class UserService {
     );
   }
 
-  updateUserSetting(userId: number, key: string, value: unknown, onError?: () => void): void {
+  updateUserSetting(userId: number, key: string, value: unknown, onError?: () => void, onSuccess?: () => void): void {
     const payload = {
       key,
       value
@@ -452,6 +436,7 @@ export class UserService {
           const updatedUser = { ...currentUser, userSettings: updatedSettings };
           this.queryClient.setQueryData(CURRENT_USER_QUERY_KEY, updatedUser);
         }
+        onSuccess?.();
       },
       error: onError,
     });

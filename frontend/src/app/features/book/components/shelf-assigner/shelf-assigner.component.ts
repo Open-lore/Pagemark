@@ -18,6 +18,7 @@ import {InputText} from '@openng/optimus-ui/inputtext';
 import {IconField} from '@openng/optimus-ui/iconfield';
 import {InputIcon} from '@openng/optimus-ui/inputicon';
 import {IconSelection, toIconSelection} from '../../../../shared/icons/icon-selection';
+import {orderShelvesBySidebarLayout} from '../../../../shared/layout/layout-sidebar/sidebar-layout';
 
 @Component({
   selector: 'app-shelf-assigner',
@@ -54,18 +55,10 @@ export class ShelfAssignerComponent {
   selectedShelves: Shelf[] = [];
   bookIds: Set<number> = this.dynamicDialogConfig.data.bookIds;
   isMultiBooks: boolean = this.dynamicDialogConfig.data.isMultiBooks;
-  private readonly shelfSortField = computed<'name' | 'id'>(() => {
-    const sorting = this.currentUser()?.userSettings.sidebarShelfSorting;
-    return sorting ? this.validateSortField(sorting.field) : 'name';
-  });
-  private readonly shelfSortOrder = computed<'asc' | 'desc'>(() => {
-    const sorting = this.currentUser()?.userSettings.sidebarShelfSorting;
-    return sorting ? this.validateSortOrder(sorting.order) : 'asc';
-  });
   readonly shelves = computed(() => {
     const user = this.currentUser();
-    const filteredShelves = this.shelfService.shelves().filter(shelf => shelf.userId === user?.id);
-    return this.sortShelves(filteredShelves);
+    const userShelves = this.shelfService.shelves().filter(shelf => shelf.userId === user?.id);
+    return orderShelvesBySidebarLayout(userShelves, user?.userSettings.sidebarLayout);
   });
   private hasInitializedSelectedShelves = false;
 
@@ -142,29 +135,5 @@ export class ShelfAssignerComponent {
     }
     const query = this.searchQuery.trim().toLowerCase();
     return shelves.filter(s => s.name.toLowerCase().includes(query));
-  }
-
-  private sortShelves(shelves: Shelf[]): Shelf[] {
-    const sortField = this.shelfSortField();
-    const sortOrder = this.shelfSortOrder();
-    return [...shelves].sort((a, b) => {
-      const aVal = (a as unknown as Record<string, unknown>)[sortField] ?? '';
-      const bVal = (b as unknown as Record<string, unknown>)[sortField] ?? '';
-      let comparison = 0;
-      if (typeof aVal === 'string' && typeof bVal === 'string') {
-        comparison = aVal.localeCompare(bVal);
-      } else if (typeof aVal === 'number' && typeof bVal === 'number') {
-        comparison = aVal - bVal;
-      }
-      return sortOrder === 'asc' ? comparison : -comparison;
-    });
-  }
-
-  private validateSortField(field: string): 'name' | 'id' {
-    return field === 'id' ? 'id' : 'name';
-  }
-
-  private validateSortOrder(order: string): 'asc' | 'desc' {
-    return order === 'desc' ? 'desc' : 'asc';
   }
 }
