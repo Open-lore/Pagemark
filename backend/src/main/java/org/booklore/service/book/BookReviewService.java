@@ -3,7 +3,6 @@ package org.booklore.service.book;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.security.service.AuthenticationService;
-import org.booklore.exception.APIException;
 import org.booklore.exception.ApiError;
 import org.booklore.mapper.BookReviewMapper;
 import org.booklore.model.dto.BookLoreUser;
@@ -28,7 +27,7 @@ import java.util.Map;
 @Service
 @AllArgsConstructor
 public class BookReviewService {
-
+    private final BookAccessService bookAccessService;
     private final BookReviewRepository bookReviewRepository;
     private final BookReviewMapper mapper;
     private final BookReviewUpdateService bookReviewUpdateService;
@@ -99,9 +98,21 @@ public class BookReviewService {
 
     @Transactional
     public void delete(Long id) {
-        if (!bookReviewRepository.existsById(id)) {
+        BookLoreUser currentUser = authenticationService.getAuthenticatedUser();
+
+        var bookReview = bookReviewRepository.findById(id);
+
+        if (bookReview.isEmpty()) {
             throw ApiError.RESOURCE_NOT_FOUND.createException("Review", id);
         }
+
+        long bookId = bookReview.map(r -> r.getBookMetadata().getBookId())
+                .orElseThrow(() -> ApiError.RESOURCE_NOT_FOUND.createException("Review", id));
+
+        if (!bookAccessService.isAccessible(currentUser, bookId)) {
+            throw ApiError.RESOURCE_NOT_FOUND.createException("Review", id);
+        }
+
         bookReviewRepository.deleteById(id);
     }
 
