@@ -270,7 +270,7 @@ public abstract class MobiBaseMetadataExtractor implements FileMetadataExtractor
             raf.seek(record0.offset + fullNameOffset);
             byte[] titleBytes = new byte[fullNameLength];
             raf.readFully(titleBytes);
-            header.title = new String(titleBytes, charset).trim();
+            header.title = new String(titleBytes, charset).replace("\0", "").trim();
             log.debug("Title: {}", header.title);
         }
 

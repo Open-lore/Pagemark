@@ -9,8 +9,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 
@@ -68,9 +70,10 @@ public class RestClientConfig {
     }
 
     @Bean
-    public RestClient restClient(ClientHttpRequestFactory clientHttpRequestFactory) {
+    public RestClient restClient(ClientHttpRequestFactory clientHttpRequestFactory, JsonMapper jsonMapper) {
         return RestClient.builder()
                 .requestFactory(clientHttpRequestFactory)
+                .configureMessageConverters(converters -> converters.withJsonConverter(new JacksonJsonHttpMessageConverter(jsonMapper)))
                 .build();
     }
 

@@ -198,6 +198,16 @@ class PdfMetadataExtractorTest {
             BookMetadata meta = extractor.extractMetadata(pdf);
             assertThat(meta.getLanguage()).isEqualTo("English");
         }
+
+        @Test
+        void stripsNullCharacters() {
+            File pdf = new File("src/test/resources/pdf/null-chars.pdf");
+            BookMetadata meta = extractor.extractMetadata(pdf);
+            assertThat(meta.getTitle()).isEqualTo("Dune Messiah");
+            assertThat(meta.getAuthors()).containsExactly("Frank Herbert");
+            assertThat(meta.getDescription()).isEqualTo("A description");
+            assertThat(meta.getCategories()).containsExactlyInAnyOrder("SciFi", "Classic");
+        }
     }
 
     // --- Dublin Core XMP ---

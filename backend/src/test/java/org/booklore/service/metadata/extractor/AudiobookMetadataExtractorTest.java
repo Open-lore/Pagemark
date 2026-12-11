@@ -358,6 +358,20 @@ class AudiobookMetadataExtractorTest {
                 assertThat(metadata.getCategories()).containsExactly("Fantasy");
             }
         }
+
+        @Test
+        void stripsNullCharactersFromTags() {
+            File file = new File("src/test/resources/audiobook/null-chars.m4b");
+
+            BookMetadata metadata = extractor.extractMetadata(file);
+
+            assertThat(metadata.getTitle()).isEqualTo("Dune Messiah");
+            assertThat(metadata.getAuthors()).containsExactly("Frank Herbert");
+            assertThat(metadata.getNarrator()).isEqualTo("Simon Vance");
+            assertThat(metadata.getDescription()).isEqualTo("A description");
+            assertThat(metadata.getCategories()).containsExactly("SciFi");
+            assertThat(metadata.getSeriesName()).isEqualTo("Dune Saga");
+        }
     }
 
     @Nested

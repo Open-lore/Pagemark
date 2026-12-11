@@ -70,14 +70,14 @@ public class PdfMetadataExtractor implements FileMetadataExtractor {
 
         try (PdfDocument doc = PdfDocument.open(file.toPath())) {
 
-            String title = doc.metadata(MetadataTag.TITLE).orElse(null);
+            String title = StringUtils.remove(doc.metadata(MetadataTag.TITLE).orElse(null), '\0');
             if (StringUtils.isNotBlank(title)) {
                 metadataBuilder.title(title);
             } else {
                 metadataBuilder.title(FilenameUtils.getBaseName(file.getName()));
             }
 
-            String author = doc.metadata(MetadataTag.AUTHOR).orElse(null);
+            String author = StringUtils.remove(doc.metadata(MetadataTag.AUTHOR).orElse(null), '\0');
             if (StringUtils.isNotBlank(author)) {
                 List<String> authors = parseAuthors(author);
                 if (!authors.isEmpty()) {
@@ -85,17 +85,17 @@ public class PdfMetadataExtractor implements FileMetadataExtractor {
                 }
             }
 
-            String subject = doc.metadata(MetadataTag.SUBJECT).orElse(null);
+            String subject = StringUtils.remove(doc.metadata(MetadataTag.SUBJECT).orElse(null), '\0');
             if (StringUtils.isNotBlank(subject)) {
                 metadataBuilder.description(subject);
             }
 
-            String ebxPublisher = doc.metadata("EBX_PUBLISHER").orElse(null);
+            String ebxPublisher = StringUtils.remove(doc.metadata("EBX_PUBLISHER").orElse(null), '\0');
             if (StringUtils.isNotBlank(ebxPublisher)) {
                 metadataBuilder.publisher(ebxPublisher);
             }
 
-            String creationDate = doc.metadata(MetadataTag.CREATION_DATE).orElse(null);
+            String creationDate = StringUtils.remove(doc.metadata(MetadataTag.CREATION_DATE).orElse(null), '\0');
             if (StringUtils.isNotBlank(creationDate)) {
                 LocalDate date = parsePdfDate(creationDate);
                 if (date != null) {
@@ -105,7 +105,7 @@ public class PdfMetadataExtractor implements FileMetadataExtractor {
 
             metadataBuilder.pageCount(doc.pageCount());
 
-            String keywords = doc.metadata(MetadataTag.KEYWORDS).orElse(null);
+            String keywords = StringUtils.remove(doc.metadata(MetadataTag.KEYWORDS).orElse(null), '\0');
             if (StringUtils.isNotBlank(keywords)) {
                 String[] parts;
                 if (keywords.contains(";")) {
@@ -122,7 +122,7 @@ public class PdfMetadataExtractor implements FileMetadataExtractor {
                 }
             }
 
-            String languageValue = doc.metadata("Language").orElse(null);
+            String languageValue = StringUtils.remove(doc.metadata("Language").orElse(null), '\0');
             if (StringUtils.isNotBlank(languageValue)) {
                 metadataBuilder.language(languageValue);
             }
