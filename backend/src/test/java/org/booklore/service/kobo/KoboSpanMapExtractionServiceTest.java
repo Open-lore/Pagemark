@@ -23,6 +23,41 @@ class KoboSpanMapExtractionServiceTest {
     Path tempDir;
 
     @Test
+    void extractFromKepub_IgnoresSelfClosingScriptTags() throws Exception {
+        File kepubFile = createKepub(
+                "OPS/package.opf",
+                """
+                        <?xml version="1.0" encoding="UTF-8"?>
+                        <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                          <manifest>
+                            <item id="chap1" href="chapter1.xhtml" media-type="application/xhtml+xml"/>
+                          </manifest>
+                          <spine>
+                            <itemref idref="chap1"/>
+                          </spine>
+                        </package>
+                        """,
+                new ZipResource(
+                        "OPS/chapter1.xhtml",
+                        """
+                        <html>
+                          <head>
+                            <script type="text/javascript" src="example.js" />
+                          </head>
+                          <body>
+                            <p><span class="koboSpan" id="kobo.1.1">Example</span></p>
+                          </body>
+                        </html>
+                        """
+                )
+        );
+
+        KoboSpanPositionMap result = service.extractFromKepub(kepubFile);
+
+        assertEquals("kobo.1.1", result.chapters().getFirst().spans().getFirst().id());
+    }
+
+    @Test
     void extractFromKepub_ExtractsSpineEntriesAndProgressBoundaries() throws Exception {
         File kepubFile = createKepub(
                 "OPS/package.opf",
