@@ -136,6 +136,29 @@ class KoboSpanMapExtractionServiceTest {
         assertTrue(result.chapters().get(1).globalStartProgress() > 0f);
     }
 
+    @Test
+    void extractFromKepub_TracksSpansAfterSelfClosingScript() throws Exception {
+        String chapter = """
+                <html xmlns="http://www.w3.org/1999/xhtml">
+                  <head><script type="text/javascript" src="kobo.js"/></head>
+                  <body><span class="koboSpan" id="kobo.1.1">First</span>
+                        <span class="koboSpan" id="kobo.1.2">Second</span></body>
+                </html>
+                """;
+        File file = createKepub("OPS/package.opf", """
+                <package xmlns="http://www.idpf.org/2007/opf">
+                  <manifest><item id="text" href="text.xhtml" media-type="application/xhtml+xml"/></manifest>
+                  <spine><itemref idref="text"/></spine>
+                </package>
+                """, new ZipResource("OPS/text.xhtml", chapter));
+
+        var spans = service.extractFromKepub(file).chapters().getFirst().spans();
+
+        assertEquals(java.util.List.of(
+                new KoboSpanPositionMap.Span("kobo.1.1", chapter.indexOf("First") / (float) chapter.length()),
+                new KoboSpanPositionMap.Span("kobo.1.2", chapter.indexOf("Second") / (float) chapter.length())), spans);
+    }
+
     private File createKepub(String opfPath, String opfContent, ZipResource... resources) throws IOException {
         File kepubFile = tempDir.resolve("test.kepub.epub").toFile();
         try (ZipOutputStream outputStream = new ZipOutputStream(new FileOutputStream(kepubFile))) {

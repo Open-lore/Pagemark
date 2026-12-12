@@ -169,7 +169,12 @@ public class KoboSpanMapExtractionService {
         }
 
         Document document = Jsoup.parse(html, "", Parser.htmlParser().setTrackPosition(true));
-        List<KoboSpanPositionMap.Span> spans = document.select("span.koboSpan[id]").stream()
+        String selector = "span.koboSpan[id]";
+        var elements = document.select(selector);
+        if (elements.isEmpty() && html.contains("koboSpan")) {
+            elements = Jsoup.parse(html, "", Parser.xmlParser().setTrackPosition(true)).select(selector);
+        }
+        List<KoboSpanPositionMap.Span> spans = elements.stream()
                 .map(span -> {
                     if (span.id().isBlank() || span.sourceRange() == null) {
                         return null;

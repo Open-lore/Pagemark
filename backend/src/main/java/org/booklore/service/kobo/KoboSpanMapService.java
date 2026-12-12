@@ -38,7 +38,10 @@ public class KoboSpanMapService {
         }
 
         Optional<KoboSpanMapEntity> existingMap = koboSpanMapRepository.findByBookFileId(bookFile.getId());
-        if (existingMap.filter(map -> currentHash.equals(map.getFileHash()) && map.getSpanMap() != null).isPresent()) {
+        if (existingMap.filter(map -> currentHash.equals(map.getFileHash()))
+                .map(KoboSpanMapEntity::getSpanMap)
+                .stream().flatMap(map -> map.chapters().stream())
+                .anyMatch(chapter -> !chapter.spans().isEmpty())) {
             return;
         }
         if (kepubFile == null || !kepubFile.isFile()) {
