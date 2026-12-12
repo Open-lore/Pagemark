@@ -6,6 +6,8 @@ import org.booklore.util.SecureXmlUtils;
 import org.booklore.util.epub.EpubContentReader;
 import org.jsoup.Jsoup;
 import org.jsoup.parser.Parser;
+import org.jsoup.parser.Tag;
+import org.jsoup.parser.TagSet;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -152,6 +154,18 @@ public class KoboSpanMapExtractionService {
         return spineItems;
     }
 
+    private Parser getParser() {
+        var tagSet = TagSet.Html();
+
+        tagSet.onNewTag(tag -> {
+            tag.set(Tag.SelfClose);
+        });
+
+        var parser = Parser.htmlParser();
+        parser.tagSet(tagSet);
+        return parser;
+    }
+
     private ExtractedChapter extractChapter(ZipFile zipFile, ManifestItem manifestItem, int spineIndex) throws IOException {
         ZipEntry zipEntry = findEntry(zipFile, manifestItem.href());
         if (zipEntry == null || zipEntry.isDirectory()) {
@@ -168,7 +182,7 @@ public class KoboSpanMapExtractionService {
             return new ExtractedChapter(zipEntry.getName(), spineIndex, 1, List.of());
         }
 
-        Document document = Jsoup.parse(html, "", Parser.htmlParser().setTrackPosition(true));
+        Document document = Jsoup.parse(html, "", getParser().setTrackPosition(true));
         List<KoboSpanPositionMap.Span> spans = document.select("span.koboSpan[id]").stream()
                 .map(span -> {
                     if (span.id().isBlank() || span.sourceRange() == null) {
