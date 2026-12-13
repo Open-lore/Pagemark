@@ -1,27 +1,23 @@
 <ng-container *transloco="let t; prefix: 'layout'">
-<div
-  [class]="wrapperClass()"
-  [style.--sidebar-stored-width]="storedSidebarWidth()"
->
+<div [class]="wrapperClass()">
   <app-mobile-topbar />
   <nav
     [class]="sidebarClass()"
     [attr.data-collapsed]="layoutService.desktopSidebarCollapsed() ? '' : null"
     [attr.aria-label]="t('menu.primaryNav')"
-    [attr.aria-hidden]="sidebarHidden() ? 'true' : null"
-    [attr.inert]="sidebarHidden() ? '' : null"
     [cdkTrapFocus]="layoutService.mobileDrawerOpen()"
   >
     <app-sidebar />
     <div
       [class]="resizeHandleClass()"
       tabindex="0"
-      role="slider"
+      role="separator"
       [attr.aria-label]="t('menu.resizeSidebar')"
       [attr.aria-valuemin]="sidebarMinWidth"
       [attr.aria-valuemax]="sidebarMaxWidth"
       [attr.aria-valuenow]="layoutService.sidebarWidth()"
-      aria-orientation="horizontal"
+      [attr.aria-valuetext]="layoutService.desktopSidebarCollapsed() ? t('menu.sidebarCollapsed') : null"
+      aria-orientation="vertical"
       (mousedown)="startResize($event)"
       (keydown)="onResizeKeydown($event)"
       (keyup)="onResizeKeyup($event)"

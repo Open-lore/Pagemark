@@ -121,34 +121,6 @@ describe('AppLayoutComponent', () => {
     expect(layoutService.mobileDrawerOpen()).toBe(false);
   });
 
-  it('uses an explicit sidebar-hidden shell state when the desktop sidebar is hidden', () => {
-    layoutService.isDesktop.set(true);
-    layoutService.sidebarVisible.set(false);
-    fixture.detectChanges();
-
-    const wrapper = fixture.nativeElement.querySelector('.layout-wrapper') as HTMLDivElement;
-    const sidebar = fixture.nativeElement.querySelector('nav') as HTMLElement;
-
-    expect(wrapper.classList.contains('grid-cols-[0px_minmax(0,1fr)]')).toBe(true);
-    expect(sidebar.getAttribute('aria-hidden')).toBe('true');
-    expect(sidebar.hasAttribute('inert')).toBe(true);
-  });
-
-  it('keeps the mobile drawer reachable when the desktop sidebar preference is hidden', () => {
-    layoutService.isDesktop.set(false);
-    layoutService.sidebarVisible.set(false);
-    layoutService.mobileDrawerOpen.set(true);
-    fixture.detectChanges();
-
-    const wrapper = fixture.nativeElement.querySelector('.layout-wrapper') as HTMLDivElement;
-    const sidebar = fixture.nativeElement.querySelector('nav') as HTMLElement;
-
-    expect(wrapper.classList.contains('grid-cols-[0px_minmax(0,1fr)]')).toBe(false);
-    expect(sidebar.classList.contains('mobile-shell:visible')).toBe(true);
-    expect(sidebar.getAttribute('aria-hidden')).toBeNull();
-    expect(sidebar.hasAttribute('inert')).toBe(false);
-  });
-
   it('cleans up an active sidebar resize when the component is destroyed', () => {
     const component = fixture.componentInstance;
 
@@ -175,7 +147,7 @@ describe('AppLayoutComponent', () => {
     layoutService.sidebarWidth.set(225);
     fixture.detectChanges();
 
-    const handle = fixture.nativeElement.querySelector('[role="slider"]') as HTMLDivElement;
+    const handle = fixture.nativeElement.querySelector('[role="separator"]') as HTMLDivElement;
     handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     fixture.detectChanges();
 
@@ -186,26 +158,66 @@ describe('AppLayoutComponent', () => {
     fixture.detectChanges();
 
     expect(localStorageService.set).toHaveBeenCalledWith('sidebarWidth', 241);
-    expect(handle.getAttribute('role')).toBe('slider');
+    expect(handle.getAttribute('aria-orientation')).toBe('vertical');
     expect(handle.getAttribute('tabindex')).toBe('0');
   });
 
-  it('uses the collapsed rail width while preserving the stored expanded width', () => {
+  it('collapses and restores the sidebar with Enter on the resize handle', () => {
+    layoutService.sidebarCollapsed.set(false);
+    layoutService.isDesktop.set(true);
+    fixture.detectChanges();
+    const handle = fixture.nativeElement.querySelector('[role="separator"]') as HTMLDivElement;
+
+    handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    expect(layoutService.sidebarCollapsed()).toBe(true);
+    expect(handle.getAttribute('aria-valuetext')).toBe('Collapsed');
+
+    handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    expect(layoutService.sidebarCollapsed()).toBe(false);
+    expect(handle.hasAttribute('aria-valuetext')).toBe(false);
+  });
+
+  it('closes the mobile drawer on Escape and returns focus to the element that opened it', async () => {
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    opener.focus();
+
+    layoutService.mobileDrawerOpen.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const nav = fixture.nativeElement.querySelector('nav') as HTMLElement;
+    (nav.querySelector('[tabindex="0"]') as HTMLElement).focus();
+
+    nav.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(layoutService.mobileDrawerOpen()).toBe(false);
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
+  it('gives the whole layout the collapsed rail width, wider for touch, while preserving the stored expanded width', () => {
     layoutService.sidebarWidth.set(225);
     layoutService.sidebarCollapsed.set(true);
     layoutService.isDesktop.set(true);
     fixture.detectChanges();
 
-    const wrapper = fixture.nativeElement.querySelector('.layout-wrapper') as HTMLDivElement;
+    const wrapper = fixture.nativeElement.querySelector('.layout-wrapper') as HTMLElement;
     const sidebar = fixture.nativeElement.querySelector('nav') as HTMLElement;
 
-    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('61px');
-    expect(wrapper.style.getPropertyValue('--sidebar-stored-width')).toBe('225px');
+    expect(wrapper.classList).toContain('[--sidebar-width:3rem]');
+    expect(wrapper.classList).toContain('pointer-coarse:[--sidebar-width:3.5rem]');
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('225px');
     expect(sidebar.hasAttribute('data-collapsed')).toBe(true);
 
     layoutService.sidebarCollapsed.set(false);
     fixture.detectChanges();
 
+    expect(wrapper.classList).not.toContain('[--sidebar-width:3rem]');
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('225px');
     expect(sidebar.hasAttribute('data-collapsed')).toBe(false);
   });
 });

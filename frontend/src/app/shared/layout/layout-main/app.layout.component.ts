@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, computed, Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -11,7 +11,6 @@ import { AppMobileTopbarComponent } from '../layout-mobile-topbar/app.mobile-top
 import { cn } from '../../ui/cn';
 import { TranslocoDirective } from '@jsverse/transloco';
 
-const SIDEBAR_COLLAPSED_WIDTH = '61px';
 const SIDEBAR_KEYBOARD_STEP = 16;
 const SIDEBAR_KEYBOARD_PAGE_STEP = 48;
 const BODY_SCROLL_LOCK_CLASS = 'mobile-shell:overflow-hidden';
@@ -28,6 +27,9 @@ const BODY_RESIZING_CLASSES = ['cursor-col-resize!', 'select-none'] as const;
     TranslocoDirective
   ],
   templateUrl: './app.layout.component.html',
+  host: {
+    '(keydown.escape)': 'closeMobileSidebar()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppLayoutComponent {
@@ -38,37 +40,35 @@ export class AppLayoutComponent {
   readonly sidebarMinWidth = SIDEBAR_MIN_WIDTH;
   readonly sidebarMaxWidth = SIDEBAR_MAX_WIDTH;
 
+  private readonly drawerFocusTrap = viewChild.required(CdkTrapFocus);
+  private drawerOpener: HTMLElement | null = null;
   private resizeStartX = 0;
   private resizeStartWidth = 0;
   readonly isResizing = signal(false);
   private keyboardResizing = false;
 
-  readonly sidebarHidden = computed(() => this.layoutService.isDesktop() && !this.layoutService.sidebarVisible());
-  readonly storedSidebarWidth = computed(() => `${this.layoutService.sidebarWidth()}px`);
-
   protected readonly wrapperClass = computed(() => cn(
-    'layout-wrapper grid h-dvh min-h-dvh grid-cols-[var(--sidebar-width,225px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden scroll-smooth bg-page',
+    'layout-wrapper grid h-dvh min-h-dvh grid-cols-[var(--sidebar-width,240px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden scroll-smooth bg-page',
     'transition-[grid-template-columns] duration-200 motion-reduce:transition-none mobile-shell:block',
+    this.layoutService.desktopSidebarCollapsed() && '[--sidebar-width:3rem] pointer-coarse:[--sidebar-width:3.5rem]',
     this.isResizing() && 'transition-none',
-    this.sidebarHidden() && 'grid-cols-[0px_minmax(0,1fr)]',
   ));
 
   protected readonly sidebarClass = computed(() => cn(
-    'group/sidebar relative z-999 h-dvh w-(--sidebar-width,225px) overflow-hidden border-r border-border bg-app py-2.5 pr-2.5 pl-3.5 text-text select-none',
-    'transition-[translate,width] duration-200 motion-reduce:transition-none',
-    this.layoutService.desktopSidebarCollapsed() && 'pr-3.5',
+    'group/sidebar relative z-999 h-dvh w-(--sidebar-width,240px) overflow-hidden border-r border-border bg-app p-2 text-text select-none',
+    'transition-[width] duration-200 motion-reduce:transition-none',
     this.isResizing() && 'transition-none',
-    this.sidebarHidden() && 'pointer-events-none invisible -translate-x-full',
     'mobile-shell:pointer-events-none mobile-shell:invisible mobile-shell:fixed mobile-shell:top-0 mobile-shell:left-0 mobile-shell:h-dvh mobile-shell:w-dvw',
-    'mobile-shell:translate-none mobile-shell:border-r-0 mobile-shell:p-0 mobile-shell:opacity-0 mobile-shell:shadow-float mobile-shell:transition-[opacity,visibility]',
-    this.layoutService.mobileDrawerOpen() && 'mobile-shell:pointer-events-auto mobile-shell:visible mobile-shell:opacity-100',
+    'mobile-shell:border-r-0 mobile-shell:p-0 mobile-shell:opacity-0 mobile-shell:shadow-float mobile-shell:transition-[opacity,visibility]',
+    this.layoutService.mobileDrawerOpen() &&
+      'mobile-shell:pointer-events-auto mobile-shell:visible mobile-shell:opacity-100 mobile-shell:transition-opacity',
     'mobile-shell:landscape:w-fit mobile-shell:landscape:max-w-[calc(100dvw-0.875rem)]',
     'mobile-shell:landscape:border-r mobile-shell:landscape:border-border mobile-shell:landscape:pb-2.5',
   ));
 
   protected readonly resizeHandleClass = computed(() => cn(
-    'absolute top-0 right-0 z-10 h-full w-2 cursor-col-resize mobile-shell:hidden',
-    (this.layoutService.desktopSidebarCollapsed() || this.sidebarHidden()) && 'hidden',
+    'absolute top-0 right-0 z-10 h-full w-1 cursor-col-resize mobile-shell:hidden',
+    this.layoutService.desktopSidebarCollapsed() && 'cursor-default',
   ));
 
   protected readonly maskClass = computed(() => cn(
@@ -78,7 +78,6 @@ export class AppLayoutComponent {
     'mobile-shell:opacity-0 mobile-shell:transition-[opacity,visibility] mobile-shell:duration-200',
     this.layoutService.mobileDrawerOpen() && 'mobile-shell:visible mobile-shell:opacity-100',
   ));
-
   constructor() {
     this.destroyRef.onDestroy(() => {
       if (this.keyboardResizing) {
@@ -96,11 +95,12 @@ export class AppLayoutComponent {
     });
 
     effect(() => {
-      const collapsed = this.layoutService.sidebarCollapsed();
-      const isDesktop = this.layoutService.isDesktop();
-      const storedWidth = this.layoutService.sidebarWidth();
-      const width = (collapsed && isDesktop) ? SIDEBAR_COLLAPSED_WIDTH : `${storedWidth}px`;
-      this.document.documentElement.style.setProperty('--sidebar-width', width);
+      this.document.documentElement.style.setProperty('--sidebar-width', `${this.layoutService.sidebarWidth()}px`);
+    });
+
+    afterRenderEffect(() => {
+      const open = this.layoutService.mobileDrawerOpen();
+      untracked(() => (open ? this.focusOpenedDrawer() : this.restoreFocusAfterDrawer()));
     });
 
     this.router.events
@@ -117,8 +117,19 @@ export class AppLayoutComponent {
     this.layoutService.closeMobileSidebar();
   }
 
+  private focusOpenedDrawer(): void {
+    const active = this.document.activeElement;
+    this.drawerOpener = active instanceof HTMLElement ? active : null;
+    this.drawerFocusTrap().focusTrap.focusInitialElement();
+  }
+
+  private restoreFocusAfterDrawer(): void {
+    this.drawerOpener?.focus();
+    this.drawerOpener = null;
+  }
+
   startResize(event: MouseEvent): void {
-    if (this.layoutService.sidebarCollapsed() || !this.layoutService.isDesktop()) {
+    if (this.layoutService.desktopSidebarCollapsed()) {
       return;
     }
     event.preventDefault();
@@ -131,7 +142,12 @@ export class AppLayoutComponent {
   }
 
   onResizeKeydown(event: KeyboardEvent): void {
-    if (this.layoutService.sidebarCollapsed() || !this.layoutService.isDesktop()) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.layoutService.toggleSidebarCollapsed();
+      return;
+    }
+    if (this.layoutService.desktopSidebarCollapsed()) {
       return;
     }
 
@@ -144,7 +160,6 @@ export class AppLayoutComponent {
   }
 
   onResizeKeyup(event: KeyboardEvent): void {
-    if (!this.layoutService.isDesktop()) return;
     if (!this.isResizeKey(event.key)) return;
     this.layoutService.setSidebarWidth(this.layoutService.sidebarWidth(), true);
     this.keyboardResizing = false;

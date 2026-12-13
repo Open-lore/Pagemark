@@ -57,21 +57,19 @@ describe('AppSidebarSectionComponent', () => {
     fixture.destroy();
   });
 
-  it('treats expandable sections as default-expanded', async () => {
+  it('treats sections as default-expanded', async () => {
     fixture.componentRef.setInput('item', {
-      id: 'libraries',
-      menuKey: 'library',
+      id: 'library',
       label: 'Libraries',
-      expandable: true,
       items: [{ id: 'library-1', label: 'Library A', routerLink: ['/library/1/books'] }],
     });
 
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    const submenu = host.querySelector('ul')?.parentElement;
-    expect(component.isExpandable()).toBe(true);
+    const submenu = host.querySelector('ul')?.closest('[aria-hidden]');
     expect(component.expanded()).toBe(true);
+    expect(host.querySelector('h2 > button')?.textContent?.trim()).toBe('Libraries');
     expect(host.querySelector('button')?.getAttribute('aria-expanded')).toBe('true');
     expect(submenu?.getAttribute('aria-hidden')).toBe('false');
     expect(submenu?.hasAttribute('inert')).toBe(false);
@@ -79,10 +77,8 @@ describe('AppSidebarSectionComponent', () => {
 
   it('persists expanded state and updates submenu accessibility when toggled', async () => {
     fixture.componentRef.setInput('item', {
-      id: 'libraries',
-      menuKey: 'library',
+      id: 'library',
       label: 'Libraries',
-      expandable: true,
       items: [{ id: 'library-1', label: 'Library A', routerLink: ['/library/1/books'] }],
     });
 
@@ -91,7 +87,7 @@ describe('AppSidebarSectionComponent', () => {
     host.querySelector('button')?.click();
     await fixture.whenStable();
 
-    const submenu = host.querySelector('ul')?.parentElement;
+    const submenu = host.querySelector('ul')?.closest('[aria-hidden]');
     expect(layoutService.setSidebarExpanded).toHaveBeenCalledWith('library', false);
     expect(host.querySelector('button')?.getAttribute('aria-expanded')).toBe('false');
     expect(submenu?.getAttribute('aria-hidden')).toBe('true');
@@ -100,10 +96,8 @@ describe('AppSidebarSectionComponent', () => {
 
   it('keeps children available while the sidebar is collapsed even if the saved section state is closed', async () => {
     fixture.componentRef.setInput('item', {
-      id: 'libraries',
-      menuKey: 'library',
+      id: 'library',
       label: 'Libraries',
-      expandable: true,
       items: [{ id: 'library-1', label: 'Library A', routerLink: ['/library/1/books'] }],
     });
 
@@ -112,10 +106,30 @@ describe('AppSidebarSectionComponent', () => {
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    const submenu = host.querySelector('ul')?.parentElement;
+    const submenu = host.querySelector('ul')?.closest('[aria-hidden]');
     expect(component.expanded()).toBe(false);
     expect(component.submenuVisible()).toBe(true);
     expect(submenu?.getAttribute('aria-hidden')).toBe('false');
     expect(submenu?.hasAttribute('inert')).toBe(false);
+  });
+
+  it('shows an empty section as a plain heading and marks it so the collapsed rail can leave it out', async () => {
+    fixture.componentRef.setInput('item', { id: 'magicShelf', label: 'Magic Shelves', items: [] });
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('h2')?.textContent?.trim()).toBe('Magic Shelves');
+    expect(host.querySelector('h2 button')).toBeNull();
+    expect(host.hasAttribute('data-has-items')).toBe(false);
+
+    fixture.componentRef.setInput('item', {
+      id: 'magicShelf',
+      label: 'Magic Shelves',
+      items: [{ id: 'magicShelf:1', label: 'Unread', routerLink: ['/magic-shelf/1/books'] }],
+    });
+    await fixture.whenStable();
+
+    expect(host.querySelector('h2 button')?.getAttribute('aria-expanded')).toBe('true');
+    expect(host.hasAttribute('data-has-items')).toBe(true);
   });
 });

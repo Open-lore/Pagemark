@@ -1,4 +1,4 @@
-import { NavItem, NavItemType } from './nav-item.model';
+import { NavItem } from './nav-item.model';
 
 export interface ShellNavPermissions {
   admin?: boolean;
@@ -25,7 +25,6 @@ interface PageDefinition {
   icon: string;
   routerLink: string[];
   queryParams?: Record<string, string>;
-  type?: NavItemType;
   isVisible?: (permissions: ShellNavPermissions) => boolean;
 }
 
@@ -61,7 +60,7 @@ function canUploadBooks(permissions: ShellNavPermissions): boolean {
   return !!permissions.admin || !!permissions.canUpload;
 }
 
-const HOME_PAGE_DEFINITIONS: readonly PageDefinition[] = [
+const BROWSE_PAGE_DEFINITIONS: readonly PageDefinition[] = [
   {
     id: 'dashboard',
     labelKey: 'layout.menu.dashboard',
@@ -73,21 +72,18 @@ const HOME_PAGE_DEFINITIONS: readonly PageDefinition[] = [
     labelKey: 'layout.menu.allBooks',
     icon: 'library-big',
     routerLink: ['/all-books'],
-    type: 'allBooks',
   },
   {
     id: 'series',
     labelKey: 'layout.menu.series',
     icon: 'book-copy',
     routerLink: ['/series'],
-    type: 'series',
   },
   {
     id: 'authors',
     labelKey: 'layout.menu.authors',
     icon: 'users',
     routerLink: ['/authors'],
-    type: 'authors',
   },
   {
     id: 'notebook',
@@ -183,11 +179,10 @@ function toPageNavItem(definition: PageDefinition, translate: TranslateFn): NavI
     icon: definition.icon,
     routerLink: definition.routerLink,
     queryParams: definition.queryParams,
-    type: definition.type,
   };
 }
 
-export function buildStatsNavItem(
+function buildStatsNavItem(
   translate: TranslateFn,
   permissions: ShellNavPermissions,
 ): NavItem | null {
@@ -203,17 +198,31 @@ export function buildStatsNavItem(
   };
 }
 
-export function buildHomeNavItems(translate: TranslateFn): NavItem[] {
-  return HOME_PAGE_DEFINITIONS.map((definition) => toPageNavItem(definition, translate));
+export function buildBrowseNavItems(
+  translate: TranslateFn,
+  permissions: ShellNavPermissions,
+): NavItem[] {
+  const items = BROWSE_PAGE_DEFINITIONS.map((definition) => toPageNavItem(definition, translate));
+  const statsItem = buildStatsNavItem(translate, permissions);
+  return statsItem ? [...items, statsItem] : items;
 }
 
 export function buildAllNavPages(
   translate: TranslateFn,
   permissions: ShellNavPermissions,
 ): NavItem[] {
-  return [...HOME_PAGE_DEFINITIONS, ...SECONDARY_PAGE_DEFINITIONS]
+  return [...BROWSE_PAGE_DEFINITIONS, ...SECONDARY_PAGE_DEFINITIONS]
     .filter((definition) => isVisible(definition, permissions))
     .map((definition) => toPageNavItem(definition, translate));
+}
+
+function toActionNavItem(definition: ActionDefinition, translate: TranslateFn, handlers: ShellActionHandlers): NavItem {
+  return {
+    id: definition.id,
+    label: translate(definition.labelKey),
+    icon: definition.icon,
+    action: definition.run(handlers),
+  };
 }
 
 export function buildQuickActionNavItems(
@@ -223,16 +232,24 @@ export function buildQuickActionNavItems(
 ): NavItem[] {
   return ACTION_DEFINITIONS
     .filter((definition) => isVisible(definition, permissions))
-    .map((definition) => ({
-      id: definition.id,
-      label: translate(definition.labelKey),
-      icon: definition.icon,
-      action: definition.run(handlers),
-    }));
+    .map((definition) => toActionNavItem(definition, translate, handlers));
+}
+
+export function findQuickActionNavItem(
+  id: string,
+  translate: TranslateFn,
+  permissions: ShellNavPermissions,
+  handlers: ShellActionHandlers,
+): NavItem | null {
+  const definition = ACTION_DEFINITIONS.find((action) => action.id === id);
+  if (!definition || !isVisible(definition, permissions)) {
+    return null;
+  }
+  return toActionNavItem(definition, translate, handlers);
 }
 
 const ALL_PAGE_DEFINITIONS: readonly PageDefinition[] = [
-  ...HOME_PAGE_DEFINITIONS,
+  ...BROWSE_PAGE_DEFINITIONS,
   ...SECONDARY_PAGE_DEFINITIONS,
 ] as const;
 
