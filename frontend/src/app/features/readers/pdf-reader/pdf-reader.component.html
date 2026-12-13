@@ -9,6 +9,9 @@
   @for (color of [topBarColor()]; track color) {
   <div class="browser-bar top-0" [style.background]="color" aria-hidden="true"></div>
   }
+  @for (color of [rightBarColor()]; track color) {
+  <div class="browser-bar browser-bar-right" [style.background]="color" aria-hidden="true"></div>
+  }
   @for (color of [bottomBarColor()]; track color) {
   <div class="browser-bar bottom-0" [style.background]="color" aria-hidden="true"></div>
   }
