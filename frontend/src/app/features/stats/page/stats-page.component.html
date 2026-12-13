@@ -1,48 +1,51 @@
 <div class="app-page @container mx-auto w-full max-w-[100rem]" appTabs>
   @let activeGrid = grid();
   <app-page-header [pageHeader]="pageHeader()" (tabChange)="selectTab($event)">
-    @if (!isEditing()) {
-      <app-select
-        inputId="stats-page-library"
-        size="md"
-        styleClass="min-w-52"
-        [options]="libraryOptions()"
-        [value]="selectedLibrary()"
-        [placeholder]="'statsLibrary.main.selectLibrary' | transloco"
-        [ariaLabel]="'statsLibrary.main.selectLibrary' | transloco"
-        (valueChange)="selectedLibrary.set($event ?? 'all')" />
-    } @else {
+    <app-header-toolbar>
+      @if (!isEditing()) {
+        <app-select
+          inputId="stats-page-library"
+          size="md"
+          styleClass="min-w-52"
+          [options]="libraryOptions()"
+          [value]="selectedLibrary()"
+          [placeholder]="'statsLibrary.main.selectLibrary' | transloco"
+          [ariaLabel]="'statsLibrary.main.selectLibrary' | transloco"
+          (valueChange)="selectedLibrary.set($event ?? 'all')" />
+      } @else {
+        <app-button
+          [label]="'stats.config.addChart' | transloco"
+          [disabled]="activeGrid.availableCharts().length === 0"
+          [appMenuTriggerFor]="chartAddMenuPanel" />
+
+        <app-menu #chartAddMenuPanel [ariaLabel]="'stats.config.addChart' | transloco">
+          <ng-template appMenuContent>
+            @for (chart of activeGrid.availableCharts(); track chart.id) {
+              <app-menu-item [value]="chart.id" (selected)="activeGrid.add(chart)">
+                {{ chart.nameKey | transloco }}
+              </app-menu-item>
+            }
+          </ng-template>
+        </app-menu>
+
+        <app-button
+          tone="primary"
+          variant="solid"
+          [label]="'stats.config.done' | transloco"
+          (clicked)="finishEditing()" />
+      }
+
       <app-button
-        [label]="'stats.config.addChart' | transloco"
-        [disabled]="activeGrid.availableCharts().length === 0"
-        [appMenuTriggerFor]="chartAddMenuPanel" />
-
-      <app-menu #chartAddMenuPanel [ariaLabel]="'stats.config.addChart' | transloco">
-        <ng-template appMenuContent>
-          @for (chart of activeGrid.availableCharts(); track chart.id) {
-            <app-menu-item [value]="chart.id" (selected)="activeGrid.add(chart)">
-              {{ chart.nameKey | transloco }}
-            </app-menu-item>
-          }
-        </ng-template>
-      </app-menu>
-
-      <app-button
-        tone="primary"
-        variant="solid"
-        [label]="'stats.config.done' | transloco"
-        (clicked)="finishEditing()" />
-    }
-
-    <app-button
-      #configTrigger
-      variant="ghost"
-      iconOnly
-      buttonId="stats-page-config-trigger"
-      [ariaLabel]="'stats.config.title' | transloco"
-      [appMenuTriggerFor]="chartConfigMenuPanel">
-      <svg lucideEllipsis aria-hidden="true"></svg>
-    </app-button>
+        #configTrigger
+        appHeaderToolbarMore
+        variant="ghost"
+        iconOnly
+        buttonId="stats-page-config-trigger"
+        [ariaLabel]="'stats.config.title' | transloco"
+        [appMenuTriggerFor]="chartConfigMenuPanel">
+        <svg lucideEllipsis aria-hidden="true"></svg>
+      </app-button>
+    </app-header-toolbar>
 
     <app-menu #chartConfigMenuPanel [ariaLabel]="'stats.config.title' | transloco">
       <ng-template appMenuContent>
