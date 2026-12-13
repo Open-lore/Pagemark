@@ -3,11 +3,13 @@ package org.booklore.exception;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.catalina.connector.ClientAbortException;
+import org.hibernate.exception.SnapshotIsolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -20,6 +22,16 @@ import java.util.List;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(JpaSystemException.class)
+    public ResponseEntity<ErrorResponse> handleJpaSnapshotIsolationException(JpaSystemException ex) {
+        if (ex.getCause() instanceof SnapshotIsolationException) {
+            log.warn("Snapshot isolation error: {}", ex.getCause().getMessage());
+            ErrorResponse errorResponse = new ErrorResponse(HttpStatus.CONFLICT.value(), "Book's data was changed, reload to try again");
+            return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
+        }
+        return handleGenericException(ex);
+    }
 
     @ExceptionHandler(APIException.class)
     public ResponseEntity<ErrorResponse> handleAPIException(APIException ex) {
