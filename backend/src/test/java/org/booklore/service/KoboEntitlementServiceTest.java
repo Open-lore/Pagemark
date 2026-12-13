@@ -44,6 +44,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -316,6 +317,32 @@ class KoboEntitlementServiceTest {
         BookEntity epubBook = createEpubBookEntity(bookId);
         epubBook.getMetadata().setSeriesName("Dune");
         epubBook.getMetadata().setSeriesNumber(null);
+
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
+                .thenReturn(List.of(epubBook));
+        when(koboCompatibilityService.isBookSupportedForKobo(epubBook))
+                .thenReturn(true);
+        when(koboUrlBuilder.downloadUrl(token, epubBook.getId()))
+                .thenReturn("http://test.com/download/" + epubBook.getId());
+        when(appSettingService.getAppSettings())
+                .thenReturn(createAppSettingsWithKoboSettings());
+
+        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(bookId, token);
+
+        assertNotNull(result);
+        assertNotNull(result.getSeries());
+        assertEquals("1", result.getSeries().getNumber());
+        assertEquals(1.0, result.getSeries().getNumberFloat());
+    }
+
+    @ParameterizedTest
+    @ValueSource(floats = {Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY})
+    void mapToKoboMetadata_shouldDefaultSeriesNumberToOneWhenNonFinite(float nonFiniteSeriesNumber) {
+        long bookId = 1L;
+        String token = "test-token";
+        BookEntity epubBook = createEpubBookEntity(bookId);
+        epubBook.getMetadata().setSeriesName("Dune");
+        epubBook.getMetadata().setSeriesNumber(nonFiniteSeriesNumber);
 
         when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
                 .thenReturn(List.of(epubBook));
