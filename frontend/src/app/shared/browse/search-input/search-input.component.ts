@@ -1,8 +1,7 @@
-import {Component, computed, input, output} from '@angular/core';
+import {Component, input, output} from '@angular/core';
 import {LucideSearch, LucideX} from '@lucide/angular';
 
 import {AppInputComponent} from '../../ui/input/app-input.component';
-import {type AppInputSize} from '../../ui/input/app-input.variants';
 
 const CLEAR_BUTTON_CLASS =
   '-mr-1.5 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md ' +
@@ -16,13 +15,12 @@ const CLEAR_BUTTON_CLASS =
   host: {class: 'block w-full'},
   template: `
     <app-input
-      [size]="size()"
       [placeholder]="placeholder()"
       [ariaLabel]="ariaLabel() || placeholder()"
       [value]="value()"
       (valueChange)="valueChange.emit($event)"
       (enterPressed)="entered.emit()">
-      <svg lucideSearch appInputLeading [class]="iconClass()" aria-hidden="true"></svg>
+      <svg lucideSearch appInputLeading class="size-4" aria-hidden="true"></svg>
       @if (value()) {
         <button
           type="button"
@@ -30,7 +28,7 @@ const CLEAR_BUTTON_CLASS =
           [class]="clearButtonClass"
           [attr.aria-label]="clearLabel()"
           (click)="cleared.emit()">
-          <svg lucideX [class]="iconClass()" aria-hidden="true"></svg>
+          <svg lucideX class="size-4" aria-hidden="true"></svg>
         </button>
       }
     </app-input>
@@ -41,12 +39,10 @@ export class BrowseSearchInputComponent {
   readonly placeholder = input('');
   readonly ariaLabel = input.required<string>();
   readonly clearLabel = input.required<string>();
-  readonly size = input<AppInputSize>('md');
 
   readonly valueChange = output<string>();
   readonly cleared = output<void>();
   readonly entered = output<void>();
 
   protected readonly clearButtonClass = CLEAR_BUTTON_CLASS;
-  protected readonly iconClass = computed(() => this.size() === 'sm' ? 'size-3.5' : 'size-4');
 }

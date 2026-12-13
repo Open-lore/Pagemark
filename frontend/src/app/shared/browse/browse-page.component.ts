@@ -33,7 +33,6 @@ export interface BrowsePageMessages {
   readonly filteredEmpty: string;
   readonly loadError: string;
   readonly pageError: string;
-  readonly searchPlaceholder: string;
 }
 
 export interface BrowsePageTableContext {
