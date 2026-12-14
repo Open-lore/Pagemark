@@ -154,19 +154,24 @@ class HibernateRegressionTest {
             entityManager.clear();
 
             // Acknowledging an older observed progress version t0 advances the watermark to t0,
-            // leaving the newer t1 progress eligible for the next sync and never regressing it.
+            // leaving the newer t1 progress eligible for the next sync and ignoring equal/older watermarks.
             int progressUpdated = userBookProgressRepository.updateKoboProgressSentTime(progress.getId(), t0);
+            int equalWatermark = userBookProgressRepository.updateKoboProgressSentTime(progress.getId(), t0);
             int staleRegression = userBookProgressRepository.updateKoboProgressSentTime(
                     progress.getId(), t0.minusSeconds(60));
-            // Acknowledging a stale status version (READING @ t0) must not mark the newer (READ @ t1) as sent.
-            int staleStatusUpdated = userBookProgressRepository.updateKoboStatusSentTime(
-                    progress.getId(), ReadStatus.READING, t0, t1.plusSeconds(10));
+            // Status guard rejects both a status mismatch (READING @ t1) and a same-status older timestamp (READ @ t0).
+            int mismatchedStatusUpdated = userBookProgressRepository.updateKoboStatusSentTime(
+                    progress.getId(), ReadStatus.READING, t1, t1.plusSeconds(10));
+            int staleTimestampStatusUpdated = userBookProgressRepository.updateKoboStatusSentTime(
+                    progress.getId(), ReadStatus.READ, t0, t1.plusSeconds(10));
             entityManager.flush();
             entityManager.clear();
 
             assertThat(progressUpdated).isEqualTo(1);
+            assertThat(equalWatermark).isEqualTo(0);
             assertThat(staleRegression).isEqualTo(0);
-            assertThat(staleStatusUpdated).isEqualTo(0);
+            assertThat(mismatchedStatusUpdated).isEqualTo(0);
+            assertThat(staleTimestampStatusUpdated).isEqualTo(0);
 
             UserBookProgressEntity afterStaleAck = userBookProgressRepository
                     .findByUserIdAndBookId(fixture.userId(), fixture.bookId())
@@ -196,6 +201,37 @@ class HibernateRegressionTest {
             assertThat(reloaded.getKoboStatusSentTime()).isEqualTo(statusSent);
             assertThat(userBookProgressRepository.findAllBooksNeedingKoboSync(fixture.userId(), fixture.snapshotId()))
                     .isEmpty();
+        }
+
+        @Test
+        void updateKoboStatusSentTime_acknowledgesNullReadStatus() {
+            KoboProgressFixture fixture = createKoboProgressFixture();
+            Instant resetTime = Instant.parse("2026-06-15T10:10:00Z");
+            Instant statusSent = resetTime.plusSeconds(10);
+
+            UserBookProgressEntity progress = userBookProgressRepository
+                    .findByUserIdAndBookId(fixture.userId(), fixture.bookId())
+                    .orElseThrow();
+            progress.setReadStatus(null);
+            progress.setReadStatusModifiedTime(resetTime);
+            entityManager.flush();
+            entityManager.clear();
+
+            int nonNullMismatch = userBookProgressRepository.updateKoboStatusSentTime(
+                    progress.getId(), ReadStatus.UNREAD, resetTime, statusSent);
+            int nullStatusUpdated = userBookProgressRepository.updateKoboStatusSentTime(
+                    progress.getId(), null, resetTime, statusSent);
+            entityManager.flush();
+            entityManager.clear();
+
+            assertThat(nonNullMismatch).isEqualTo(0);
+            assertThat(nullStatusUpdated).isEqualTo(1);
+
+            UserBookProgressEntity reloaded = userBookProgressRepository
+                    .findByUserIdAndBookId(fixture.userId(), fixture.bookId())
+                    .orElseThrow();
+            assertThat(reloaded.getReadStatus()).isNull();
+            assertThat(reloaded.getKoboStatusSentTime()).isEqualTo(statusSent);
         }
 
         private KoboProgressFixture createKoboProgressFixture() {
