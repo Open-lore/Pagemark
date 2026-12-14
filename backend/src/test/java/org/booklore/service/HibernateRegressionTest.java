@@ -137,6 +137,38 @@ class HibernateRegressionTest {
             assertThat(primaryFile.getCurrentHash()).isEqualTo("kobo-hash-" + fixture.bookId());
         }
 
+        @Test
+        void updateKoboSentTimes_updatesOnlySentTimestampColumns() {
+            KoboProgressFixture fixture = createKoboProgressFixture();
+            entityManager.flush();
+            entityManager.clear();
+
+            UserBookProgressEntity progress = userBookProgressRepository
+                    .findByUserIdAndBookId(fixture.userId(), fixture.bookId())
+                    .orElseThrow();
+
+            Instant progressSent = Instant.parse("2026-06-15T10:00:00Z");
+            Instant statusSent = Instant.parse("2026-06-15T10:05:00Z");
+
+            int progressUpdated = userBookProgressRepository.updateKoboProgressSentTime(
+                    List.of(progress.getId()), progressSent);
+            int statusUpdated = userBookProgressRepository.updateKoboStatusSentTime(
+                    List.of(progress.getId()), statusSent);
+            entityManager.flush();
+            entityManager.clear();
+
+            assertThat(progressUpdated).isEqualTo(1);
+            assertThat(statusUpdated).isEqualTo(1);
+
+            UserBookProgressEntity reloaded = userBookProgressRepository
+                    .findByUserIdAndBookId(fixture.userId(), fixture.bookId())
+                    .orElseThrow();
+            assertThat(reloaded.getKoboProgressSentTime()).isEqualTo(progressSent);
+            assertThat(reloaded.getKoboStatusSentTime()).isEqualTo(statusSent);
+            assertThat(reloaded.getEpubProgressPercent()).isEqualTo(42f);
+            assertThat(reloaded.getEpubProgress()).isEqualTo("epubcfi(/6/2!/4/2/2:1)");
+        }
+
         private KoboProgressFixture createKoboProgressFixture() {
             String suffix = UUID.randomUUID().toString();
 

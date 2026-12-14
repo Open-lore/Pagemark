@@ -178,6 +178,7 @@ public class KoboLibrarySyncService {
     }
 
     private List<ChangedReadingState> syncReadingStatesToKobo(Long userId, String snapshotId) {
+        Instant syncStartedAt = Instant.now();
         List<UserBookProgressEntity> booksNeedingSync =
                 userBookProgressRepository.findAllBooksNeedingKoboSync(userId, snapshotId);
 
@@ -187,16 +188,26 @@ public class KoboLibrarySyncService {
 
         List<ChangedReadingState> changedStates = entitlementService.generateChangedReadingStates(booksNeedingSync);
 
-        Instant sentTime = Instant.now();
+        List<Long> statusSyncIds = new ArrayList<>();
+        List<Long> progressSyncIds = new ArrayList<>();
         for (UserBookProgressEntity progress : booksNeedingSync) {
+            if (progress.getId() == null) {
+                continue;
+            }
             if (needsStatusSync(progress)) {
-                progress.setKoboStatusSentTime(sentTime);
+                statusSyncIds.add(progress.getId());
             }
             if (needsProgressSync(progress)) {
-                progress.setKoboProgressSentTime(sentTime);
+                progressSyncIds.add(progress.getId());
             }
         }
-        userBookProgressRepository.saveAll(booksNeedingSync);
+
+        if (!statusSyncIds.isEmpty()) {
+            userBookProgressRepository.updateKoboStatusSentTime(statusSyncIds, Instant.now());
+        }
+        if (!progressSyncIds.isEmpty()) {
+            userBookProgressRepository.updateKoboProgressSentTime(progressSyncIds, syncStartedAt);
+        }
 
         log.info("Synced {} reading states to Kobo", changedStates.size());
         return changedStates;
