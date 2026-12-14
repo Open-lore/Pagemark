@@ -22,6 +22,7 @@ public class BookMetadata {
     private String publisher;
     private LocalDate publishedDate;
     private String description;
+    private String backCoverUrl;
     private String seriesName;
     private Float seriesNumber;
     private Integer seriesTotal;

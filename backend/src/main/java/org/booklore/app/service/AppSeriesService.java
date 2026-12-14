@@ -64,9 +64,23 @@ public class AppSeriesService {
 
         // Build WHERE clause fragments
         String libraryClause = buildLibraryClause(accessibleLibraryIds, libraryId);
-        String searchClause = (search != null && !search.trim().isEmpty())
-                ? " AND (LOWER(m.seriesName) LIKE :searchPattern OR EXISTS (SELECT a.id FROM BookMetadataEntity searchMetadata JOIN searchMetadata.authors a WHERE searchMetadata.bookId = b.id AND LOWER(a.name) LIKE :searchPattern))"
-                : "";
+        String searchPattern = search == null || search.isBlank() ? null
+                : "%" + search.strip().toLowerCase(Locale.ROOT)
+                        .replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        String searchClause = searchPattern == null ? "" : """
+                 AND m.seriesName IN (
+                     SELECT candidateMetadata.seriesName
+                     FROM BookEntity candidateBook JOIN candidateBook.metadata candidateMetadata
+                     LEFT JOIN candidateMetadata.authors candidateAuthor
+                     WHERE candidateMetadata.seriesName IS NOT NULL
+                       AND (candidateBook.deleted IS NULL OR candidateBook.deleted = false)
+                       AND (candidateBook.bookFiles IS NOT EMPTY OR candidateBook.isPhysical = true)
+                       %s
+                       AND (LOWER(candidateMetadata.seriesName) LIKE :searchPattern ESCAPE '!'
+                         OR LOWER(candidateMetadata.title) LIKE :searchPattern ESCAPE '!'
+                         OR LOWER(candidateAuthor.name) LIKE :searchPattern ESCAPE '!')
+                 )
+                """.formatted(buildLibraryClause(accessibleLibraryIds, libraryId, "candidateBook"));
 
         String havingClause = buildSeriesStatusHaving(statusFilter);
 
@@ -94,8 +108,8 @@ public class AppSeriesService {
         var aggregateQ = entityManager.createQuery(aggregateQuery, Tuple.class);
         aggregateQ.setParameter("userId", userId);
         setLibraryParams(aggregateQ, accessibleLibraryIds, libraryId);
-        if (!searchClause.isEmpty()) {
-            aggregateQ.setParameter("searchPattern", "%" + search.trim().toLowerCase() + "%");
+        if (searchPattern != null) {
+            aggregateQ.setParameter("searchPattern", searchPattern);
         }
         aggregateQ.setFirstResult(pageNum * pageSize);
         aggregateQ.setMaxResults(pageSize);
@@ -125,8 +139,8 @@ public class AppSeriesService {
             var countQ = entityManager.createQuery(countAlt, String.class);
             countQ.setParameter("userId", userId);
             setLibraryParams(countQ, accessibleLibraryIds, libraryId);
-            if (!searchClause.isEmpty()) {
-                countQ.setParameter("searchPattern", "%" + search.trim().toLowerCase() + "%");
+            if (searchPattern != null) {
+                countQ.setParameter("searchPattern", searchPattern);
             }
             long totalElements = countQ.getResultList().size();
             return buildSeriesPage(aggregateResults, userId, accessibleLibraryIds, libraryId, pageNum, pageSize, totalElements);
@@ -134,8 +148,8 @@ public class AppSeriesService {
 
         var countQ = entityManager.createQuery(countQuery, Long.class);
         setLibraryParams(countQ, accessibleLibraryIds, libraryId);
-        if (!searchClause.isEmpty()) {
-            countQ.setParameter("searchPattern", "%" + search.trim().toLowerCase() + "%");
+        if (searchPattern != null) {
+            countQ.setParameter("searchPattern", searchPattern);
         }
         long totalElements = countQ.getSingleResult();
 
@@ -309,10 +323,14 @@ public class AppSeriesService {
     // --- Query helpers ---
 
     private String buildLibraryClause(Set<Long> accessibleLibraryIds, Long libraryId) {
+        return buildLibraryClause(accessibleLibraryIds, libraryId, "b");
+    }
+
+    private String buildLibraryClause(Set<Long> accessibleLibraryIds, Long libraryId, String alias) {
         if (libraryId != null) {
-            return " AND b.library.id = :libraryId";
+            return " AND " + alias + ".library.id = :libraryId";
         } else if (accessibleLibraryIds != null) {
-            return " AND b.library.id IN :libraryIds";
+            return " AND " + alias + ".library.id IN :libraryIds";
         }
         return "";
     }

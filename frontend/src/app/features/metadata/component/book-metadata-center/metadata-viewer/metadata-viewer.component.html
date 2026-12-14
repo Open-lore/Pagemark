@@ -598,7 +598,7 @@
       </div>
       <div class="description-body">
         <div #descriptionContent [class.description-content-collapsed]="!isExpanded" class="description-content">
-          <div class="description-html" [innerHTML]="sanitizeDescription(book.metadata!.description)"></div>
+          <div class="description-html" [innerHTML]="synopsis().description"></div>
         </div>
         @if (isExpanded || isOverflowing) {
           <button type="button" class="expand-toggle" (click)="toggleExpand()">
@@ -608,6 +608,25 @@
         }
       </div>
     </div>
+
+    @if (synopsis().backCoverUrl; as backCoverUrl) {
+      <div class="description-section">
+        <div class="description-body">
+          <button type="button" class="expand-toggle" [attr.aria-expanded]="showBackCover" (click)="toggleBackCover()">
+            {{ showBackCover ? t('hideBackCover') : t('showBackCover') }}
+            <i class="pi" aria-hidden="true" [class]="showBackCover ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+          </button>
+          @if (showBackCover) {
+            @if (backCoverFailed) {
+              <p class="description-html" role="status">{{ t('backCoverLoadError') }}</p>
+            } @else {
+              <img class="back-cover-image" [src]="backCoverUrl" [alt]="t('backCover')"
+                   referrerpolicy="no-referrer" (error)="backCoverFailed = true" />
+            }
+          }
+        </div>
+      </div>
+    }
 
     @if (isComicBook(book) && hasComicMetadata(book)) {
       <div class="comic-metadata-section">

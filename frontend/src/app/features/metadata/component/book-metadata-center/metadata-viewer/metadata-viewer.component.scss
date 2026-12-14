@@ -736,6 +736,14 @@
   overflow-wrap: break-word;
 }
 
+.back-cover-image {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 70vh;
+  margin: 0.75rem auto 0;
+  object-fit: contain;
+}
+
 .loading-state {
   display: flex;
   flex-direction: column;

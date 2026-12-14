@@ -52,6 +52,7 @@ import DOMPurify from 'dompurify';
 import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
 import {METADATA_PROVIDER_SCORE_FIELDS} from '../../../../../shared/metadata/metadata-fields';
 import type {MetadataProviderId} from '../../../../../shared/metadata/metadata-providers';
+import {extractLegacyBackCover} from '../../../util/booknode-back-cover';
 
 interface ProviderBadge {
   id: MetadataProviderId;
@@ -101,8 +102,24 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private readonly metadataHostService = inject(BookMetadataHostService);
   private readonly currentBook = signal<Book | null>(null);
 
+  protected readonly synopsis = computed(() => {
+    const metadata = this.currentBook()?.metadata;
+    const legacy = extractLegacyBackCover(metadata?.description ?? '');
+    return {
+      description: DOMPurify.sanitize(legacy.description),
+      backCoverUrl: metadata?.backCoverUrl ?? legacy.url,
+    };
+  });
+  protected showBackCover = false;
+  protected backCoverFailed = false;
+
   @Input()
   set book(value: Book | null) {
+    const previous = this.currentBook();
+    if (previous?.id !== value?.id || previous?.metadata?.backCoverUrl !== value?.metadata?.backCoverUrl) {
+      this.showBackCover = false;
+      this.backCoverFailed = false;
+    }
     this.currentBook.set(value);
 
     if (!value?.metadata) {
@@ -537,8 +554,9 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     this.isExpanded = !this.isExpanded;
   }
 
-  sanitizeDescription(html: string | null | undefined): string {
-    return html ? DOMPurify.sanitize(html) : '';
+  protected toggleBackCover(): void {
+    this.showBackCover = !this.showBackCover;
+    this.backCoverFailed = false;
   }
 
   protected readBook(book: Book, options?: ReadOptions): void {

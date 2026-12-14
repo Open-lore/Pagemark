@@ -37,6 +37,7 @@ import {CdkDragDrop, CdkDropList, CdkDrag, moveItemInArray} from '@angular/cdk/d
 
 import {QueryClient} from '@tanstack/angular-query';
 import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
+import {extractLegacyBackCover} from '../../../util/booknode-back-cover';
 
 @Component({
   selector: "app-metadata-editor",
@@ -96,8 +97,10 @@ export class MetadataEditorComponent implements OnInit {
       this.isAutoFetching = false;
     }
 
-    this.originalMetadata = structuredClone(metadata);
-    this.populateFormFromMetadata(metadata);
+    const legacy = extractLegacyBackCover(metadata.description ?? '');
+    const backCoverUrl = metadata.backCoverUrl ?? legacy.url;
+    this.originalMetadata = structuredClone({...metadata, backCoverUrl});
+    this.populateFormFromMetadata({...metadata, backCoverUrl, description: legacy.url ? legacy.description : metadata.description});
   }
 
   get book(): Book | null {
@@ -211,6 +214,7 @@ export class MetadataEditorComponent implements OnInit {
       isbn10: new FormControl(""),
       isbn13: new FormControl(""),
       description: new FormControl(""),
+      backCoverUrl: new FormControl(""),
       pageCount: new FormControl(""),
       language: new FormControl(""),
       seriesName: new FormControl(""),
@@ -311,6 +315,7 @@ export class MetadataEditorComponent implements OnInit {
       isbn10: metadata.isbn10 ?? null,
       isbn13: metadata.isbn13 ?? null,
       description: metadata.description ?? null,
+      backCoverUrl: metadata.backCoverUrl ?? null,
       pageCount: metadata.pageCount ?? null,
       language: metadata.language ?? null,
       rating: metadata.rating ?? null,
@@ -488,6 +493,7 @@ export class MetadataEditorComponent implements OnInit {
       isbn10: form.get("isbn10")?.value,
       isbn13: form.get("isbn13")?.value,
       description: form.get("description")?.value,
+      backCoverUrl: form.get("backCoverUrl")?.value?.trim() || undefined,
       pageCount: form.get("pageCount")?.value,
       rating: form.get("rating")?.value,
       reviewCount: form.get("reviewCount")?.value,
@@ -594,6 +600,7 @@ export class MetadataEditorComponent implements OnInit {
       isbn10: wasCleared("isbn10"),
       isbn13: wasCleared("isbn13"),
       description: wasCleared("description"),
+      backCoverUrl: wasCleared("backCoverUrl"),
       pageCount: wasCleared("pageCount"),
       language: wasCleared("language"),
       seriesName: wasCleared("seriesName"),
@@ -801,6 +808,7 @@ export class MetadataEditorComponent implements OnInit {
 
   private applyFileMetadata(metadata: BookMetadata): void {
     const kept = new Map<string, unknown>();
+    kept.set('backCoverUrl', this.metadataForm.get('backCoverUrl')?.value);
     for (const lockKey of Object.keys(this.metadataForm.controls).filter(key => key.endsWith('Locked'))) {
       kept.set(lockKey, this.metadataForm.get(lockKey)?.value);
       if (this.metadataForm.get(lockKey)?.value === true) {

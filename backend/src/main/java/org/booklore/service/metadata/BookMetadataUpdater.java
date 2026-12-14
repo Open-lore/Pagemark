@@ -129,9 +129,17 @@ public class BookMetadataUpdater {
         boolean reviewsRequireUpdate = (userEdit || !Boolean.TRUE.equals(metadata.getReviewsLocked()))
                 && ((clearFlags != null && clearFlags.isReviews())
                         || (newMetadata.getBookReviews() != null && !newMetadata.getBookReviews().isEmpty()));
-        boolean hasMetadataChanges = databaseOnly && replaceMode != MetadataReplaceMode.REPLACE_ALL
+        String backCoverUrl = metadata.getBackCoverUrl();
+        if (clearFlags != null && clearFlags.isBackCoverUrl()) {
+            backCoverUrl = null;
+        } else if (StringUtils.hasText(newMetadata.getBackCoverUrl())
+                && (replaceMode != MetadataReplaceMode.REPLACE_MISSING || backCoverUrl == null)) {
+            backCoverUrl = normalizeBackCoverUrl(newMetadata.getBackCoverUrl());
+        }
+        boolean hasMetadataChanges = !Objects.equals(backCoverUrl, metadata.getBackCoverUrl())
+                || (databaseOnly && replaceMode != MetadataReplaceMode.REPLACE_ALL
                 ? MetadataChangeDetector.isDifferentWhenProvided(newMetadata, metadata, clearFlags)
-                : MetadataChangeDetector.isDifferent(newMetadata, metadata, clearFlags, userEdit);
+                : MetadataChangeDetector.isDifferent(newMetadata, metadata, clearFlags, userEdit));
         if (hasMetadataChanges) {
             bookEntity.setMetadataLookupFailed(false);
         }
@@ -151,6 +159,7 @@ public class BookMetadataUpdater {
         }
 
         updateBasicFields(newMetadata, metadata, clearFlags, replaceMode, userEdit);
+        metadata.setBackCoverUrl(backCoverUrl);
         if (!StringUtils.hasText(metadata.getSeriesName())) {
             metadata.setSeriesNumber(null);
         }
@@ -935,6 +944,21 @@ public class BookMetadataUpdater {
 
     private String nullIfBlank(String value) {
         return StringUtils.hasText(value) ? value : null;
+    }
+
+    private String normalizeBackCoverUrl(String value) {
+        URI uri;
+        try {
+            uri = URI.create(value.strip());
+        } catch (IllegalArgumentException e) {
+            throw ApiError.INVALID_INPUT.createException("Back cover URL is invalid");
+        }
+        String url = uri.toASCIIString();
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
+                || uri.getUserInfo() != null || url.length() > 2048) {
+            throw ApiError.INVALID_INPUT.createException("Back cover URL must be an HTTPS URL of at most 2048 characters");
+        }
+        return url;
     }
 
     private String normalizeBabelioUrl(String value) {
