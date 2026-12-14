@@ -1,16 +1,5 @@
 <ng-container *transloco="let t; prefix: 'seriesBrowser'">
 <div class="series-browser-page">
-  @if (isBooksLoading()) {
-    <div class="loading-state">
-      <p-progressSpinner
-        [style]="{'width': '60px', 'height': '60px'}"
-        strokeWidth="3"
-        fill="transparent"
-        animationDuration="1.5s" />
-    </div>
-  }
-
-  @else {
     <div class="browse-header">
       <h2 class="browse-title">{{ t('browseAllSeries') }}</h2>
 
@@ -19,7 +8,7 @@
           <i class="pi pi-search search-icon"></i>
           <input
             pInputText
-            type="text"
+            type="search"
             [placeholder]="t('searchPlaceholder')"
             [ngModel]="searchValue"
             (ngModelChange)="onSearchChange($event)"
@@ -65,7 +54,16 @@
       </p-popover>
     </div>
 
-    @if (filteredSeries(); as seriesList) {
+    @if (isBooksLoading()) {
+      <div class="loading-state" aria-busy="true">
+        <p-progressSpinner
+          [style]="{'width': '60px', 'height': '60px'}"
+          strokeWidth="3"
+          fill="transparent"
+          animationDuration="1.5s" />
+      </div>
+    } @else {
+      @let seriesList = filteredSeries();
       @if (seriesList.length === 0) {
         <div class="empty-state">
           <i class="pi pi-list empty-icon"></i>
@@ -92,6 +90,5 @@
         </div>
       }
     }
-  }
 </div>
 </ng-container>

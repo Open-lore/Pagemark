@@ -270,6 +270,23 @@ describe('MetadataViewerComponent', () => {
     expect(component.getBabelioUrl('https://user@babelio.com/livres/example/123')).toBeNull();
   });
 
+  it('uses the dedicated back cover and keeps previously imported images out of the synopsis', () => {
+    const component = createComponent();
+    const legacyUrl = 'https://cdn1.booknode.com/book_cover/1/back.jpg';
+    const description = `<p>Synopsis</p><p><img src="${legacyUrl}" alt="Quatrième de couverture"></p>`;
+    component.book = createBook({}, {description});
+
+    expect(component['synopsis']()).toEqual({description: '<p>Synopsis</p>', backCoverUrl: legacyUrl});
+    expect(component['showBackCover']).toBe(false);
+    component['toggleBackCover']();
+    expect(component['showBackCover']).toBe(true);
+
+    const backCoverUrl = 'https://example.test/new-back.jpg';
+    component.book = createBook({id: 42}, {description, backCoverUrl});
+    expect(component['synopsis']()).toEqual({description: '<p>Synopsis</p>', backCoverUrl});
+    expect(component['showBackCover']).toBe(false);
+  });
+
   it('builds the read, download, and other menus from the current book', () => {
     const component = createComponent();
     const richBook = createBook(

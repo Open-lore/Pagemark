@@ -220,6 +220,7 @@ export interface BookDetailComicMetadata extends BookSummaryComicMetadata {
 
 export interface BookDetailMetadata extends BookMetadataFields {
   description?: string;
+  backCoverUrl?: string;
   seriesTotal?: number;
   asin?: string;
   goodreadsId?: string;

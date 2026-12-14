@@ -116,18 +116,24 @@ class AppSeriesServiceTest {
         }
 
         @Test
-        void getSeries_withSearch_passesSearchPattern() {
-            mockAdminUser();
-            mockAggregateQuery(List.of(
+        void getSeries_searchesVisibleMemberTitlesWithoutNarrowingTheSeries() {
+            mockNonAdminUser(Set.of(5L, 10L));
+            TypedQuery<Tuple> aggregateQuery = mockAggregateQuery(List.of(
                     mockSeriesTuple("Harry Potter", 7L, 7, Instant.now(), 7L)
             ));
-            mockCountQuery(1L);
+            TypedQuery<Long> countQuery = mockCountQuery(1L);
             mockBooksQuery(List.of(buildBook(3L, "Harry Potter", 1.0f, "J.K. Rowling")));
 
-            AppPageResponse<AppSeriesSummary> result = service.getSeries(0, 20, null, null, null, "harry", null);
+            AppPageResponse<AppSeriesSummary> result = service.getSeries(0, 20, null, null, 5L, "  TOME_1%  ", null);
 
-            assertNotNull(result);
-            assertEquals(1, result.getContent().size());
+            assertEquals(7, result.getContent().getFirst().getBookCount());
+            verify(aggregateQuery).setParameter("searchPattern", "%tome!_1!%%");
+            verify(countQuery).setParameter("searchPattern", "%tome!_1!%%");
+            verify(entityManager).createQuery(argThat(query -> query.contains("m.seriesName IN (")
+                    && query.contains("LOWER(candidateMetadata.title) LIKE :searchPattern ESCAPE '!'")
+                    && query.contains("candidateBook.library.id = :libraryId")), eq(Tuple.class));
+            verify(entityManager).createQuery(argThat(query -> query.contains("m.seriesName IN (")
+                    && query.contains("candidateBook.library.id = :libraryId")), eq(Long.class));
         }
 
         @Test
@@ -362,7 +368,7 @@ class AppSeriesServiceTest {
     }
 
     @SuppressWarnings("unchecked")
-    private void mockAggregateQuery(List<Tuple> results) {
+    private TypedQuery<Tuple> mockAggregateQuery(List<Tuple> results) {
         TypedQuery<Tuple> aggregateQ = mock(TypedQuery.class);
         when(aggregateQ.setParameter(anyString(), any())).thenReturn(aggregateQ);
         when(aggregateQ.setFirstResult(anyInt())).thenReturn(aggregateQ);
@@ -375,6 +381,7 @@ class AppSeriesServiceTest {
 
         when(entityManager.createQuery(anyString(), eq(Tuple.class))).thenReturn(aggregateQ);
         when(entityManager.createQuery(anyString(), eq(BookEntity.class))).thenReturn(booksQ);
+        return aggregateQ;
     }
 
     @SuppressWarnings("unchecked")
@@ -406,11 +413,12 @@ class AppSeriesServiceTest {
     }
 
     @SuppressWarnings("unchecked")
-    private void mockCountQuery(long count) {
+    private TypedQuery<Long> mockCountQuery(long count) {
         TypedQuery<Long> countQ = mock(TypedQuery.class);
         when(countQ.setParameter(anyString(), any())).thenReturn(countQ);
         when(countQ.getSingleResult()).thenReturn(count);
         when(entityManager.createQuery(anyString(), eq(Long.class))).thenReturn(countQ);
+        return countQ;
     }
 
     @SuppressWarnings("unchecked")

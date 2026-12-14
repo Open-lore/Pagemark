@@ -45,6 +45,9 @@ public class BookMetadataEntity {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "back_cover_url", length = 2048)
+    private String backCoverUrl;
+
     @Column(name = "series_name")
     private String seriesName;
 

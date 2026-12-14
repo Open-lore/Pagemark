@@ -18,6 +18,8 @@ import {LocalStorageService} from '../../../../shared/service/local-storage.serv
 import {ScalePreference} from '../../../../shared/util/scale-preference.util';
 import {LayoutService} from '../../../../shared/layout/layout.service';
 import {createGridDensity} from '../../../../shared/util/grid-density.util';
+import {debouncedSignal} from '../../../../shared/util/debounced-signal';
+import {SEARCH_DEBOUNCE_MS} from '../../../../shared/util/search-terms';
 
 interface FilterOption {
   label: string;
@@ -72,10 +74,11 @@ export class SeriesBrowserComponent implements OnInit {
   private readonly layoutService = inject(LayoutService);
 
   private readonly searchTerm = signal('');
+  private readonly debouncedSearch = debouncedSignal(computed(() => this.searchTerm().trim()), SEARCH_DEBOUNCE_MS);
   private readonly statusFilter = signal('all');
   private readonly sortBy = signal('name-asc');
   private readonly seriesQuery = injectInfiniteQuery(() => this.seriesQueryService.infinitePage({
-    search: this.searchTerm(),
+    search: this.debouncedSearch(),
     status: this.statusFilter(),
     sort: this.sortBy(),
   }));

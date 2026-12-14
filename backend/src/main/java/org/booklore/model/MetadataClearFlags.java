@@ -10,6 +10,7 @@ public class MetadataClearFlags {
     private boolean publisher;
     private boolean publishedDate;
     private boolean description;
+    private boolean backCoverUrl;
     private boolean seriesName;
     private boolean seriesNumber;
     private boolean seriesTotal;

@@ -106,6 +106,33 @@ class BookMetadataUpdaterTest {
     }
 
     @Test
+    void backCoverIsSavedPreservedWhenOmittedAndExplicitlyCleared() {
+        String url = "https://example.test/back.jpg";
+        MetadataUpdateWrapper wrapper = MetadataUpdateWrapper.builder()
+                .metadata(BookMetadata.builder().title("Original Title").backCoverUrl(url).build())
+                .build();
+        MetadataUpdateContext context = MetadataUpdateContext.builder()
+                .bookEntity(bookEntity)
+                .metadataUpdateWrapper(wrapper)
+                .replaceMode(MetadataReplaceMode.REPLACE_ALL)
+                .databaseOnly(true)
+                .userEdit(true)
+                .build();
+
+        updater.setBookMetadata(context);
+        assertThat(metadataEntity.getBackCoverUrl()).isEqualTo(url);
+
+        wrapper.setMetadata(BookMetadata.builder().title("New title").build());
+        updater.setBookMetadata(context);
+        assertThat(metadataEntity.getBackCoverUrl()).isEqualTo(url);
+        assertThat(metadataEntity.getTitle()).isEqualTo("New title");
+
+        wrapper.getClearFlags().setBackCoverUrl(true);
+        updater.setBookMetadata(context);
+        assertThat(metadataEntity.getBackCoverUrl()).isNull();
+    }
+
+    @Test
     void reservedMutationRejectsMetadataUpdateBeforeChangingBook() {
         doThrow(new IllegalStateException("reserved")).when(bookFileMutationGuard).beforeMutation();
         var context = buildContext(BookMetadata.builder().title("Changed").build(), MetadataReplaceMode.REPLACE_ALL);

@@ -162,6 +162,7 @@ export interface BookMetadata {
   publisher?: string;
   publishedDate?: string;
   description?: string;
+  backCoverUrl?: string;
   seriesName?: string;
   seriesNumber?: number | null;
   seriesTotal?: number | null;
@@ -277,6 +278,7 @@ export interface MetadataClearFlags {
   publisher?: boolean;
   publishedDate?: boolean;
   description?: boolean;
+  backCoverUrl?: boolean;
   seriesName?: boolean;
   seriesNumber?: boolean;
   seriesTotal?: boolean;
