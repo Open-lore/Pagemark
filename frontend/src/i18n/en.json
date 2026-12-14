@@ -2318,6 +2318,7 @@
       "contentRating": "Content Rating",
       "pages": "Pages",
       "description": "Description",
+      "authorPlaceholder": "Add an author",
       "audiobookDetails": "Audiobook Details",
       "comicBookDetails": "Comic Book Details",
       "providerMetadata": "Provider Metadata",
