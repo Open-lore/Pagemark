@@ -85,11 +85,26 @@ public class EpubMetadataWriter implements MetadataWriter {
             MetadataCopyHelper helper = new MetadataCopyHelper(metadata);
 
             helper.copyTitle(clear != null && clear.isTitle(), val -> {
-                replaceAndTrackChange(opfDoc, metadataElement, "title", DC_NS, val, hasChanges);
-                if (StringUtils.isNotBlank(metadata.getSubtitle())) {
-                    addSubtitleToTitle(metadataElement, opfDoc, metadata.getSubtitle());
+                if (isEpub3(opfDoc)) {
+                    if (replaceEpub3Title(metadataElement, opfDoc, "main", val)) {
+                        hasChanges[0] = true;
+                    }
+                } else {
+                    replaceAndTrackChange(opfDoc, metadataElement, "title", DC_NS, val, hasChanges);
                 }
             });
+
+            helper.copySubtitle(clear != null && clear.isSubtitle(), val -> {
+                if (isEpub3(opfDoc)) {
+                    if (replaceEpub3Title(metadataElement, opfDoc, "subtitle", val)) {
+                        hasChanges[0] = true;
+                    }
+                }
+
+                // EPUB2: subtitle is stored only via booklore:subtitle metadata (written in addBookloreMetadata).
+                // No modification to dc:title is needed — this preserves round-trip fidelity.
+            });
+
             helper.copyDescription(clear != null && clear.isDescription(), val -> replaceAndTrackChange(opfDoc, metadataElement, "description", DC_NS, val, hasChanges));
             helper.copyPublisher(clear != null && clear.isPublisher(), val -> replaceAndTrackChange(opfDoc, metadataElement, "publisher", DC_NS, val, hasChanges));
             helper.copyPublishedDate(clear != null && clear.isPublishedDate(), val -> replaceAndTrackChange(opfDoc, metadataElement, "date", DC_NS, val != null ? val.toString() : null, hasChanges));
@@ -614,9 +629,19 @@ public class EpubMetadataWriter implements MetadataWriter {
     }
 
     private void removeMetaByRefines(Element metadataElement, String refinesID) {
-        for (var meta : getMetaByRefines(metadataElement, refinesID)) {
+        for (var meta : getMetaElementsByRefines(metadataElement, refinesID)) {
             metadataElement.removeChild(meta);
         }
+    }
+
+    private void removeMetaByRefines(Element metadataElement, Element refinedElement) {
+        String refinesID = refinedElement.getAttribute("id");
+
+        if (refinesID.isBlank()) {
+            return;
+        }
+
+        removeMetaByRefines(metadataElement, refinesID);
     }
 
     private void removeIdentifierByUrn(Element metadataElement, String urnScheme) {
@@ -735,9 +760,18 @@ public class EpubMetadataWriter implements MetadataWriter {
                 .orElse(null);
     }
 
-    private List<Element> getMetaByRefines(Element metadataElement, String refinesID) {
+    private List<Element> getMetaElementsByRefines(Element metadataElement, String refinesID) {
         String refines = "#".concat(refinesID);
         return getMetaElementsByFilter(metadataElement, e -> refines.equals(e.getAttribute("refines")));
+    }
+
+    private List<Element> getMetaElementsByRefines(Element metadataElement, Element refinedElement) {
+        var refinesId = refinedElement.getAttribute("id");
+        if (refinesId.isBlank()) {
+            return List.of();
+        }
+
+        return getMetaElementsByRefines(metadataElement, refinesId);
     }
 
     private String getMetaContentByName(Element metadataElement, String name) {
@@ -978,47 +1012,145 @@ public class EpubMetadataWriter implements MetadataWriter {
         }
     }
 
+    private boolean isMetaElementRefineTitleType(Element refinementElement, String titleType) {
+        return (
+                "title-type".equals(refinementElement.getAttribute("property"))
+                        && refinementElement.getAttribute("scheme").isEmpty()
+                        && titleType.equals(refinementElement.getTextContent().trim())
+        );
+    }
+
+    private boolean hasTitleRefineType(Element metadataElement, Element titleElement, String titleType) {
+        return getMetaElementsByRefines(metadataElement, titleElement)
+                .stream()
+                .anyMatch(r -> isMetaElementRefineTitleType(r, titleType));
+    }
+
     private List<Element> getTitleElements(Element metadataElement, String titleType) {
         return asElementStream(metadataElement.getElementsByTagNameNS(DC_NS, "title"))
-                .filter(e -> !e.getAttribute("id").isBlank())
                 .filter(
-                        e -> getMetaByRefines(metadataElement, e.getAttribute("id"))
-                                .stream()
-                                .anyMatch(r -> titleType.equals(r.getTextContent()))
+                        e -> hasTitleRefineType(metadataElement, e, titleType)
                 )
                 .toList();
     }
 
-    private void addSubtitleToTitle(Element metadataElement, Document doc, String subtitle) {
-        boolean epub3 = isEpub3(doc);
+    private List<Element> findEpub3Titles(Element metadataElement, String titleType) {
+        List<Element> titleElements = getTitleElements(metadataElement, titleType);
 
-        // Remove existing subtitle elements
-        for (var title : getTitleElements(metadataElement, "subtitle")) {
-            if (!title.getAttribute("id").isBlank()) {
-                removeMetaByRefines(metadataElement, title.getAttribute("id"));
+        // If there are no elements and we're looking up the 'main' title...
+        if (titleElements.isEmpty() && "main".equals(titleType)) {
+            // ...Then we can find the first title per the epub 3.3 spec - 5.5.3.1.2:
+            //     The first dc:title element in document order is the main title of the
+            //     EPUB publication (i.e., the primary one reading systems present to users).
+            // https://www.w3.org/TR/epub-33/#sec-opf-dctitle
+            titleElements = asElementStream(metadataElement.getElementsByTagNameNS(DC_NS, "title"))
+                    .findFirst()
+                    .map(List::of)
+                    .orElse(titleElements);
+        }
+
+        return titleElements;
+    }
+
+    private boolean removeTitle(Element metadataElement, String titleType) {
+        var titleElements = findEpub3Titles(metadataElement, titleType);
+
+        boolean hasChanges = false;
+
+        for (var e : titleElements) {
+            if (!e.getAttribute("id").isBlank()) {
+                removeMetaByRefines(metadataElement, e.getAttribute("id"));
             }
 
-            metadataElement.removeChild(title);
+            metadataElement.removeChild(e);
+            hasChanges = true;
         }
 
-        if (epub3) {
-            // EPUB3: add subtitle as separate dc:title with title-type refinement
-            String subtitleId = "subtitle-" + UUID.randomUUID().toString().substring(0, 8);
-            Element subtitleElement = doc.createElementNS(DC_NS, "title");
-            subtitleElement.setPrefix("dc");
-            subtitleElement.setAttribute("id", subtitleId);
-            subtitleElement.setTextContent(subtitle);
-            metadataElement.appendChild(subtitleElement);
+        return hasChanges;
+    }
 
-            Element typeMeta = doc.createElementNS(OPF_NS, "meta");
-            typeMeta.setPrefix("opf");
-            typeMeta.setAttribute("refines", "#" + subtitleId);
-            typeMeta.setAttribute("property", "title-type");
-            typeMeta.setTextContent("subtitle");
-            metadataElement.appendChild(typeMeta);
+    private boolean replaceEpub3Title(Element metadataElement, Document doc, String titleType, String value) {
+        if (value == null) {
+            return removeTitle(metadataElement, titleType);
         }
-        // EPUB2: subtitle is stored only via booklore:subtitle metadata (written in addBookloreMetadata).
-        // No modification to dc:title is needed — this preserves round-trip fidelity.
+
+        List<Element> possibleTitleElements = findEpub3Titles(metadataElement, titleType);
+
+        // Retain the title only if it's an exact match.
+        Element titleElement = possibleTitleElements.stream()
+                .filter(e -> value.equals(e.getTextContent().trim()))
+                .findFirst()
+                .orElse(null);
+
+        boolean hasChanges = false;
+
+        String titleId = titleType + "-" + UUID.randomUUID().toString().substring(0, 8);
+
+        // If we have any possible title elements + they are not the actual title element
+        // we need to remove them and any related refinements.
+        for (var possibleTitleElement : possibleTitleElements) {
+            if (titleElement != null && titleElement.equals(possibleTitleElement)) {
+                continue;
+            }
+
+            removeMetaByRefines(metadataElement, possibleTitleElement);
+            metadataElement.removeChild(possibleTitleElement);
+
+            hasChanges = true;
+        }
+
+        if (titleElement == null) {
+            titleElement = doc.createElementNS(DC_NS, "title");
+            titleElement.setPrefix("dc");
+            titleElement.setAttribute("id", titleId);
+            titleElement.setTextContent(value);
+            metadataElement.appendChild(titleElement);
+
+            hasChanges = true;
+        } else {
+            // If we get to this point, the title element is as expected,
+            // as it has the same text content.
+            //
+            // However, if it's missing an ID we can't add any refinements
+            // so we need to add them here.
+            if (titleElement.getAttribute("id").isBlank()) {
+                titleElement.setAttribute("id", titleId);
+
+                hasChanges = true;
+            } else {
+                titleId = titleElement.getAttribute("id");
+            }
+        }
+
+        // There can only be 0 or 1 title-type.
+        // https://www.w3.org/TR/epub-33/#sec-title-type
+        Element refinementElement = getMetaElementsByRefines(metadataElement, titleElement)
+                .stream()
+                .filter(e -> "title-type".equals(e.getAttribute("property")))
+                .findFirst()
+                .orElse(null);
+
+        // If an existing refinement type exists but it isn't the right kind, remove it.
+        if (refinementElement != null && !isMetaElementRefineTitleType(refinementElement, titleType)) {
+            metadataElement.removeChild(refinementElement);
+            refinementElement = null;
+
+            hasChanges = true;
+        }
+
+        // If a refinement for this title type does not exist, create it.
+        if (refinementElement == null) {
+            refinementElement = doc.createElementNS(OPF_NS, "meta");
+            refinementElement.setPrefix("opf");
+            refinementElement.setAttribute("refines", "#" + titleId);
+            refinementElement.setAttribute("property", "title-type");
+            refinementElement.setTextContent(titleType);
+            metadataElement.appendChild(refinementElement);
+
+            hasChanges = true;
+        }
+
+        return hasChanges;
     }
 
     private void addBookloreMetadata(Element metadataElement, Document doc, BookMetadataEntity metadata) {
@@ -1255,11 +1387,20 @@ public class EpubMetadataWriter implements MetadataWriter {
                 }
             }
         }
-        
+
+        // Sort titles so the `main` title is always first
+        // This must be done before we remove everything from the metadata element
+        // because of how `hasTitleRefineType` reads off of the metadata element.
+        titles.sort(
+                Comparator.comparing(
+                        title -> !hasTitleRefineType(metadataElement, title, "main")
+                )
+        );
+
         while (metadataElement.hasChildNodes()) {
             metadataElement.removeChild(metadataElement.getFirstChild());
         }
-        
+
         identifiers.forEach(metadataElement::appendChild);
         titles.forEach(metadataElement::appendChild);
         creators.forEach(metadataElement::appendChild);
