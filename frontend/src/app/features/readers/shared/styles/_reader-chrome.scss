@@ -58,6 +58,15 @@
   @media (pointer: coarse) {
     display: block;
   }
+
+  &.browser-bar-right {
+    top: 0;
+    bottom: 0;
+    left: auto;
+    width: var(--reader-browser-bar);
+    height: auto;
+    z-index: 950;
+  }
 }
 
 @mixin sidebar-edge($side, $width) {

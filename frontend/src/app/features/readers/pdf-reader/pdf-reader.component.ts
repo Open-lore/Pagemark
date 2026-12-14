@@ -102,10 +102,12 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   readonly pageColor = computed(() => this.isDarkTheme() ? PDF_PAGE_COLOR.dark : PDF_PAGE_COLOR.light);
   readonly headerShown = computed(() => this.headerVisible() || this.isSearchOpen() || this.isToolbarOverflowOpen());
   readonly footerShown = computed(() => this.footerVisible() || (isTouchScreen() && this.viewerMode() === 'document'));
-  readonly topBarColor = computed(() => {
+  readonly rightBarColor = computed(() => {
     if (this.viewerMode() === 'document') return this.isDarkTheme() ? '#2d2d2d' : '#f0f0f0';
-    return this.headerShown() ? 'var(--reader-chrome-bg)' : this.pageColor();
+    return this.pageColor();
   });
+  readonly topBarColor = computed(() =>
+    this.viewerMode() !== 'document' && this.headerShown() ? 'var(--reader-chrome-bg)' : this.rightBarColor());
   readonly bottomBarColor = computed(() => this.footerShown() ? 'var(--reader-chrome-bg)' : this.pageColor());
   protected readonly visibilityManager = new ReaderHeaderFooterVisibilityManager(window.innerHeight, !isTouchScreen());
 
