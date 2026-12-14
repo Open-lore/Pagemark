@@ -15,7 +15,7 @@ import {TranslocoPipe} from '@jsverse/transloco';
 
 import {ArtworkRevealGroupDirective} from '../components/cover/artwork-reveal-group.directive';
 import {AppPageHeaderComponent} from '../layout/page-header/app.page-header.component';
-import {type PageHeader} from '../layout/page-header/page-header.service';
+import {type PageHeader, type PageHeaderBreadcrumb} from '../layout/page-header/page-header.service';
 import {PageTitleService} from '../service/page-title.service';
 import {AppButtonComponent} from '../ui/button/app-button.component';
 import {cn} from '../ui/cn';
@@ -82,6 +82,7 @@ export class BrowsePageComponent<Item extends {id: number}, FacetKey extends str
 
   readonly page = input.required<BrowsePageModel<Item, FacetKey, SortKey>>();
   readonly title = input.required<string>();
+  readonly breadcrumbs = input<readonly PageHeaderBreadcrumb[]>([]);
   readonly viewMode = input.required<BrowseViewMode>();
   readonly estimateItemHeight = input.required<(itemWidth: number) => number>();
   readonly messages = input.required<BrowsePageMessages>();
@@ -101,6 +102,7 @@ export class BrowsePageComponent<Item extends {id: number}, FacetKey extends str
     return {
       title: this.title(),
       count: total == null ? undefined : total.toLocaleString(),
+      breadcrumbs: this.breadcrumbs(),
     };
   });
 

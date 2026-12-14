@@ -42,8 +42,7 @@ export class PageHeaderService {
     const header = this.header();
     if (!header) return {};
 
-    const parent = header.breadcrumbs?.at(-2);
-    const title = header.breadcrumbs?.at(-1)?.label ?? header.title;
+    const parent = header.breadcrumbs?.at(-1);
     const backTarget = parent?.commands?.length
       ? {
           label: parent.label,
@@ -52,7 +51,7 @@ export class PageHeaderService {
         }
       : undefined;
 
-    return {title, backTarget};
+    return {title: header.title, backTarget};
   });
 
   registerRenderedHeader(header: PageHeaderHandle): PageHeaderHandle {

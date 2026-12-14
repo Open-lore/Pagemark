@@ -4,7 +4,7 @@ import {ActivatedRoute} from '@angular/router';
 import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 
 import {AppPageHeaderComponent} from '../layout/page-header/app.page-header.component';
-import {type PageHeader} from '../layout/page-header/page-header.service';
+import {type PageHeader, type PageHeaderBreadcrumb} from '../layout/page-header/page-header.service';
 import {AppButtonComponent} from '../ui/button/app-button.component';
 import {type BrowseFilterPage} from './filter-page';
 import {BrowseFilterRailComponent} from './filter-rail/filter-rail.component';
@@ -15,7 +15,7 @@ import {BrowseSearchInputComponent} from './search-input/search-input.component'
   imports: [TranslocoPipe, AppButtonComponent, AppPageHeaderComponent, BrowseFilterRailComponent, BrowseSearchInputComponent],
   template: `
     <div class="app-page pb-0!">
-      <app-page-header [pageHeader]="pageHeader()">
+      <app-page-header [pageHeader]="pageHeader()" titleInTrail>
         <div class="w-full">
           <app-browse-search-input
             [value]="page().stagedQuery()"
@@ -69,6 +69,7 @@ export class BrowseFilterPageComponent<Item extends {id: number}, FacetKey exten
 
   readonly page = input.required<BrowseFilterPage<Item, FacetKey, SortKey>>();
   readonly title = input.required<string>();
+  readonly breadcrumbs = input<readonly PageHeaderBreadcrumb[]>([]);
   readonly searchHint = input.required<string>();
   readonly showLabelKey = input.required<string>();
 
@@ -77,12 +78,12 @@ export class BrowseFilterPageComponent<Item extends {id: number}, FacetKey exten
     return {
       title: this.transloco.translate('browse.filter'),
       breadcrumbs: [
+        ...this.breadcrumbs(),
         {
           label: this.title(),
           commands: ['/', ...this.route.snapshot.pathFromRoot.slice(0, -1).flatMap(route => route.url).map(segment => segment.path)],
           queryParamsHandling: 'preserve',
         },
-        {label: this.transloco.translate('browse.filter')},
       ],
     };
   });

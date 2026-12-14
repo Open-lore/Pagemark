@@ -1,14 +1,15 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, viewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, input} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
 import {Router, RouterLink} from '@angular/router';
 import {TranslocoPipe} from '@jsverse/transloco';
-import {LucideArrowLeft, LucideEllipsisVertical} from '@lucide/angular';
+import {LucideEllipsis} from '@lucide/angular';
 import {AppMenuComponent} from '../../ui/menu/app-menu.component';
 import {AppMenuItemComponent} from '../../ui/menu/app-menu-item.component';
+import {AppMenuTriggerDirective} from '../../ui/menu/app-menu-trigger.directive';
 import {AppButtonComponent} from '../../ui/button/app-button.component';
 import {PageHeaderBreadcrumb} from './page-header.service';
 
-const COLLAPSE_AFTER_ITEMS = 4;
+const COLLAPSE_AFTER_ITEMS = 3;
 
 @Component({
   selector: 'app-page-header-breadcrumbs',
@@ -17,8 +18,8 @@ const COLLAPSE_AFTER_ITEMS = 4;
     AppButtonComponent,
     AppMenuComponent,
     AppMenuItemComponent,
-    LucideArrowLeft,
-    LucideEllipsisVertical,
+    AppMenuTriggerDirective,
+    LucideEllipsis,
     NgTemplateOutlet,
     RouterLink,
     TranslocoPipe,
@@ -31,84 +32,73 @@ const COLLAPSE_AFTER_ITEMS = 4;
       class="flex min-w-0 items-center gap-1.5"
       [attr.aria-label]="'layout.pageHeader.breadcrumbAriaLabel' | transloco"
     >
-      @if (backButton(); as target) {
-        <app-button
-          class="-my-0.5 -ml-[7px]"
-          iconOnly
-          variant="ghost"
-          size="sm"
-          styleClass="h-7 w-7 pointer-coarse:h-7 pointer-coarse:w-7"
-          [ariaLabel]="'layout.pageHeader.backTo' | transloco: {label: target.label}"
-          (clicked)="navigate(target)">
-          <svg lucideArrowLeft></svg>
-        </app-button>
-      }
-      <ol class="m-0 -ml-1 flex min-w-0 list-none items-center gap-1.5 overflow-hidden p-0 text-sm font-medium text-text-secondary">
+      <ol class="m-0 -ml-1 grid min-w-0 list-none auto-cols-[minmax(0,max-content)] grid-flow-col items-center gap-1.5 overflow-x-clip p-0 text-sm font-medium text-text-secondary">
         @if (leadingBreadcrumb(); as breadcrumb) {
-          <li class="inline-flex min-w-0 items-center gap-1.5">
+          <li class="inline-flex min-w-0 items-center">
             <ng-container [ngTemplateOutlet]="breadcrumbTpl" [ngTemplateOutletContext]="{breadcrumb, last: false}" />
           </li>
-          <li class="inline-flex items-center gap-1.5">
-            <ng-container [ngTemplateOutlet]="separatorTpl" />
+          <ng-container [ngTemplateOutlet]="separatorTpl" />
+          <li class="inline-flex items-center">
             <app-button
               class="-my-0.5"
               iconOnly
               variant="ghost"
               size="sm"
-              styleClass="h-7 w-7 pointer-coarse:h-7 pointer-coarse:w-7"
+              styleClass="h-7 w-7 pointer-coarse:h-7 pointer-coarse:w-7 before:absolute before:-inset-x-1.5 before:-inset-y-2 before:content-['']"
               [ariaLabel]="'layout.pageHeader.moreBreadcrumbs' | transloco"
               ariaHasPopup="menu"
-              [ariaExpanded]="hiddenBreadcrumbMenu()?.isOpen() ? 'true' : 'false'"
-              (clicked)="toggleHiddenBreadcrumbs($event)">
-              <svg lucideEllipsisVertical></svg>
+              [ariaExpanded]="hiddenBreadcrumbMenu.isOpen() ? 'true' : 'false'"
+              [appMenuTriggerFor]="hiddenBreadcrumbMenu">
+              <svg lucideEllipsis></svg>
             </app-button>
-            <ng-container [ngTemplateOutlet]="separatorTpl" />
+            <app-menu #hiddenBreadcrumbMenu [ariaLabel]="'layout.pageHeader.moreBreadcrumbs' | transloco">
+              @for (hidden of hiddenBreadcrumbs(); track breadcrumbKey(hidden)) {
+                <app-menu-item [value]="breadcrumbKey(hidden)" [disabled]="!hidden.commands?.length" (selected)="navigate(hidden)">
+                  {{ hidden.label }}
+                </app-menu-item>
+              }
+            </app-menu>
           </li>
+          <ng-container [ngTemplateOutlet]="separatorTpl" />
         }
-        @for (breadcrumb of trailingBreadcrumbs(); track breadcrumbKey(breadcrumb); let last = $last) {
-          <li class="inline-flex min-w-0 items-center gap-1.5">
-            <ng-container [ngTemplateOutlet]="breadcrumbTpl" [ngTemplateOutletContext]="{breadcrumb, last: last && !dropCurrent()}" />
-            @if (!last) {
-              <ng-container [ngTemplateOutlet]="separatorTpl" />
-            }
+        @for (breadcrumb of trailingBreadcrumbs(); track breadcrumbKey(breadcrumb)) {
+          <li class="inline-flex min-w-0 items-center">
+            <ng-container [ngTemplateOutlet]="breadcrumbTpl" [ngTemplateOutletContext]="{breadcrumb, last: $last && !!current()}" />
           </li>
+          @if (!$last) {
+            <ng-container [ngTemplateOutlet]="separatorTpl" />
+          }
         }
       </ol>
+      @if (current() && count(); as shownCount) {
+        <span class="shrink-0 text-sm font-medium tabular-nums text-text-secondary">{{ shownCount }}</span>
+      }
     </nav>
-    @if (hiddenBreadcrumbs().length) {
-      <app-menu #hiddenBreadcrumbMenu [ariaLabel]="'layout.pageHeader.moreBreadcrumbs' | transloco">
-        @for (breadcrumb of hiddenBreadcrumbs(); track breadcrumbKey(breadcrumb)) {
-          <app-menu-item [value]="breadcrumbKey(breadcrumb)" [disabled]="!breadcrumb.commands?.length" (selected)="navigate(breadcrumb)">
-            {{ breadcrumb.label }}
-          </app-menu-item>
-        }
-      </app-menu>
-    }
     }
 
     <ng-template #breadcrumbTpl let-breadcrumb="breadcrumb" let-last="last">
       @if (breadcrumb.commands?.length && !last) {
         <a
-          class="inline-flex min-h-6 min-w-0 max-w-40 items-center rounded px-1 text-inherit transition-colors duration-150 hover:bg-text/8 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:max-w-72"
+          class="inline-flex min-h-6 min-w-0 items-center rounded px-1 text-inherit transition-colors duration-150 hover:bg-text/8 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           [class]="mobile() ? touchTargetClass : ''"
           [routerLink]="routeCommands(breadcrumb)"
           [queryParamsHandling]="breadcrumb.queryParamsHandling"
         >
           <span class="truncate">{{ breadcrumb.label }}</span>
         </a>
+      } @else if (last) {
+        <h1 class="m-0 inline-flex min-h-6 min-w-0 items-center overflow-hidden rounded px-1 text-sm text-text" aria-current="page">
+          <span class="truncate">{{ breadcrumb.label }}</span>
+        </h1>
       } @else {
-        <span
-          class="inline-flex min-h-6 min-w-0 max-w-40 items-center overflow-hidden rounded px-1 md:max-w-72"
-          [class.text-text]="last"
-          [attr.aria-current]="last ? 'page' : null"
-        >
+        <span class="inline-flex min-h-6 min-w-0 items-center overflow-hidden rounded px-1">
           <span class="truncate">{{ breadcrumb.label }}</span>
         </span>
       }
     </ng-template>
 
     <ng-template #separatorTpl>
-      <span class="shrink-0 select-none text-text-secondary/70" aria-hidden="true">/</span>
+      <li class="select-none text-text-secondary/70" role="presentation" aria-hidden="true">/</li>
     </ng-template>
   `,
 })
@@ -116,16 +106,14 @@ export class AppPageHeaderBreadcrumbsComponent {
   private readonly router = inject(Router);
   readonly breadcrumbs = input.required<readonly PageHeaderBreadcrumb[]>();
   readonly mobile = input(false);
-  readonly dropCurrent = input(false);
+  readonly current = input<string>();
+  readonly count = input<string>();
   readonly touchTargetClass = "relative after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']";
-  protected readonly hiddenBreadcrumbMenu = viewChild<AppMenuComponent>('hiddenBreadcrumbMenu');
 
-  readonly backButton = computed(() => {
-    if (this.mobile()) return null;
-    const parent = this.breadcrumbs().at(-2);
-    return parent?.commands?.length ? parent : null;
+  readonly trail = computed<readonly PageHeaderBreadcrumb[]>(() => {
+    const current = this.current();
+    return current ? [...this.breadcrumbs(), {label: current}] : this.breadcrumbs();
   });
-  readonly trail = computed(() => (this.dropCurrent() ? this.breadcrumbs().slice(0, -1) : this.breadcrumbs()));
   readonly shouldCollapse = computed(() => this.trail().length > COLLAPSE_AFTER_ITEMS);
   readonly leadingBreadcrumb = computed(() => (this.shouldCollapse() ? this.trail()[0] : null));
   readonly hiddenBreadcrumbs = computed(() => (this.shouldCollapse() ? this.trail().slice(1, -2) : []));
@@ -141,16 +129,6 @@ export class AppPageHeaderBreadcrumbsComponent {
 
   routeCommands(breadcrumb: PageHeaderBreadcrumb): unknown[] {
     return [...(breadcrumb.commands ?? [])];
-  }
-
-  toggleHiddenBreadcrumbs(event: MouseEvent): void {
-    const menu = this.hiddenBreadcrumbMenu()!;
-    const origin = event.currentTarget as HTMLElement;
-    if (menu.openerElement() === origin) {
-      menu.close();
-    } else {
-      menu.open(origin);
-    }
   }
 
   breadcrumbKey(breadcrumb: PageHeaderBreadcrumb): string {

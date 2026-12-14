@@ -1463,11 +1463,6 @@
       "count": 1
     }
   },
-  "src/app/shared/layout/page-header/app.page-header-breadcrumbs.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 2
-    }
-  },
   "src/app/shared/layout/page-header/app.page-header.component.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
       "count": 1

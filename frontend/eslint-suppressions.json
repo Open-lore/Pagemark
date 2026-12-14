@@ -439,11 +439,6 @@
       "count": 1
     }
   },
-  "src/app/shared/layout/page-header/app.page-header-breadcrumbs.component.ts": {
-    "@angular-eslint/template/prefer-contextual-for-variables": {
-      "count": 1
-    }
-  },
   "src/app/shared/ui/accordion/app-accordion.component.ts": {
     "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 1

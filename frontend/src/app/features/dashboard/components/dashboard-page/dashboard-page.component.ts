@@ -47,7 +47,7 @@ import {DashboardRowListComponent} from '../dashboard-row-list/dashboard-row-lis
   ],
   template: `
     <div appArtworkRevealGroup class="app-page">
-      <app-page-header [pageHeader]="pageHeader()">
+      <app-page-header [pageHeader]="pageHeader()" inlineControls>
         @if (desktop()) {
           <ng-container>
             <app-header-toolbar>
