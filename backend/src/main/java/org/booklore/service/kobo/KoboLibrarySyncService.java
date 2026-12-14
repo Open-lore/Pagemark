@@ -178,7 +178,6 @@ public class KoboLibrarySyncService {
     }
 
     private List<ChangedReadingState> syncReadingStatesToKobo(Long userId, String snapshotId) {
-        Instant syncStartedAt = Instant.now();
         List<UserBookProgressEntity> booksNeedingSync =
                 userBookProgressRepository.findAllBooksNeedingKoboSync(userId, snapshotId);
 
@@ -188,29 +187,44 @@ public class KoboLibrarySyncService {
 
         List<ChangedReadingState> changedStates = entitlementService.generateChangedReadingStates(booksNeedingSync);
 
-        List<Long> statusSyncIds = new ArrayList<>();
-        List<Long> progressSyncIds = new ArrayList<>();
+        Instant statusSentTime = Instant.now();
         for (UserBookProgressEntity progress : booksNeedingSync) {
             if (progress.getId() == null) {
                 continue;
             }
             if (needsStatusSync(progress)) {
-                statusSyncIds.add(progress.getId());
+                Instant observedStatusTime = progress.getReadStatusModifiedTime();
+                Instant effectiveStatusSentTime = statusSentTime.isBefore(observedStatusTime)
+                        ? observedStatusTime
+                        : statusSentTime;
+                userBookProgressRepository.updateKoboStatusSentTime(
+                        progress.getId(),
+                        progress.getReadStatus(),
+                        observedStatusTime,
+                        effectiveStatusSentTime);
             }
             if (needsProgressSync(progress)) {
-                progressSyncIds.add(progress.getId());
+                Instant observedProgressTime = resolveObservedProgressTime(progress);
+                if (observedProgressTime != null) {
+                    userBookProgressRepository.updateKoboProgressSentTime(progress.getId(), observedProgressTime);
+                }
             }
-        }
-
-        if (!statusSyncIds.isEmpty()) {
-            userBookProgressRepository.updateKoboStatusSentTime(statusSyncIds, Instant.now());
-        }
-        if (!progressSyncIds.isEmpty()) {
-            userBookProgressRepository.updateKoboProgressSentTime(progressSyncIds, syncStartedAt);
         }
 
         log.info("Synced {} reading states to Kobo", changedStates.size());
         return changedStates;
+    }
+
+    private Instant resolveObservedProgressTime(UserBookProgressEntity progress) {
+        Instant receivedTime = progress.getKoboProgressReceivedTime();
+        Instant webReadTime = progress.getEpubProgressPercent() != null ? progress.getLastReadTime() : null;
+        if (receivedTime == null) {
+            return webReadTime;
+        }
+        if (webReadTime == null) {
+            return receivedTime;
+        }
+        return receivedTime.isAfter(webReadTime) ? receivedTime : webReadTime;
     }
 
     private boolean needsStatusSync(UserBookProgressEntity progress) {

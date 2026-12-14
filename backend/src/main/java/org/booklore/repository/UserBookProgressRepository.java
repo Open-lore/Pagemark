@@ -73,10 +73,15 @@ public interface UserBookProgressRepository extends JpaRepository<UserBookProgre
     @Query("""
         UPDATE UserBookProgressEntity ubp
         SET ubp.koboStatusSentTime = :sentTime
-        WHERE ubp.id IN :ids
+        WHERE ubp.id = :id
+          AND ((:observedReadStatus IS NULL AND ubp.readStatus IS NULL) OR ubp.readStatus = :observedReadStatus)
+          AND ubp.readStatusModifiedTime <= :observedModifiedTime
+          AND (ubp.koboStatusSentTime IS NULL OR ubp.koboStatusSentTime < :sentTime)
     """)
     int updateKoboStatusSentTime(
-            @Param("ids") Collection<Long> ids,
+            @Param("id") Long id,
+            @Param("observedReadStatus") ReadStatus observedReadStatus,
+            @Param("observedModifiedTime") Instant observedModifiedTime,
             @Param("sentTime") Instant sentTime
     );
 
@@ -84,10 +89,11 @@ public interface UserBookProgressRepository extends JpaRepository<UserBookProgre
     @Query("""
         UPDATE UserBookProgressEntity ubp
         SET ubp.koboProgressSentTime = :sentTime
-        WHERE ubp.id IN :ids
+        WHERE ubp.id = :id
+          AND (ubp.koboProgressSentTime IS NULL OR ubp.koboProgressSentTime < :sentTime)
     """)
     int updateKoboProgressSentTime(
-            @Param("ids") Collection<Long> ids,
+            @Param("id") Long id,
             @Param("sentTime") Instant sentTime
     );
 
