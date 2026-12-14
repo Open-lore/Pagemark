@@ -10,7 +10,7 @@
   }
 }
 
-@keyframes enter {
+@keyframes app-enter {
   from {
     opacity: var(--tw-enter-opacity, 1);
     transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0)
@@ -19,7 +19,7 @@
 }
 
 @utility animate-in {
-  animation: enter 120ms ease-out;
+  animation: app-enter 120ms ease-out;
 }
 @utility fade-in-0 {
   --tw-enter-opacity: 0;
@@ -37,7 +37,7 @@
   --tw-enter-translate-y: 100%;
 }
 @utility animate-in-sheet {
-  animation: enter 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: app-enter 250ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 @utility control-transition-pending {
   &,
