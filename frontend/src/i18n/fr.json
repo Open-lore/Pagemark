@@ -2330,6 +2330,7 @@
       "contentRating": "Classification de contenu",
       "pages": "Pages",
       "description": "Description",
+      "authorPlaceholder": "Ajouter un auteur",
       "audiobookDetails": "Détails du livre audio",
       "comicBookDetails": "Détails de la bande dessinée",
       "providerMetadata": "Métadonnées du fournisseur",
