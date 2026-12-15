@@ -245,42 +245,55 @@ public class OidcAuthService {
         boolean autoProvision = provisionDetails != null && provisionDetails.isEnableAutoProvisioning();
         boolean allowLocalLinking = provisionDetails != null && provisionDetails.isAllowLocalAccountLinking();
 
-        return userRepository.findByOidcIssuerAndOidcSubject(issuerUri, userClaims.subject())
-                .map(user -> syncExistingUser(user, userClaims, issuerUri))
-                .or(() -> userRepository.findByUsername(userClaims.username())
-                        .filter(user -> user.getProvisioningMethod() == ProvisioningMethod.OIDC || allowLocalLinking)
-                        .map(user -> linkExistingUser(user, userClaims, issuerUri)))
-                .orElseGet(() -> {
-                    if (!autoProvision) {
-                        log.warn("OIDC user '{}' not found and auto-provisioning is disabled", userClaims.username());
-                        throw ApiError.OIDC_USER_NOT_PROVISIONED.createException(userClaims.username());
-                    }
+        // Lock based on the username.
+        ReentrantLock lock = userLocks.computeIfAbsent(userClaims.username(), _ -> new ReentrantLock());
+        try {
+            lock.lock();
 
-                    ReentrantLock lock = userLocks.computeIfAbsent(userClaims.username(), _ -> new ReentrantLock());
-                    lock.lock();
-                    try {
-                        return userRepository.findByOidcIssuerAndOidcSubject(issuerUri, userClaims.subject())
-                                .or(() -> userRepository.findByUsername(userClaims.username()))
-                                .orElseGet(() -> {
-                                    log.info("OIDC: provisioning new user '{}'", userClaims.username());
-                                    BookLoreUserEntity newUser = userProvisioningService.provisionOidcUser(
-                                            userClaims.username(),
-                                            userClaims.email(),
-                                            userClaims.name(),
-                                            userClaims.subject(),
-                                            issuerUri,
-                                            userClaims.pictureUrl(),
-                                            provisionDetails
-                                    );
-                                    oidcGroupMappingService.syncUserGroups(newUser, userClaims.groups());
-                                    auditService.log(AuditAction.OIDC_USER_PROVISIONED, "User", newUser.getId(),
-                                            "OIDC auto-provisioned user: " + newUser.getUsername());
-                                    return newUser;
-                                });
-                    } finally {
-                        lock.unlock();
-                    }
-                });
+            var exactMatchUser = userRepository.findByOidcIssuerAndOidcSubject(issuerUri, userClaims.subject());
+
+            if (exactMatchUser.isPresent()) {
+                // If There is an exact match for the issuer & subject then we are safe to use
+                // that user without problem.
+                syncExistingUser(exactMatchUser.get(), userClaims, issuerUri);
+                return exactMatchUser.get();
+            }
+
+            // Look up by the desired username.
+            var matchingUsernameUser = userRepository.findByUsername(userClaims.username());
+
+            if (matchingUsernameUser.isPresent()) {
+                if (!allowLocalLinking) {
+                    log.warn("User '{}' found but linking is not enabled.", userClaims.username());
+                    throw ApiError.OIDC_USER_NOT_PROVISIONED.createException(userClaims.username());
+                }
+
+                linkExistingUser(matchingUsernameUser.get(), userClaims, issuerUri);
+                return matchingUsernameUser.get();
+            }
+
+            if (!autoProvision) {
+                log.warn("OIDC user '{}' not found and auto-provisioning is disabled", userClaims.username());
+                throw ApiError.OIDC_USER_NOT_PROVISIONED.createException(userClaims.username());
+            }
+
+            log.info("OIDC: provisioning new user '{}'", userClaims.username());
+            BookLoreUserEntity newUser = userProvisioningService.provisionOidcUser(
+                    userClaims.username(),
+                    userClaims.email(),
+                    userClaims.name(),
+                    userClaims.subject(),
+                    issuerUri,
+                    userClaims.pictureUrl(),
+                    provisionDetails
+            );
+            oidcGroupMappingService.syncUserGroups(newUser, userClaims.groups());
+            auditService.log(AuditAction.OIDC_USER_PROVISIONED, "User", newUser.getId(),
+                    "OIDC auto-provisioned user: " + newUser.getUsername());
+            return newUser;
+        } finally {
+            lock.unlock();
+        }
     }
 
     private BookLoreUserEntity linkExistingUser(BookLoreUserEntity user, OidcClaimExtractor.OidcUserClaims userClaims, String issuerUri) {
