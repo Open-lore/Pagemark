@@ -159,4 +159,10 @@ class GoogleParserTest {
                 googleParser.externalUrl(BookMetadata.builder().googleId("abc_DEF").build()));
         assertTrue(googleParser.externalUrl(BookMetadata.builder().googleId("").build()).isEmpty());
     }
+
+    @Test
+    void externalUrl_encodesReservedCharactersInTheQuery() {
+        assertEquals(Optional.of("https://books.google.com/books?id=a%26x%3D1"),
+                googleParser.externalUrl(BookMetadata.builder().googleId("a&x=1").build()));
+    }
 }
