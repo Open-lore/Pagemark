@@ -95,6 +95,10 @@ public class ContentRestrictionService {
         restrictionRepository.deleteByUserId(userId);
     }
 
+    public boolean isAccessible(BookEntity book, Long userId) {
+        return !applyRestrictions(List.of(book), userId).isEmpty();
+    }
+
     public List<BookEntity> applyRestrictions(List<BookEntity> books, Long userId) {
         List<UserContentRestrictionEntity> restrictions = restrictionRepository.findByUserId(userId);
 
