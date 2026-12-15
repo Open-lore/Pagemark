@@ -220,4 +220,15 @@ public class GoodReadsParserTest {
         assertThat(results).isNotNull();
         assertThat(results).as("Should not return results").isEmpty();
     }
+
+    @Test
+    void externalUrl_encodesTheStoredId() {
+        assertThat(parser.externalUrl(BookMetadata.builder().goodreadsId("a/b c").build()))
+                .contains("https://www.goodreads.com/book/show/a%2Fb%20c");
+    }
+
+    @Test
+    void externalUrl_isEmptyWithoutId() {
+        assertThat(parser.externalUrl(BookMetadata.builder().build())).isEmpty();
+    }
 }

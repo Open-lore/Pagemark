@@ -1093,4 +1093,10 @@ class HardcoverParserTest {
         }
     }
 
+    @Test
+    void externalUrl_linksTheStoredSlug() {
+        assertThat(parser.externalUrl(BookMetadata.builder().hardcoverId("some-book").build()))
+                .contains("https://hardcover.app/books/some-book");
+        assertThat(parser.externalUrl(BookMetadata.builder().build())).isEmpty();
+    }
 }

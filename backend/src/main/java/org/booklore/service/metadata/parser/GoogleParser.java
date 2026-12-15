@@ -34,6 +34,7 @@ import java.util.stream.Stream;
 @Service
 public class GoogleParser implements BookParser {
 
+    private static final String EXTERNAL_URL_TEMPLATE = "https://books.google.com/books?id={id}";
     private static final String HEADER_API_KEY = "X-Goog-Api-Key"; // From https://docs.cloud.google.com/apis/docs/system-parameters
     private static final Pattern FOUR_DIGIT_YEAR_PATTERN = Pattern.compile("^(\\d{4})$");
     private static final Pattern YEAR_MONTH_PATTERN = Pattern.compile("^(\\d{4})-(\\d{2})$");
@@ -449,6 +450,12 @@ public class GoogleParser implements BookParser {
         return cleaned.isEmpty() ? null : cleaned;
     }
 
+
+    @Override
+    public Optional<String> externalUrl(BookMetadata stored) {
+        return ParserUtils.trimmedOrEmpty(stored.getGoogleId())
+                .map(id -> UriComponentsBuilder.fromUriString(EXTERNAL_URL_TEMPLATE).build(id).toString());
+    }
 
     private String getExternalUrl(GoogleBooksApiResponse.Item.VolumeInfo volumeInfo) {
         // Prefer canonical volume link, then info link

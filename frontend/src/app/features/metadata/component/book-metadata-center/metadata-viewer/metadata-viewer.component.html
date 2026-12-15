@@ -180,14 +180,31 @@
           @if (providerBadges().length > 0) {
             <div class="external-ratings">
               @for (provider of providerBadges(); track provider.id) {
-                <span
-                  class="rating-badge"
-                  [pTooltip]="provider.tooltip"
-                  tooltipPosition="top"
-                >
-                  <span class="rating-provider">{{ provider.labelKey | transloco }}</span>
-                  <span class="rating-value">{{ getRatingPercent(provider.rating) }}%</span>
-                </span>
+                @if (provider.url) {
+                  <a
+                    class="rating-badge rating-link"
+                    [href]="provider.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [pTooltip]="provider.tooltip"
+                    tooltipPosition="top"
+                  >
+                    <span class="rating-provider">{{ provider.labelKey | transloco }}</span>
+                    @if (provider.rating !== null) {
+                      <span class="rating-value">{{ getRatingPercent(provider.rating) }}%</span>
+                    }
+                    <i class="pi pi-external-link rating-external" aria-hidden="true"></i>
+                  </a>
+                } @else {
+                  <span
+                    class="rating-badge"
+                    [pTooltip]="provider.tooltip"
+                    tooltipPosition="top"
+                  >
+                    <span class="rating-provider">{{ provider.labelKey | transloco }}</span>
+                    <span class="rating-value">{{ getRatingPercent(provider.rating) }}%</span>
+                  </span>
+                }
               }
             </div>
           }

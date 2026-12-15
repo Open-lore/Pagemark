@@ -145,4 +145,11 @@ class RanobeDbParserTest {
         assertThat(metadata).isNotNull();
         assertThat(metadata.getTitle()).isEqualTo("Rascal Does Not Dream of a Beach Queen +");
     }
+
+    @Test
+    void externalUrl_linksTheStoredId() {
+        assertThat(parser.externalUrl(BookMetadata.builder().ranobedbId("42").build()))
+                .contains("https://ranobedb.org/book/42");
+        assertThat(parser.externalUrl(BookMetadata.builder().build())).isEmpty();
+    }
 }

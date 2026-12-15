@@ -402,6 +402,28 @@ describe('MetadataViewerComponent', () => {
     }));
   });
 
+  it('links provider badges to the provider page sent by the server, including providers with only a link', () => {
+    const component = createComponent();
+    component.book = createBook({}, {
+      goodreadsRating: 4.2,
+      amazonRating: 4.5,
+      hardcoverRating: 3,
+      providerLinks: {
+        Amazon: 'https://www.amazon.co.uk/dp/B000',
+        GoodReads: 'https://www.goodreads.com/book/show/123',
+        Audible: 'https://www.audible.de/pd/B001',
+      },
+    });
+
+    const badges = component.providerBadges().map(({id, rating, url}) => ({id, rating, url}));
+    expect(badges).toEqual([
+      {id: 'Amazon', rating: 4.5, url: 'https://www.amazon.co.uk/dp/B000'},
+      {id: 'GoodReads', rating: 4.2, url: 'https://www.goodreads.com/book/show/123'},
+      {id: 'Hardcover', rating: 3, url: null},
+      {id: 'Audible', rating: null, url: 'https://www.audible.de/pd/B001'},
+    ]);
+  });
+
   it('navigates and formats helper branches for read states, file metadata, and location helpers', () => {
     const component = createComponent();
     const viewer = component as unknown as {
