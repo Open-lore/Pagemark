@@ -11,6 +11,7 @@ import org.booklore.repository.EmailRecipientV2Repository;
 import org.booklore.repository.UserEmailProviderPreferenceRepository;
 import org.booklore.service.NotificationService;
 import org.booklore.service.audit.AuditService;
+import org.booklore.service.book.BookAccessService;
 import org.booklore.util.FileUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,8 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class SendEmailV2ServiceTest {
+    @Mock
+    private BookAccessService bookAccessService;
 
     @Mock
     private EmailProviderV2Repository emailProviderRepository;
@@ -122,6 +125,7 @@ class SendEmailV2ServiceTest {
     void emailBookQuick_success() {
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.of(book));
+        when(bookAccessService.isAccessible(user, book)).thenReturn(true);
         when(preferenceRepository.findByUserId(1L)).thenReturn(Optional.of(preference));
         when(emailProviderRepository.findAccessibleProvider(100L, 1L)).thenReturn(Optional.of(emailProvider));
         when(emailRecipientRepository.findDefaultEmailRecipientByUserId(1L)).thenReturn(Optional.of(emailRecipient));
@@ -154,7 +158,17 @@ class SendEmailV2ServiceTest {
     void emailBookQuick_defaultProviderNotFound_noPreference() {
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.of(book));
+        when(bookAccessService.isAccessible(user, book)).thenReturn(true);
         when(preferenceRepository.findByUserId(1L)).thenReturn(Optional.empty());
+
+        assertThrows(APIException.class, () -> sendEmailV2Service.emailBookQuick(10L));
+    }
+
+    @Test
+    void emailBookQuick_bookNotAccessible() {
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.of(book));
+        when(bookAccessService.isAccessible(user, book)).thenReturn(false);
 
         assertThrows(APIException.class, () -> sendEmailV2Service.emailBookQuick(10L));
     }
@@ -163,6 +177,7 @@ class SendEmailV2ServiceTest {
     void emailBookQuick_defaultProviderNotFound_providerMissing() {
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.of(book));
+        when(bookAccessService.isAccessible(user, book)).thenReturn(true);
         when(preferenceRepository.findByUserId(1L)).thenReturn(Optional.of(preference));
         when(emailProviderRepository.findAccessibleProvider(100L, 1L)).thenReturn(Optional.empty());
 
@@ -173,6 +188,7 @@ class SendEmailV2ServiceTest {
     void emailBookQuick_defaultRecipientNotFound() {
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.of(book));
+        when(bookAccessService.isAccessible(user, book)).thenReturn(true);
         when(preferenceRepository.findByUserId(1L)).thenReturn(Optional.of(preference));
         when(emailProviderRepository.findAccessibleProvider(100L, 1L)).thenReturn(Optional.of(emailProvider));
         when(emailRecipientRepository.findDefaultEmailRecipientByUserId(1L)).thenReturn(Optional.empty());
@@ -191,6 +207,7 @@ class SendEmailV2ServiceTest {
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(emailProviderRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(emailProvider));
         when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.of(book));
+        when(bookAccessService.isAccessible(user, book)).thenReturn(true);
         when(emailRecipientRepository.findByIdAndUserId(200L, 1L)).thenReturn(Optional.of(emailRecipient));
 
         doAnswer(invocation -> {
@@ -221,6 +238,7 @@ class SendEmailV2ServiceTest {
         when(emailProviderRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.empty());
         when(emailProviderRepository.findSharedProviderById(100L)).thenReturn(Optional.of(emailProvider));
         when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.of(book));
+        when(bookAccessService.isAccessible(user, book)).thenReturn(true);
         when(emailRecipientRepository.findByIdAndUserId(200L, 1L)).thenReturn(Optional.of(emailRecipient));
 
         doAnswer(invocation -> {
@@ -248,6 +266,8 @@ class SendEmailV2ServiceTest {
                 .build();
 
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.of(book));
+        when(bookAccessService.isAccessible(user, book)).thenReturn(true);
         when(emailProviderRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.empty());
         when(emailProviderRepository.findSharedProviderById(100L)).thenReturn(Optional.empty());
 
@@ -263,7 +283,6 @@ class SendEmailV2ServiceTest {
                 .build();
 
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(emailProviderRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(emailProvider));
         when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.empty());
 
         assertThrows(APIException.class, () -> sendEmailV2Service.emailBook(request));
@@ -279,6 +298,7 @@ class SendEmailV2ServiceTest {
 
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(emailProviderRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(emailProvider));
+        when(bookAccessService.isAccessible(user, book)).thenReturn(true);
         when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.of(book));
         when(emailRecipientRepository.findByIdAndUserId(200L, 1L)).thenReturn(Optional.empty());
 
@@ -289,6 +309,7 @@ class SendEmailV2ServiceTest {
     void emailBookQuick_sendEmailFailure_logsError() {
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.of(book));
+        when(bookAccessService.isAccessible(user, book)).thenReturn(true);
         when(preferenceRepository.findByUserId(1L)).thenReturn(Optional.of(preference));
         when(emailProviderRepository.findAccessibleProvider(100L, 1L)).thenReturn(Optional.of(emailProvider));
         when(emailRecipientRepository.findDefaultEmailRecipientByUserId(1L)).thenReturn(Optional.of(emailRecipient));
@@ -420,6 +441,7 @@ class SendEmailV2ServiceTest {
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(emailProviderRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(emailProvider));
         when(bookRepository.findByIdWithBookFiles(10L)).thenReturn(Optional.of(book));
+        when(bookAccessService.isAccessible(user, book)).thenReturn(true);
         when(emailRecipientRepository.findByIdAndUserId(200L, 1L)).thenReturn(Optional.of(emailRecipient));
 
         // Don't execute the runnable - just capture it
