@@ -370,7 +370,7 @@ class OidcAuthServiceTest {
 
         assertThatThrownBy(() -> oidcAuthService.exchangeCodeForTokens(CODE, CODE_VERIFIER, REDIRECT_URI, NONCE, mockRequest()))
                 .isInstanceOf(APIException.class)
-                .hasMessageContaining("not provisioned");
+                .hasMessageContaining("cannot be provisioned");
     }
 
     @Test
@@ -426,7 +426,7 @@ class OidcAuthServiceTest {
 
         assertThatThrownBy(() -> oidcAuthService.exchangeCodeForTokens(CODE, CODE_VERIFIER, REDIRECT_URI, NONCE, mockRequest()))
                 .isInstanceOf(APIException.class)
-                .hasMessageContaining("not provisioned");
+                .hasMessageContaining("cannot be provisioned");
     }
 
     // --- syncExistingUser (indirect) ---
