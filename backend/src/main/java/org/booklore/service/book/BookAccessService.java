@@ -9,6 +9,7 @@ import org.booklore.model.entity.BookEntity;
 import org.booklore.repository.BookRepository;
 import org.booklore.service.restriction.ContentRestrictionService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -19,6 +20,7 @@ public class BookAccessService {
     private final BookRepository bookRepository;
     private final ContentRestrictionService contentRestrictionService;
 
+    @Transactional(readOnly = true)
     public boolean isAccessibleForCurrentUser(
             long bookId
     ) {
@@ -33,6 +35,7 @@ public class BookAccessService {
         return isAccessible(user, book);
     }
 
+    @Transactional(readOnly = true)
     public boolean isAccessible(
             @NonNull BookLoreUser user,
             @NonNull BookEntity book
