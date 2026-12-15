@@ -371,6 +371,8 @@ class OidcAuthServiceTest {
         assertThatThrownBy(() -> oidcAuthService.exchangeCodeForTokens(CODE, CODE_VERIFIER, REDIRECT_URI, NONCE, mockRequest()))
                 .isInstanceOf(APIException.class)
                 .hasMessageContaining("cannot be provisioned");
+
+        verify(userRepository, never()).save(any());
     }
 
     @Test
