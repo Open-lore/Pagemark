@@ -298,7 +298,7 @@ public class KoboBookDownloadServiceTest {
 
         BookFileEntity bookFileEntity = BookFileEntity.builder()
                 .bookType(filename.endsWith("cbx") ? BookFileType.CBX : BookFileType.EPUB)
-                .fileSizeKb(1280L)
+                .fileSizeKb(1025L)
                 .fileName(filename)
                 .fileSubPath("/subpath")
                 .build();
