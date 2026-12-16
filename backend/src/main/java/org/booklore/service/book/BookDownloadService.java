@@ -47,10 +47,6 @@ public class BookDownloadService {
     private static final Pattern ASCII_ONLY_PATTERN = Pattern.compile("\\p{ASCII}*");
     private final BookRepository bookRepository;
     private final BookFileRepository bookFileRepository;
-    private final KepubConversionService kepubConversionService;
-    private final CbxConversionService cbxConversionService;
-    private final KoboSpanMapService koboSpanMapService;
-    private final AppSettingService appSettingService;
 
     public ResponseEntity<StreamingResponseBody> downloadBook(Long bookId) {
         try {
@@ -123,10 +119,6 @@ public class BookDownloadService {
                 .header(HttpHeaders.PRAGMA, "no-cache")
                 .header(HttpHeaders.EXPIRES, "0")
                 .body(body);
-    }
-
-    private String getContentDisposition(File file) {
-        return getContentDisposition(file.getName());
     }
 
     private String getContentDisposition(Path path) {
@@ -238,93 +230,6 @@ public class BookDownloadService {
     }
 
     private record ZipSource(Path path, String name, boolean folderBased) {
-    }
-
-    public void downloadKoboBook(Long bookId, HttpServletResponse response) {
-        BookEntity bookEntity = bookRepository.findByIdForKoboDownload(bookId).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
-
-        var primaryFile = bookEntity.getPrimaryBookFile();
-        if (primaryFile == null) {
-            throw ApiError.FAILED_TO_DOWNLOAD_FILE.createException(bookId);
-        }
-        boolean isEpub = primaryFile.getBookType() == BookFileType.EPUB;
-        boolean isCbx = primaryFile.getBookType() == BookFileType.CBX;
-
-        if (!isEpub && !isCbx) {
-            throw ApiError.GENERIC_BAD_REQUEST.createException("The requested book is not an EPUB or CBX file.");
-        }
-
-        KoboSettings koboSettings = appSettingService.getAppSettings().getKoboSettings();
-        if (koboSettings == null) {
-            throw ApiError.GENERIC_BAD_REQUEST.createException("Kobo settings not found.");
-        }
-
-        boolean convertEpubToKepub = isEpub && !primaryFile.isFixedLayout() && koboSettings.isConvertToKepub() && primaryFile.getFileSizeKb() <= (long) koboSettings.getConversionLimitInMb() * 1024;
-        boolean convertCbxToEpub = isCbx && koboSettings.isConvertCbxToEpub() && primaryFile.getFileSizeKb() <= (long) koboSettings.getConversionLimitInMbForCbx() * 1024;
-
-        int compressionPercentage = koboSettings.getConversionImageCompressionPercentage();
-        Path tempDir = null;
-        try {
-            Path libraryRoot = Path.of(bookEntity.getLibraryPath().getPath());
-            Path normalizedInputPath = FileUtils.requirePathWithinBase(primaryFile.getFullFilePath(), libraryRoot);
-            File inputFile = normalizedInputPath.toFile();
-            File fileToSend = inputFile;
-
-            if (convertCbxToEpub || convertEpubToKepub) {
-                tempDir = Files.createTempDirectory("kobo-conversion");
-            }
-
-            if (convertCbxToEpub) {
-                fileToSend = cbxConversionService.convertCbxToEpub(inputFile, tempDir.toFile(), bookEntity,compressionPercentage);
-            }
-
-            if (convertEpubToKepub) {
-                fileToSend = kepubConversionService.convertEpubToKepub(inputFile, tempDir.toFile(),
-                    koboSettings.isForceEnableHyphenation());
-                try {
-                    koboSpanMapService.computeAndStoreIfNeeded(primaryFile, fileToSend);
-                } catch (Exception e) {
-                    log.warn("Failed to compute Kobo span map for file {}: {}", primaryFile.getId(), e.getMessage());
-                }
-            }
-
-            setResponseHeaders(response, fileToSend);
-            streamFileToResponse(fileToSend, response);
-
-            log.info("Successfully streamed {} ({} bytes) to client", fileToSend.getName(), fileToSend.length());
-
-        } catch (Exception e) {
-            log.error("Failed to download kobo book {}: {}", bookId, e.getMessage(), e);
-            throw ApiError.FAILED_TO_DOWNLOAD_FILE.createException(bookId);
-        } finally {
-            cleanupTempDirectory(tempDir);
-        }
-    }
-
-    private void setResponseHeaders(HttpServletResponse response, File file) {
-        response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
-        response.setContentLengthLong(file.length());
-        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, getContentDisposition(file));
-    }
-
-    private void streamFileToResponse(File file, HttpServletResponse response) {
-        try (InputStream in = Files.newInputStream(file.toPath())) {
-            in.transferTo(response.getOutputStream());
-            response.getOutputStream().flush();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to stream file to response", e);
-        }
-    }
-
-    private void cleanupTempDirectory(Path tempDir) {
-        if (tempDir != null) {
-            try {
-                FileSystemUtils.deleteRecursively(tempDir);
-                log.debug("Deleted temporary directory {}", tempDir);
-            } catch (Exception e) {
-                log.warn("Failed to delete temporary directory {}: {}", tempDir, e.getMessage());
-            }
-        }
     }
 
     private ResponseEntity<StreamingResponseBody> downloadFolderAsZip(Path folderPath, String folderName) {

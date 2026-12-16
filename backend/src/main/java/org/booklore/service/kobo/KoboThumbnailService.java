@@ -1,5 +1,9 @@
 package org.booklore.service.kobo;
 
+import org.booklore.model.dto.BookLoreUser;
+import org.booklore.model.entity.BookEntity;
+import org.booklore.repository.BookRepository;
+import org.booklore.service.book.BookAccessService;
 import org.booklore.service.book.BookService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,15 +16,26 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class KoboThumbnailService {
-
+    private final BookAccessService bookAccessService;
+    private final BookRepository bookRepository;
     private final BookService bookService;
 
-    public ResponseEntity<Resource> getThumbnail(String coverHash) {
-        return getThumbnailInternal(coverHash);
-    }
+    public ResponseEntity<Resource> getThumbnail(BookLoreUser user, String coverHash) {
+        BookEntity book = bookRepository.findByBookCoverHash(coverHash)
+                .orElse(null);
 
-    private ResponseEntity<Resource> getThumbnailInternal(String coverHash) {
-        Resource image = bookService.getBookCover(coverHash);
+        if (book == null) {
+            log.warn("Book not found for coverHash={}", coverHash);
+            return ResponseEntity.notFound().build();
+        }
+
+        if (!bookAccessService.isAccessible(user, book)) {
+            log.warn("Book not accessible for coverHash={}", coverHash);
+            return ResponseEntity.notFound().build();
+        }
+
+        Resource image = bookService.getBookCoverIfPresent(book.getId()).orElse(null);
+
         if (!isValidImage(image)) {
             log.warn("Thumbnail not found for bookId={}", coverHash);
             return ResponseEntity.notFound().build();

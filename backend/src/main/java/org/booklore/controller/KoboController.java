@@ -50,7 +50,7 @@ public class KoboController {
     private final KoboLibrarySyncService koboLibrarySyncService;
     private final KoboThumbnailService koboThumbnailService;
     private final ShelfService shelfService;
-    private final BookDownloadService bookDownloadService;
+    private final KoboBookDownloadService koboBookDownloadService;
 
     private boolean isForwardingToKoboStore() {
         return appSettingService.getAppSettings().getKoboSettings().isForwardToKoboStore();
@@ -91,13 +91,14 @@ public class KoboController {
             produces = MediaType.IMAGE_JPEG_VALUE
     )
     public ResponseEntity<Resource> getThumbnail(
+            @AuthenticationPrincipal BookLoreUser user,
             @Parameter(description = "Book ID") @PathVariable String imageId,
             @Parameter(description = "Width of the thumbnail") @PathVariable int width,
             @Parameter(description = "Height of the thumbnail") @PathVariable int height,
             @Parameter(description = "Is greyscale") @PathVariable boolean isGreyscale
     ) {
         if (imageId.startsWith("BL-")) {
-            return koboThumbnailService.getThumbnail(imageId);
+            return koboThumbnailService.getThumbnail(user, imageId);
         }
 
         if (isForwardingToKoboStore()) {
@@ -125,11 +126,16 @@ public class KoboController {
     @ApiResponse(responseCode = "200", description = "Metadata returned successfully")
     @GetMapping("/v1/library/{bookId}/metadata")
     public ResponseEntity<?> getBookMetadata(
+            @AuthenticationPrincipal BookLoreUser user,
             @PathVariable("token") String token,
             @Parameter(description = "Book ID") @PathVariable String bookId
     ) {
         if (StringUtils.isNumeric(bookId)) {
-            KoboBookMetadata metadata = koboEntitlementService.getMetadataForBook(Long.parseLong(bookId), token);
+            KoboBookMetadata metadata = koboEntitlementService.getMetadataForBook(
+                    user,
+                    Long.parseLong(bookId),
+                    token
+            );
 
             if (metadata != null) {
                 return ResponseEntity.ok(List.of(metadata));
@@ -191,12 +197,16 @@ public class KoboController {
     @Operation(summary = "Download Kobo book", description = "Download a book from the Kobo library.")
     @ApiResponse(responseCode = "200", description = "Book downloaded successfully")
     @GetMapping("/v1/books/{bookId}/download")
-    public void downloadBook(@Parameter(description = "Book ID") @PathVariable String bookId, HttpServletResponse response) {
+    public void downloadBook(
+            @AuthenticationPrincipal BookLoreUser user,
+            @Parameter(description = "Book ID") @PathVariable String bookId,
+            HttpServletResponse response
+    ) {
         if (!StringUtils.isNumeric(bookId)) {
             throw ApiError.GENERIC_NOT_FOUND.createException("Not Found");
         }
 
-        bookDownloadService.downloadKoboBook(Long.parseLong(bookId), response);
+        koboBookDownloadService.downloadBook(user, Long.parseLong(bookId), response);
     }
 
     @Operation(summary = "Delete book from Kobo library", description = "Delete a book from the user's Kobo library.")

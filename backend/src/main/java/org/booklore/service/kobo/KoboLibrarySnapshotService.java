@@ -10,6 +10,7 @@ import org.booklore.repository.KoboLibrarySnapshotRepository;
 import org.booklore.repository.KoboSnapshotBookRepository;
 import org.booklore.repository.ShelfRepository;
 import lombok.AllArgsConstructor;
+import org.booklore.service.book.BookAccessService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ public class KoboLibrarySnapshotService {
     private final KoboDeletedBookProgressRepository koboDeletedBookProgressRepository;
     private final KoboCompatibilityService koboCompatibilityService;
     private final AuthenticationService authenticationService;
+    private final BookAccessService bookAccessService;
 
     @Transactional(readOnly = true)
     public Optional<KoboLibrarySnapshotEntity> findByIdAndUserId(String id, Long userId) {
@@ -130,11 +132,11 @@ public class KoboLibrarySnapshotService {
     }
 
     private List<KoboSnapshotBookEntity> mapBooksToKoboSnapshotBook(ShelfEntity shelf, KoboLibrarySnapshotEntity snapshot) {
-        Long userId = snapshot.getUserId();
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
 
         return shelf.getBookEntities().stream()
-                .filter(book -> isBookOwnedByUser(book, userId))
                 .filter(koboCompatibilityService::isBookSupportedForKobo)
+                .filter(book -> bookAccessService.isAccessible(user, book))
                 .map(book -> {
                     KoboSnapshotBookEntity snapshotBook = mapper.toKoboSnapshotBook(book);
                     snapshotBook.setSnapshot(snapshot);
@@ -143,18 +145,6 @@ public class KoboLibrarySnapshotService {
                     return snapshotBook;
                 })
                 .toList();
-    }
-
-    private boolean isBookOwnedByUser(BookEntity book, Long userId) {
-        BookLoreUser user = authenticationService.getAuthenticatedUser();
-        if (user.getPermissions().isAdmin()) {
-            return true;
-        }
-        return book.getLibrary()
-                .getUsers()
-                .stream()
-                .map(BookLoreUserEntity::getId)
-                .anyMatch(id -> Objects.equals(id, userId));
     }
 
     public void deleteById(String id) {

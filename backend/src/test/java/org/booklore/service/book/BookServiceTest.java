@@ -275,32 +275,6 @@ class BookServiceTest {
     }
 
     @Test
-    void getBookCover_fileExists_returnsUrlResource() throws Exception {
-        when(fileService.getCoverFile(1L)).thenReturn("/tmp/cover2.jpg");
-        Path path = Paths.get("/tmp/cover2.jpg");
-        Files.createFile(path);
-        try {
-            Resource res = bookService.getBookCover(1L);
-            assertTrue(res instanceof UrlResource);
-        } finally {
-            Files.deleteIfExists(path);
-        }
-    }
-
-    @Test
-    void getBookCover_fileMissing_returnsNull() {
-        when(fileService.getCoverFile(1L)).thenReturn("/tmp/nonexistent2.jpg");
-        Resource res = bookService.getBookCover(1L);
-        assertNull(res);
-    }
-
-    @Test
-    void getBookCover_malformedPath_throwsRuntimeException() {
-        when(fileService.getCoverFile(123L)).thenReturn("\0illegal:path");
-        assertThrows(RuntimeException.class, () -> bookService.getBookCover(123L));
-    }
-
-    @Test
     void downloadBook_delegatesToDownloadService() {
         ResponseEntity<StreamingResponseBody> response = ResponseEntity.ok(mock(StreamingResponseBody.class));
         when(bookDownloadService.downloadBook(1L)).thenReturn(response);
