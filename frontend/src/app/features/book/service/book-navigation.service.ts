@@ -13,11 +13,25 @@ export interface ReadableBook {
 export interface ReadOptions {
   readonly bookType?: BookFileType;
   readonly streaming?: boolean;
+  readonly peek?: boolean;
 }
 
 export interface BookNavigationState {
   bookIds: number[];
   currentIndex: number;
+}
+
+export const PEEKABLE_BOOK_TYPES: ReadonlySet<BookFileType> = new Set([
+  'PDF',
+  'EPUB',
+  'CBX',
+  'FB2',
+  'MOBI',
+  'AZW3',
+]);
+
+export function isPeekableBookType(bookType: BookFileType | undefined): boolean {
+  return bookType != null && PEEKABLE_BOOK_TYPES.has(bookType);
 }
 
 @Service()
@@ -63,7 +77,7 @@ export class BookNavigationService {
       : null;
   });
 
-  readBook(book: ReadableBook, {bookType = book.primaryFile?.bookType, streaming = false}: ReadOptions = {}): void {
+  readBook(book: ReadableBook, {bookType = book.primaryFile?.bookType, streaming = false, peek = false}: ReadOptions = {}): void {
     const baseUrl = this.readerRoute(bookType);
     if (!baseUrl) {
       return;
@@ -75,6 +89,9 @@ export class BookNavigationService {
     }
     if (streaming) {
       queryParams['streaming'] = true;
+    }
+    if (peek) {
+      queryParams['peek'] = true;
     }
 
     void this.router.navigate([`/${baseUrl}/book/${book.id}`], {queryParams});

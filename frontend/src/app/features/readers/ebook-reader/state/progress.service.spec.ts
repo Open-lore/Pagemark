@@ -189,6 +189,24 @@ describe('ReaderProgressService', () => {
     expect(bookmarkService.updateCurrentPosition).not.toHaveBeenCalled();
   });
 
+  it('keeps reader state current in peek mode without recording progress or a session', () => {
+    service.initialize(17, 'EPUB', 23, false);
+
+    service.handleRelocateEvent({
+      cfi: 'epubcfi(/6/2)',
+      fraction: 0.254,
+      tocItem: {label: 'Chapter 1', href: 'chapter.xhtml'},
+    });
+    service.endSession();
+
+    expect(bookPatchService.saveEpubProgress).not.toHaveBeenCalled();
+    expect(readingSessionService.startSession).not.toHaveBeenCalled();
+    expect(readingSessionService.updateProgress).not.toHaveBeenCalled();
+    expect(readingSessionService.endSession).not.toHaveBeenCalled();
+    expect(service.currentCfi).toBe('epubcfi(/6/2)');
+    expect(bookmarkService.updateCurrentPosition).toHaveBeenCalledWith('epubcfi(/6/2)', 'Chapter 1');
+  });
+
   it('falls back to light theme colors when the active theme colors are blank', () => {
     stateService.state.mockReturnValue({
       flow: 'paginated',

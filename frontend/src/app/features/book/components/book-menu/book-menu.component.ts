@@ -66,7 +66,7 @@ import {AppSettingsService} from '../../../../shared/service/app-settings.servic
 import {legacyBookCachePatches, withLegacyBookCache} from '../../service/book-command-legacy-adapter';
 import {BookDialogHelperService} from '../../service/book-dialog-helper.service';
 import {FileDownloadService} from '../../../../shared/service/file-download.service';
-import {BookNavigationService} from '../../service/book-navigation.service';
+import {BookNavigationService, isPeekableBookType} from '../../service/book-navigation.service';
 import {
   bookFileLabelParts,
   type BookFileLabelParts,
@@ -200,6 +200,10 @@ export class BookMenuComponent {
     const book = this.book();
     return book ? bookReadAction(book, this.shownFile()) : null;
   });
+  protected readonly peekable = computed(() => {
+    const bookType = this.shownFile()?.bookType;
+    return isPeekableBookType(bookType);
+  });
   protected readonly readLabelKey = computed(() => {
     const action = this.readAction();
     return action ? BOOK_MENU_READ_ACTION_LABEL_KEYS[action] : null;
@@ -278,6 +282,12 @@ export class BookMenuComponent {
 
   protected onRead(): void {
     this.bookNavigation.readBook(this.book()!, {bookType: this.shownFile()?.bookType});
+  }
+
+  protected onReadIncognito(): void {
+    const book = this.book();
+    if (!book) return;
+    this.bookNavigation.readBook(book, {bookType: this.shownFile()?.bookType, peek: true});
   }
 
   protected onToggleShelf(shelfId: number, checked: boolean): void {

@@ -97,4 +97,12 @@ describe('BookNavigationService', () => {
 
     expect(navigate).toHaveBeenCalledWith(['/ebook-reader/book/7'], {queryParams: {streaming: true}});
   });
+
+  it('opens a book in peek mode without changing the normal read options', () => {
+    const service = createService();
+
+    service.readBook({id: 7, primaryFile: {bookType: 'EPUB'}}, {peek: true});
+
+    expect(navigate).toHaveBeenCalledWith(['/ebook-reader/book/7'], {queryParams: {peek: true}});
+  });
 });
