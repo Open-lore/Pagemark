@@ -158,6 +158,28 @@ class KoboEntitlementServiceTest {
     }
 
     @Test
+    void getMetadataForBook_shouldReturnNullWhenNoAccess() {
+        BookLoreUser user = BookLoreUser.builder().build();
+        long bookId = 1L;
+        String token = "test-token";
+
+        BookEntity cbxBook = createCbxBookEntity(bookId);
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
+                .thenReturn(List.of(cbxBook));
+        when(koboCompatibilityService.isBookSupportedForKobo(cbxBook))
+                .thenReturn(true);
+        when(koboUrlBuilder.downloadUrl(token, bookId))
+                .thenReturn("http://test.com/download/" + bookId);
+        when(appSettingService.getAppSettings())
+                .thenReturn(createAppSettingsWithKoboSettings());
+        when(bookAccessService.isAccessible(user, cbxBook)).thenReturn(false);
+
+        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
+
+        assertNull(result);
+    }
+
+    @Test
     void getMetadataForBook_shouldReturnNullWhenNoBook() {
         BookLoreUser user = BookLoreUser.builder().build();
         long bookId = 1L;
