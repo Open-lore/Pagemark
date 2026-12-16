@@ -44,7 +44,9 @@ public class BookAccessAspect {
             throw ApiError.GENERIC_BAD_REQUEST.createException("Missing or invalid book ID in method parameters.");
         }
 
-        if (!bookAccessService.isAccessibleForCurrentUser(bookId)) {
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+
+        if (!bookAccessService.isAccessible(user, bookId)) {
             throw ApiError.FORBIDDEN.createException("You are not authorized to access this book.");
         }
     }

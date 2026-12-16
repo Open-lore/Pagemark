@@ -30,9 +30,6 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class BookAccessServiceTest {
     @Mock
-    AuthenticationService authenticationService;
-
-    @Mock
     BookRepository bookRepository;
 
     @Mock
@@ -76,9 +73,11 @@ public class BookAccessServiceTest {
 
     @Test
     void shouldNotAllowIfNoUser() {
-        when(authenticationService.getAuthenticatedUser()).thenReturn(null);
+        BookEntity book = getBook(1);
 
-        assertThat(bookAccessService.isAccessibleForCurrentUser(1L)).isFalse();
+        assertThat(bookAccessService.isAccessible(null, 1L)).isFalse();
+        assertThat(bookAccessService.isAccessible(null, book)).isFalse();
+
 
         verify(bookRepository, never()).findByIdWithMetadata(any());
         verify(contentRestrictionService, never()).isAccessible(any(), any());
@@ -88,13 +87,11 @@ public class BookAccessServiceTest {
     void shouldRaiseIfBookNotFound() {
         BookLoreUser user = getUser(1L, true);
 
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-
         when(bookRepository.findByIdWithMetadata(1L)).thenReturn(Optional.empty());
 
         assertThrows(
                 APIException.class,
-                () -> bookAccessService.isAccessibleForCurrentUser(1L)
+                () -> bookAccessService.isAccessible(user, 1L)
         );
 
         verify(contentRestrictionService, never()).isAccessible(any(), any());
