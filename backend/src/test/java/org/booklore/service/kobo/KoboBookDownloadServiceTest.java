@@ -1,4 +1,4 @@
-package org.booklore.service.book;
+package org.booklore.service.kobo;
 
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
@@ -10,23 +10,20 @@ import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookFileEntity;
 import org.booklore.model.entity.LibraryPathEntity;
 import org.booklore.model.enums.BookFileType;
-import org.booklore.model.enums.UserPermission;
 import org.booklore.repository.*;
 import org.booklore.service.appsettings.AppSettingService;
-import org.booklore.service.kobo.CbxConversionService;
-import org.booklore.service.kobo.KepubConversionService;
-import org.booklore.service.kobo.KoboBookDownloadService;
-import org.booklore.service.kobo.KoboSpanMapService;
+import org.booklore.service.book.BookAccessService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -36,12 +33,14 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.Set;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -87,11 +86,9 @@ public class KoboBookDownloadServiceTest {
     }
 
     @Test
-    public void downloadBook_throwsWhenNoAccess() throws Exception {
+    public void throwsWhenNoBook() throws Exception {
         BookLoreUser user = getUser();
-        BookEntity bookEntity = getSampleBook("example.epub");
-        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(false);
+        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.empty());
 
         assertThrows(
                 APIException.class,
@@ -100,14 +97,98 @@ public class KoboBookDownloadServiceTest {
     }
 
     @Test
-    public void downloadBook_includesContentDispositionAscii() throws Exception {
-        String expected = "attachment; filename=\"example.kepub\"";
+    public void throwsWhenNoFiles() throws Exception {
+        BookLoreUser user = getUser();
+        BookEntity bookEntity = BookEntity.builder().build();
+
+        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
+        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
+
+        assertThrows(
+                APIException.class,
+                () -> koboBookDownloadService.downloadBook(user, 1L, response)
+        );
+    }
+
+    @Test
+    public void throwsWhenNoSettings() throws Exception {
+        BookLoreUser user = getUser();
+        BookEntity bookEntity = getSampleBook("example.epub");
+
+        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
+        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
+        when(appSettingService.getAppSettings()).thenReturn(AppSettings.builder().build());
+
+        assertThrows(
+                APIException.class,
+                () -> koboBookDownloadService.downloadBook(user, 1L, response)
+        );
+    }
+
+    @Test
+    public void throwsWhenNoAccess() throws Exception {
+        BookLoreUser user = getUser();
+        BookEntity bookEntity = getSampleBook("example.epub");
+        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
+        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(false);
+
+        assertThrows(
+                APIException.class,
+                () -> koboBookDownloadService.downloadBook(user, 1L, response)
+        );
+    }
+
+    @Test
+    public void includesContentDispositionAscii() throws Exception {
+        String expected = "attachment; filename=\"example.epub\"";
 
         BookLoreUser user = getUser();
         BookEntity bookEntity = getSampleBook("example.epub");
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(true);
+        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
         when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
         when(appSettingService.getAppSettings()).thenReturn(getAppSettings());
+        when(response.getOutputStream()).thenReturn(servletOutputStream);
+
+        mockFiles.when(() -> Files.createTempDirectory("kobo-conversion")).thenReturn(tempDir);
+        mockFiles.when(() -> Files.newInputStream(any())).thenReturn(new ByteArrayInputStream(new byte[]{}));
+        mockFiles.when(() -> Files.exists(bookEntity.getFullFilePath())).thenReturn(true);
+        mockFiles.when(() -> Files.isDirectory(bookEntity.getFullFilePath())).thenReturn(false);
+
+        koboBookDownloadService.downloadBook(user, 1L, response);
+
+        verify(response).setHeader("Content-Disposition", expected);
+    }
+
+    @Test
+    public void includesContentDispositionUTF8() throws Exception {
+        String expected = "attachment; filename=\"_xample.epub\"; filename*=UTF-8''%C9%87xample.epub";
+
+        BookLoreUser user = getUser();
+        BookEntity bookEntity = getSampleBook("ɇxample.epub");
+        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
+        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
+        when(appSettingService.getAppSettings()).thenReturn(getAppSettings());
+        when(response.getOutputStream()).thenReturn(servletOutputStream);
+
+        mockFiles.when(() -> Files.createTempDirectory("kobo-conversion")).thenReturn(tempDir);
+        mockFiles.when(() -> Files.newInputStream(any())).thenReturn(new ByteArrayInputStream(new byte[]{}));
+        mockFiles.when(() -> Files.exists(bookEntity.getFullFilePath())).thenReturn(true);
+        mockFiles.when(() -> Files.isDirectory(bookEntity.getFullFilePath())).thenReturn(false);
+
+        koboBookDownloadService.downloadBook(user, 1L, response);
+
+        verify(response).setHeader("Content-Disposition", expected);
+    }
+
+    @Test
+    public void runsKepubConversionWhenBelowLimitAndEnabled() throws Exception {
+        BookLoreUser user = getUser();
+        BookEntity bookEntity = getSampleBook("example.epub");
+        AppSettings appSettings = getAppSettings(true, 2, false, 2);
+
+        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
+        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
+        when(appSettingService.getAppSettings()).thenReturn(appSettings);
         when(kepubConversionService.convertEpubToKepub(any(), eq(tempDir.toFile()), anyBoolean()))
                 .thenReturn(getFile("example.kepub", "example"));
         when(response.getOutputStream()).thenReturn(servletOutputStream);
@@ -119,20 +200,20 @@ public class KoboBookDownloadServiceTest {
 
         koboBookDownloadService.downloadBook(user, 1L, response);
 
-        verify(response).setHeader("Content-Disposition", expected);
+        verify(kepubConversionService).convertEpubToKepub(any(), any(), anyBoolean());
     }
 
     @Test
-    public void downloadBook_includesContentDispositionUTF8() throws Exception {
-        String expected = "attachment; filename=\"_xample.kepub\"; filename*=UTF-8''%C9%87xample.kepub";
-
+    public void runsCbxConversionWhenBelowLimitAndEnabled() throws Exception {
         BookLoreUser user = getUser();
-        BookEntity bookEntity = getSampleBook("ɇxample.epub");
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(true);
+        BookEntity bookEntity = getSampleBook("example.cbx");
+        AppSettings appSettings = getAppSettings(false, 2, true, 2);
+
+        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
         when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
-        when(appSettingService.getAppSettings()).thenReturn(getAppSettings());
-        when(kepubConversionService.convertEpubToKepub(any(), eq(tempDir.toFile()), anyBoolean()))
-                .thenReturn(getFile("ɇxample.kepub", "example"));
+        when(appSettingService.getAppSettings()).thenReturn(appSettings);
+        when(cbxConversionService.convertCbxToEpub(any(), any(), any(), anyInt()))
+                .thenReturn(getFile("example.cbx", "example"));
         when(response.getOutputStream()).thenReturn(servletOutputStream);
 
         mockFiles.when(() -> Files.createTempDirectory("kobo-conversion")).thenReturn(tempDir);
@@ -142,7 +223,39 @@ public class KoboBookDownloadServiceTest {
 
         koboBookDownloadService.downloadBook(user, 1L, response);
 
-        verify(response).setHeader("Content-Disposition", expected);
+        verify(cbxConversionService).convertCbxToEpub(any(), any(), any(), anyInt());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "false, 2, false, 2",
+            "true, 1, false, 2",
+            "false, 2, true, 1",
+    })
+    public void skipsConversion(
+        boolean convertToKepub,
+        int conversionLimit,
+        boolean convertCbxToEpub,
+        int conversionLimitCbx
+    ) throws Exception {
+        BookLoreUser user = getUser();
+        BookEntity bookEntity = getSampleBook("example.epub");
+        AppSettings appSettings = getAppSettings(convertToKepub, conversionLimit, convertCbxToEpub, conversionLimitCbx);
+
+        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
+        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
+        when(appSettingService.getAppSettings()).thenReturn(appSettings);
+        when(response.getOutputStream()).thenReturn(servletOutputStream);
+
+        mockFiles.when(() -> Files.createTempDirectory("kobo-conversion")).thenReturn(tempDir);
+        mockFiles.when(() -> Files.newInputStream(any())).thenReturn(new ByteArrayInputStream(new byte[]{}));
+        mockFiles.when(() -> Files.exists(bookEntity.getFullFilePath())).thenReturn(true);
+        mockFiles.when(() -> Files.isDirectory(bookEntity.getFullFilePath())).thenReturn(false);
+
+        koboBookDownloadService.downloadBook(user, 1L, response);
+
+        verify(kepubConversionService, never()).convertEpubToKepub(any(), any(), anyBoolean());
+        verify(cbxConversionService, never()).convertCbxToEpub(any(), any(), any(), anyInt());
     }
 
     private File getFile(String filename, String data) throws Exception {
@@ -156,7 +269,15 @@ public class KoboBookDownloadServiceTest {
     }
 
     private AppSettings getAppSettings() {
+        return getAppSettings(false,  2, false, 2);
+    }
+
+    private AppSettings getAppSettings(boolean convertToKepub, int conversionLimit, boolean convertCbxToEpub, int conversionLimitCbx) {
         KoboSettings koboSettings = KoboSettings.builder()
+                .convertToKepub(convertToKepub)
+                .conversionLimitInMb(conversionLimit)
+                .convertCbxToEpub(convertCbxToEpub)
+                .conversionLimitInMbForCbx(conversionLimitCbx)
                 .build();
 
         return AppSettings.builder()
@@ -176,8 +297,8 @@ public class KoboBookDownloadServiceTest {
                 .build();
 
         BookFileEntity bookFileEntity = BookFileEntity.builder()
-                .bookType(BookFileType.EPUB)
-                .fileSizeKb(1000L)
+                .bookType(filename.endsWith("cbx") ? BookFileType.CBX : BookFileType.EPUB)
+                .fileSizeKb(1280L)
                 .fileName(filename)
                 .fileSubPath("/subpath")
                 .build();
