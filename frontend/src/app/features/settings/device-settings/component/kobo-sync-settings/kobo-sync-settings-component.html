@@ -193,6 +193,21 @@
                 </p>
               </div>
             </div>
+
+            <div class="setting-item">
+              <div class="setting-info">
+                <div class="setting-label-row">
+                  <span class="setting-label">{{ t('kobo.readingTrackingLabel') }}</span>
+                  <p-toggle-switch
+                    inputId="koboReadingTracking"
+                    [ariaLabel]="t('kobo.readingTrackingLabel')"
+                    formControlName="readingTrackingEnabled"
+                    (onChange)="onReadingTrackingToggle($event.checked)" />
+                </div>
+                <p class="setting-description" [innerHTML]="t('kobo.readingTrackingDesc', {docUrl: readingTrackingDocUrl})">
+                </p>
+              </div>
+            </div>
           }
         </div>
       </div>

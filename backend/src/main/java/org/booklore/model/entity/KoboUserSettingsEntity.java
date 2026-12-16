@@ -38,6 +38,10 @@ public class KoboUserSettingsEntity {
     @Builder.Default
     private boolean autoAddToShelf = false;
 
+    @Column(name = "reading_tracking_enabled")
+    @Builder.Default
+    private boolean readingTrackingEnabled = false;
+
     @Column(name = "hardcover_api_key", length = 2048)
     private String hardcoverApiKey;
 

@@ -20,6 +20,7 @@ const DEFAULT_KOBO_SYNC_SETTINGS: KoboSyncSettings = {
   progressMarkAsReadingThreshold: 1,
   progressMarkAsFinishedThreshold: 99,
   autoAddToShelf: false,
+  readingTrackingEnabled: false,
 };
 
 const DEFAULT_KOBO_ADMIN_SETTINGS: KoboSettings = {
@@ -157,6 +158,7 @@ describe('KoboSyncSettingsComponent', () => {
       progressMarkAsReadingThreshold: 1,
       progressMarkAsFinishedThreshold: 99,
       autoAddToShelf: false,
+      readingTrackingEnabled: false,
     };
 
     setupKoboTest({
@@ -195,6 +197,34 @@ describe('KoboSyncSettingsComponent', () => {
     fixture.destroy();
   });
 
+  it('sends the reading tracking opt-in when the toggle is switched on', () => {
+    const userState = signal<User | null>(buildUser({canSyncKobo: true}));
+    const appSettingsState = signal<AppSettings | null>(null);
+    const updateSettings = vi.fn((settings: KoboSyncSettings) => of(settings));
+
+    setupKoboTest({
+      userState,
+      appSettingsState,
+      getUser: () => of({...DEFAULT_KOBO_SYNC_SETTINGS, token: 'token-abc', syncEnabled: true}),
+      updateSettings,
+    });
+
+    const fixture = TestBed.createComponent(KoboSyncSettingsComponent);
+    const component = fixture.componentInstance;
+    TestBed.flushEffects();
+
+    expect(component.syncForm.controls.readingTrackingEnabled.value).toBe(false);
+
+    component.syncForm.controls.readingTrackingEnabled.setValue(true);
+    component.syncForm.controls.readingTrackingEnabled.markAsDirty();
+    component.onReadingTrackingToggle(true);
+
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({readingTrackingEnabled: true}));
+    expect(component.syncForm.controls.readingTrackingEnabled.value).toBe(true);
+
+    fixture.destroy();
+  });
+
   it('hydrates the sync form and rendered toggle when user settings load after mount', async () => {
     const userState = signal<User | null>(buildUser({canSyncKobo: true}));
     const appSettingsState = signal<AppSettings | null>(null);
@@ -221,6 +251,7 @@ describe('KoboSyncSettingsComponent', () => {
       progressMarkAsReadingThreshold: 2,
       progressMarkAsFinishedThreshold: 95,
       autoAddToShelf: true,
+      readingTrackingEnabled: true,
     });
     fixture.detectChanges();
     await fixture.whenStable();
@@ -236,6 +267,7 @@ describe('KoboSyncSettingsComponent', () => {
       progressMarkAsReadingThreshold: 2,
       progressMarkAsFinishedThreshold: 95,
       autoAddToShelf: true,
+      readingTrackingEnabled: true,
     });
     expect(fixture.nativeElement.querySelector('input#koboToken')).not.toBeNull();
 

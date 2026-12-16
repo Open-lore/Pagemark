@@ -69,6 +69,7 @@ describe('KoboService', () => {
       token: 'abc123',
       syncEnabled: true,
       autoAddToShelf: true,
+      readingTrackingEnabled: true,
       progressMarkAsReadingThreshold: 25,
       progressMarkAsFinishedThreshold: 95,
     };

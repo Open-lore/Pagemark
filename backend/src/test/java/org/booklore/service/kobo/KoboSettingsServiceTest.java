@@ -14,11 +14,14 @@ import org.booklore.service.hardcover.HardcoverSyncSettingsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -81,8 +84,40 @@ class KoboSettingsServiceTest {
         assertEquals(user.getId().toString(), dto.getUserId());
         assertNotNull(dto.getToken());
         assertFalse(dto.isSyncEnabled());
+        assertFalse(dto.isReadingTrackingEnabled());
         
         verifyNoInteractions(shelfService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void updateSettings_updatesReadingTracking(boolean requested) {
+        settingsEntity.setReadingTrackingEnabled(!requested);
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(repository.findByUserId(1L)).thenReturn(Optional.of(settingsEntity));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        KoboSyncSettings update = new KoboSyncSettings();
+        update.setSyncEnabled(true);
+        update.setReadingTrackingEnabled(requested);
+
+        KoboSyncSettings dto = service.updateSettings(update);
+
+        assertThat(dto.isReadingTrackingEnabled()).isEqualTo(requested);
+        assertThat(settingsEntity.isReadingTrackingEnabled()).isEqualTo(requested);
+    }
+
+    @Test
+    void isReadingTrackingEnabled_defaultsToFalse() {
+        when(repository.findByUserId(1L)).thenReturn(Optional.of(settingsEntity));
+        when(repository.findByUserId(2L)).thenReturn(Optional.empty());
+
+        assertFalse(service.isReadingTrackingEnabled(1L));
+        assertFalse(service.isReadingTrackingEnabled(2L));
+        assertFalse(service.isReadingTrackingEnabled(null));
+
+        settingsEntity.setReadingTrackingEnabled(true);
+        assertTrue(service.isReadingTrackingEnabled(1L));
     }
 
     @Test

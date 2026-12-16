@@ -48,6 +48,7 @@ export class KoboSyncSettingsComponent implements OnInit {
   credentialsSaved = false;
   showToken = false;
   readonly koboApiBase = `${window.location.origin}/api/kobo`;
+  readonly readingTrackingDocUrl = 'https://grimmory.org/docs/integration/kobo#reading-sessions';
 
   get koboApiPath(): string {
     const token = this.syncForm.controls.token.value;
@@ -60,6 +61,7 @@ export class KoboSyncSettingsComponent implements OnInit {
     progressMarkAsReadingThreshold: [1],
     progressMarkAsFinishedThreshold: [99],
     autoAddToShelf: [true],
+    readingTrackingEnabled: [false],
   });
 
   koboSettings: KoboSettings = {
@@ -156,6 +158,7 @@ export class KoboSyncSettingsComponent implements OnInit {
       progressMarkAsReadingThreshold: settings.progressMarkAsReadingThreshold ?? 1,
       progressMarkAsFinishedThreshold: settings.progressMarkAsFinishedThreshold ?? 99,
       autoAddToShelf: settings.autoAddToShelf ?? true,
+      readingTrackingEnabled: settings.readingTrackingEnabled ?? false,
     };
 
     for (const [key, value] of Object.entries(next)) {
@@ -262,6 +265,13 @@ export class KoboSyncSettingsComponent implements OnInit {
     const message = checked
       ? this.t.translate('settingsDevice.kobo.autoAddEnabled')
       : this.t.translate('settingsDevice.kobo.autoAddDisabled');
+    this.updateKoboSettings(message);
+  }
+
+  onReadingTrackingToggle(checked: boolean) {
+    const message = checked
+      ? this.t.translate('settingsDevice.kobo.readingTrackingEnabled')
+      : this.t.translate('settingsDevice.kobo.readingTrackingDisabled');
     this.updateKoboSettings(message);
   }
 

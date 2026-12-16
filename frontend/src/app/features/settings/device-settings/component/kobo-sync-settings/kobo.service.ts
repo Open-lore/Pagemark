@@ -9,6 +9,7 @@ export interface KoboSyncSettings {
   progressMarkAsReadingThreshold?: number;
   progressMarkAsFinishedThreshold?: number;
   autoAddToShelf: boolean;
+  readingTrackingEnabled?: boolean;
   hardcoverApiKey?: string;
   hardcoverSyncEnabled?: boolean;
 }

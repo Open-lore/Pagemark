@@ -86,6 +86,7 @@ public class KoboSettingsService {
         }
 
         entity.setAutoAddToShelf(settings.isAutoAddToShelf());
+        entity.setReadingTrackingEnabled(settings.isReadingTrackingEnabled());
 
         repository.save(entity);
         return mapToDto(entity, hardcoverSyncSettingsService.getSettingsForUserId(user.getId()));
@@ -131,6 +132,7 @@ public class KoboSettingsService {
         dto.setProgressMarkAsReadingThreshold(entity.getProgressMarkAsReadingThreshold());
         dto.setProgressMarkAsFinishedThreshold(entity.getProgressMarkAsFinishedThreshold());
         dto.setAutoAddToShelf(entity.isAutoAddToShelf());
+        dto.setReadingTrackingEnabled(entity.isReadingTrackingEnabled());
         if (hardcoverSettings != null) {
             dto.setHardcoverApiKey(hardcoverSettings.getHardcoverApiKey());
             dto.setHardcoverSyncEnabled(hardcoverSettings.isHardcoverSyncEnabled());
@@ -138,6 +140,20 @@ public class KoboSettingsService {
             dto.setHardcoverSyncEnabled(false);
         }
         return dto;
+    }
+
+    /**
+     * Whether the user opted in to Kobo reading tracking. Without the opt-in Grimmory neither asks the device for
+     * analytics events nor records the ones it receives.
+     *
+     * @param userId the Grimmory user ID
+     * @return {@code true} only if the user has Kobo settings with reading tracking enabled
+     */
+    @Transactional(readOnly = true)
+    public boolean isReadingTrackingEnabled(Long userId) {
+        return userId != null && repository.findByUserId(userId)
+                .map(KoboUserSettingsEntity::isReadingTrackingEnabled)
+                .orElse(false);
     }
 
     /**
