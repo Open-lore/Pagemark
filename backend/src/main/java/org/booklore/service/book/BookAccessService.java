@@ -9,21 +9,21 @@ import org.booklore.model.entity.BookEntity;
 import org.booklore.repository.BookRepository;
 import org.booklore.service.restriction.ContentRestrictionService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class BookAccessService {
-    private final AuthenticationService authenticationService;
     private final BookRepository bookRepository;
     private final ContentRestrictionService contentRestrictionService;
 
-    public boolean isAccessibleForCurrentUser(
+    @Transactional(readOnly = true)
+    public boolean isAccessible(
+            BookLoreUser user,
             long bookId
     ) {
-        BookLoreUser user = authenticationService.getAuthenticatedUser();
-
         if (user == null) {
             return false;
         }
@@ -33,10 +33,15 @@ public class BookAccessService {
         return isAccessible(user, book);
     }
 
+    @Transactional(readOnly = true)
     public boolean isAccessible(
-            @NonNull BookLoreUser user,
+            BookLoreUser user,
             @NonNull BookEntity book
     ) {
+        if (user == null) {
+            return false;
+        }
+
         if (user.getPermissions().isAdmin()) {
             return true;
         }
