@@ -50,7 +50,7 @@ describe('BookMenuComponent row gating', () => {
   let regenerateCover: ReturnType<typeof vi.fn>;
   let generateCover: ReturnType<typeof vi.fn>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     permissions = signal(NO_PERMISSIONS);
     diskType = signal('LOCAL');
     regenerateCover = vi.fn(() => Promise.resolve());
@@ -94,6 +94,7 @@ describe('BookMenuComponent row gating', () => {
     element = fixture.nativeElement as HTMLElement;
     fixture.componentRef.setInput('openInNewTab', true);
     showBook(makeBook());
+    await fixture.whenStable();
   });
 
   function showBook(book: BookSummary | null): void {
@@ -126,10 +127,11 @@ describe('BookMenuComponent row gating', () => {
     return Array.from(panel.querySelectorAll('app-menu-item')).map(el => el.textContent?.trim() ?? '');
   }
 
-  it('gates each row on permissions', () => {
+  it('gates each row on permissions', async () => {
     expect(rowLabels()).toEqual(['Read Book', 'Read Incognito', 'Open Details in New Tab', 'Add to Shelf', 'Mark as', 'More']);
 
     permissions.set(ALL_PERMISSIONS);
+    await fixture.whenStable();
     expect(rowLabels()).toEqual([
       'Read Book',
       'Read Incognito',
@@ -145,6 +147,7 @@ describe('BookMenuComponent row gating', () => {
 
     permissions.set({...ALL_PERMISSIONS, canMoveOrganizeFiles: false});
     fixture.componentRef.setInput('openInNewTab', false);
+    await fixture.whenStable();
     expect(rowLabels()).toEqual(['Read Book', 'Read Incognito', 'Add to Shelf', 'Mark as', 'Send', 'Download', 'Metadata', 'More', 'Delete']);
   });
 
@@ -208,7 +211,7 @@ describe('BookMenuComponent row gating', () => {
     expect(submenuLabels('More')).not.toContain('Organize File');
   });
 
-  it('offers Read Incognito beside the read action for supported formats, but not audiobooks', () => {
+  it('offers Read Incognito beside the read action for supported formats, but not audiobooks', async () => {
     expect(rowLabels()).toContain('Read Incognito');
 
     fixture.componentInstance['onReadIncognito']();
@@ -217,6 +220,7 @@ describe('BookMenuComponent row gating', () => {
     showBook(makeBook({
       primaryFile: {id: 10, bookId: 1, book: true, folderBased: false, bookType: 'AUDIOBOOK'},
     }));
+    await fixture.whenStable();
     expect(rowLabels()).not.toContain('Read Incognito');
     expect(submenuLabels('More')).not.toContain('Read Incognito');
   });
