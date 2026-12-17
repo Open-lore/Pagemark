@@ -333,7 +333,7 @@ class BookUpdateServiceTest {
 
         BookEntity bookEntity1 = spy(new BookEntity());
         bookEntity1.setId(1L);
-        bookEntity1.setShelves(new HashSet<>());
+        bookEntity1.setShelves(new HashSet<>(Set.of(shelf2)));
         BookFileEntity bookFileEntity1 = new BookFileEntity();
         bookFileEntity1.setBook(bookEntity1);
         bookFileEntity1.setFileSubPath("sub1");
@@ -367,5 +367,6 @@ class BookUpdateServiceTest {
         List<Book> result = bookUpdateService.assignShelvesToBooks(bookIds, assignIds, unassignIds);
         verify(bookRepository).saveAll(List.of(bookEntity1));
         assertEquals(1, result.size());
+        assertEquals(Set.of(shelf1), bookEntity1.getShelves());
     }
 }
