@@ -30,11 +30,17 @@ import org.booklore.service.metadata.parser.DetailedMetadataProvider;
 import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.model.dto.request.MetadataRefreshOptions;
 import org.booklore.util.FileUtils;
+import org.hibernate.exception.SnapshotIsolationException;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
+import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.backoff.BackOff;
+import org.springframework.util.backoff.FixedBackOff;
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
 
@@ -264,9 +270,28 @@ public class BookMetadataService {
                 .contentRating(request.getContentRating())
                 .build();
 
+        final long retryAttempts = 3;
+        final long delayBetweenAttempts = 1000; //in ms
+        RetryPolicy snapshotIsolationRetryPolicy = new RetryPolicy() {
+            @Override
+            public boolean shouldRetry(Throwable throwable) {
+                return throwable instanceof JpaSystemException && throwable.getCause() instanceof SnapshotIsolationException;
+            }
+
+            @Override
+            public BackOff getBackOff() {
+                return new FixedBackOff(delayBetweenAttempts,retryAttempts);
+            }
+        };
+        RetryTemplate retryTemplate = new RetryTemplate(snapshotIsolationRetryPolicy);
+
         for (Long bookId : request.getBookIds()) {
             try {
-                processSingleBookUpdate(bookId, bookMetadata, clearFlags, mergeCategories, mergeMoods, mergeTags);
+                retryTemplate.execute( () -> {
+                            processSingleBookUpdate(bookId, bookMetadata, clearFlags, mergeCategories, mergeMoods, mergeTags);
+                            return null;
+                        }
+                );
             } catch (Exception e) {
                 log.error("Failed to update metadata for book ID {}", bookId, e);
             }
