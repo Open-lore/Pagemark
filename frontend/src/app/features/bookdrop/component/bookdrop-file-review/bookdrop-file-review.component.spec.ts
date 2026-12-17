@@ -194,12 +194,12 @@ describe('BookdropFileReviewComponent', () => {
     expect(component.bookdropFileUis.map(file => file.selected)).toEqual([true, true]);
     expect(Object.values(component.fileUiCache).map(file => file.selected)).toEqual([true, true]);
 
-    component.toggleFileSelection(1, false);
+    component.toggleFileSelection(first, 0, false);
     expect(component.excludedFiles.has(1)).toBe(true);
     expect(component.fileUiCache[1].selected).toBe(false);
     expect(component.bookdropFileUis[0].selected).toBe(false);
 
-    component.toggleFileSelection(1, true);
+    component.toggleFileSelection(first, 0, true);
     expect(component.excludedFiles.has(1)).toBe(false);
     expect(component.fileUiCache[1].selected).toBe(true);
 
