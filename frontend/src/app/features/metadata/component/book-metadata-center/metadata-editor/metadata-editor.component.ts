@@ -1,5 +1,5 @@
 import {HttpErrorResponse} from '@angular/common/http';
-import {Component, computed, DestroyRef, inject, Input, OnInit, output} from "@angular/core";
+import {Component, computed, DestroyRef, inject, Input, input, OnInit, output} from "@angular/core";
 import {InputText} from "@openng/optimus-ui/inputtext";
 import {Button} from "@openng/optimus-ui/button";
 import {Divider} from "@openng/optimus-ui/divider";
@@ -26,9 +26,6 @@ import {Textarea} from "@openng/optimus-ui/textarea";
 import {Select} from "@openng/optimus-ui/select";
 import {TaskHelperService} from '../../../../settings/task-management/task-helper.service';
 import {BookDialogHelperService} from "../../../../book/service/book-dialog-helper.service";
-import {BookNavigationService} from '../../../../book/service/book-navigation.service';
-import {BookMetadataHostService} from '../../../../../shared/service/book-metadata-host.service';
-import {Router} from '@angular/router';
 import {UserService} from '../../../../settings/user-management/user.service';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {MetadataProviderSpecificFields} from '../../../../../shared/model/app-settings.model';
@@ -71,9 +68,6 @@ export class MetadataEditorComponent implements OnInit {
   private readonly taskHelperService = inject(TaskHelperService);
   protected urlHelper = inject(UrlHelperService);
   private readonly bookDialogHelperService = inject(BookDialogHelperService);
-  private readonly bookNavigationService = inject(BookNavigationService);
-  private readonly metadataHostService = inject(BookMetadataHostService);
-  private readonly router = inject(Router);
   private readonly userService = inject(UserService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly appSettingsService = inject(AppSettingsService);
@@ -106,11 +100,7 @@ export class MetadataEditorComponent implements OnInit {
 
   readonly nextBookClicked = output<void>();
   readonly previousBookClicked = output<void>();
-  readonly closeDialogButtonClicked = output<void>();
-
-  @Input() disableNext = false;
-  @Input() disablePrevious = false;
-  @Input() showNavigationButtons = false;
+  readonly position = input<{current: number; total: number} | null>(null);
 
   metadataForm: FormGroup;
   currentBookId!: number;
@@ -128,7 +118,6 @@ export class MetadataEditorComponent implements OnInit {
   originalMetadata!: BookMetadata;
 
   authorInputValue = '';
-  private metadataCenterViewMode: 'route' | 'dialog' = 'route';
 
   contentRatingOptions: {label: string, value: string}[] = [];
   ageRatingOptions: {label: string, value: number}[] = [];
@@ -149,16 +138,6 @@ export class MetadataEditorComponent implements OnInit {
   );
 
   private readonly providerFieldNames = new Set(METADATA_PROVIDER_FIELDS.map(field => field.name));
-
-  readonly navigationState = this.bookNavigationService.navigationState;
-  readonly canNavigatePrevious = this.bookNavigationService.canNavigatePrevious;
-  readonly canNavigateNext = this.bookNavigationService.canNavigateNext;
-  readonly navigationPosition = computed(() => {
-    const position = this.bookNavigationService.currentPosition();
-    return position
-      ? this.t.translate('metadata.editor.navigationPosition', {current: position.current, total: position.total})
-      : '';
-  });
 
   dropAuthor(event: CdkDragDrop<string[]>) {
     const authors = [...(this.metadataForm.get('authors')?.value ?? [])];
@@ -291,7 +270,6 @@ export class MetadataEditorComponent implements OnInit {
   ngOnInit(): void {
     const user = this.userService.currentUser();
     if (user) {
-      this.metadataCenterViewMode = user.userSettings.metadataCenterViewMode ?? 'route';
       this.autoSaveEnabled = user.userSettings.autoSaveMetadata ?? false;
     }
   }
@@ -843,10 +821,6 @@ export class MetadataEditorComponent implements OnInit {
     }
   }
 
-  closeDialog() {
-    this.closeDialogButtonClicked.emit();
-  }
-
   async openCoverSearch() {
     const ref = await this.bookDialogHelperService.openCoverSearchDialog(this.currentBookId, 'ebook');
     ref?.onClose.pipe(
@@ -854,39 +828,6 @@ export class MetadataEditorComponent implements OnInit {
       filter(result => !!result),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe();
-  }
-
-  navigatePrevious(): void {
-    const prevBookId = this.bookNavigationService.previousBookId();
-    if (prevBookId) {
-      if (this.autoSaveEnabled && this.metadataForm.dirty) {
-        this.saveMetadata().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.navigateToBook(prevBookId));
-      } else {
-        this.navigateToBook(prevBookId);
-      }
-    }
-  }
-
-  navigateNext(): void {
-    const nextBookId = this.bookNavigationService.nextBookId();
-    if (nextBookId) {
-      if (this.autoSaveEnabled && this.metadataForm.dirty) {
-        this.saveMetadata().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.navigateToBook(nextBookId));
-      } else {
-        this.navigateToBook(nextBookId);
-      }
-    }
-  }
-
-  private navigateToBook(bookId: number): void {
-    this.bookNavigationService.updateCurrentBook(bookId);
-    if (this.metadataCenterViewMode === 'route') {
-      this.router.navigate(['/book', bookId], {
-        queryParams: {tab: 'edit'}
-      });
-    } else {
-      this.metadataHostService.switchBook(bookId);
-    }
   }
 
   isFieldVisible(field: keyof MetadataProviderSpecificFields): boolean {

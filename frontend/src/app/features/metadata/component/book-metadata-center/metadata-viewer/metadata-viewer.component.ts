@@ -1,4 +1,4 @@
-import {AfterViewChecked, Component, computed, DestroyRef, ElementRef, inject, Input, OnInit, signal, ViewChild} from '@angular/core';
+import {AfterViewChecked, Component, computed, DestroyRef, ElementRef, inject, Input, input, OnInit, output, signal, ViewChild} from '@angular/core';
 import {Button} from '@openng/optimus-ui/button';
 import {DecimalPipe} from '@angular/common';
 import {BookService} from '../../../../book/service/book.service';
@@ -39,7 +39,6 @@ import {
   findBookMatchScoreBand,
 } from '../../../../book/data/book-values';
 import {BookNavigationService, type ReadOptions} from '../../../../book/service/book-navigation.service';
-import {BookMetadataHostService} from '../../../../../shared/service/book-metadata-host.service';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {LanguageResolverService} from '../../../../../shared/service/language-resolver.service';
 import {DeleteBookFileEvent, DeleteSupplementaryFileEvent, DetachBookFileEvent, DownloadAdditionalFileEvent, DownloadAllFilesEvent, DownloadEvent, MetadataTabsComponent} from './metadata-tabs/metadata-tabs.component';
@@ -98,7 +97,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private readonly dialogRef = inject(DynamicDialogRef, { optional: true });
   private readonly catalog = inject(MetadataCatalogService);
   private readonly bookNavigationService = inject(BookNavigationService);
-  private readonly metadataHostService = inject(BookMetadataHostService);
   private readonly currentBook = signal<Book | null>(null);
 
   @Input()
@@ -478,15 +476,10 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     value: ReadStatus[status],
     labelKey: BOOK_READ_STATUS_LABEL_KEYS[status],
   }));
-  readonly navigationState = this.bookNavigationService.navigationState;
-  readonly canNavigatePrevious = this.bookNavigationService.canNavigatePrevious;
-  readonly canNavigateNext = this.bookNavigationService.canNavigateNext;
-  readonly navigationPosition = computed(() => {
-    const position = this.bookNavigationService.currentPosition();
-    return position
-      ? this.t.translate('metadata.viewer.navigationPosition', { current: position.current, total: position.total })
-      : '';
-  });
+  readonly position = input<{current: number; total: number} | null>(null);
+  readonly previousBookClicked = output<void>();
+  readonly nextBookClicked = output<void>();
+  readonly openBook = output<number>();
 
   ngOnInit(): void {
     const user = this.userService.currentUser();
@@ -1194,31 +1187,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
 
   protected readonly ResetProgressTypes = ResetProgressTypes;
   protected readonly ReadStatus = ReadStatus;
-
-  navigatePrevious(): void {
-    const prevBookId = this.bookNavigationService.previousBookId();
-    if (prevBookId) {
-      this.navigateToBook(prevBookId);
-    }
-  }
-
-  navigateNext(): void {
-    const nextBookId = this.bookNavigationService.nextBookId();
-    if (nextBookId) {
-      this.navigateToBook(nextBookId);
-    }
-  }
-
-  protected navigateToBook(bookId: number): void {
-    this.bookNavigationService.updateCurrentBook(bookId);
-    if (this.metadataCenterViewMode === 'route') {
-      this.router.navigate(['/book', bookId], {
-        queryParams: {tab: 'view'}
-      });
-    } else {
-      this.metadataHostService.switchBook(bookId);
-    }
-  }
 
   hasDigitalFile(book: Book): boolean {
     return !!book?.primaryFile;

@@ -60,27 +60,25 @@
           </div>
         </div>
 
-        @if (navigationState()) {
+        @if (position(); as position) {
           <div class="navigation-buttons-mobile">
             <p-button
               icon="pi pi-chevron-left"
-              [disabled]="!canNavigatePrevious()"
-              (onClick)="navigatePrevious()"
-              rounded
+              [disabled]="position.current <= 1"
+              (onClick)="previousBookClicked.emit()"
               outlined
-              severity="info"
+              severity="secondary"
               [pTooltip]="t('goToPreviousBook')"
               tooltipPosition="bottom" />
             <span class="navigation-position">
-              {{ navigationPosition() }}
+              {{ t('navigationPosition', {current: position.current, total: position.total}) }}
             </span>
             <p-button
               icon="pi pi-chevron-right"
               iconPos="right"
-              [disabled]="!canNavigateNext()"
-              (onClick)="navigateNext()"
-              severity="info"
-              rounded
+              [disabled]="position.current >= position.total"
+              (onClick)="nextBookClicked.emit()"
+              severity="secondary"
               outlined
               [pTooltip]="t('goToNextBook')"
               tooltipPosition="bottom" />
@@ -519,24 +517,24 @@
         @if (userService.currentUser(); as currentUser) {
           <div class="action-buttons-container">
             <div class="action-buttons">
-              @if (navigationState()) {
+              @if (position(); as position) {
                 <div class="action-group navigation-group">
                   <p-button
                     icon="pi pi-chevron-left"
-                    [disabled]="!canNavigatePrevious()"
-                    (onClick)="navigatePrevious()"
+                    [disabled]="position.current <= 1"
+                    (onClick)="previousBookClicked.emit()"
                     outlined
                     severity="secondary"
                     [pTooltip]="t('goToPreviousBook')"
                     tooltipPosition="bottom" />
                   <span class="navigation-position">
-                    {{ navigationPosition() }}
+                    {{ t('navigationPosition', {current: position.current, total: position.total}) }}
                   </span>
                   <p-button
                     icon="pi pi-chevron-right"
                     iconPos="right"
-                    [disabled]="!canNavigateNext()"
-                    (onClick)="navigateNext()"
+                    [disabled]="position.current >= position.total"
+                    (onClick)="nextBookClicked.emit()"
                     severity="secondary"
                     outlined
                     [pTooltip]="t('goToNextBook')"
@@ -830,7 +828,7 @@
 
     <app-metadata-tabs
       [book]="book"
-      (openBook)="navigateToBook($event)"
+      (openBook)="openBook.emit($event)"
       (downloadBook)="onDownloadBook($event)"
       (downloadFile)="onDownloadFile($event)"
       (downloadAllFiles)="onDownloadAllFiles($event)"

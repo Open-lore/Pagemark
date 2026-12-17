@@ -31,12 +31,9 @@
           <p-tabpanel value="edit">
             <app-metadata-editor
               [book]="currentBook()"
-              [disableNext]="disableNext"
-              [disablePrevious]="disablePrevious"
+              [position]="position()"
               (nextBookClicked)="handleNextBook()"
               (previousBookClicked)="handlePreviousBook()"
-              (closeDialogButtonClicked)="handleCloseDialogButton()"
-              [showNavigationButtons]="true"
             />
           </p-tabpanel>
         }
