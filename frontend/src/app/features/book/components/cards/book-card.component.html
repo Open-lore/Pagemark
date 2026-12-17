@@ -111,6 +111,7 @@
       [class]="linkClass"
       [attr.aria-pressed]="selected()"
       [attr.aria-label]="'book.selectBook' | transloco: {title: title()}"
+      [attr.title]="title()"
       data-testid="select-overlay"
       (click)="onSelectOverlay($event)"
     ></button>
