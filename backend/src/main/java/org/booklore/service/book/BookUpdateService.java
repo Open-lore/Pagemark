@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
 @Service
 public class BookUpdateService {
 
+    private final BookAccessService bookAccessService;
     private final BookRepository bookRepository;
     private final PdfViewerPreferencesRepository pdfViewerPreferencesRepository;
     private final CbxViewerPreferencesRepository cbxViewerPreferencesRepository;
@@ -107,7 +108,11 @@ public class BookUpdateService {
 
         validateShelfOwnership(userEntity, shelfIdsToAssign, shelfIdsToUnassign);
 
-        List<BookEntity> bookEntities = bookQueryService.findAllWithMetadataByIds(bookIds);
+        List<BookEntity> bookEntities = bookQueryService.findAllWithMetadataByIds(bookIds)
+                .stream()
+                .filter(book -> bookAccessService.isAccessible(user, book))
+                .toList();
+
         List<ShelfEntity> shelvesToAssign = shelfRepository.findAllById(shelfIdsToAssign);
 
         updateBookShelves(bookEntities, shelvesToAssign, shelfIdsToUnassign);
