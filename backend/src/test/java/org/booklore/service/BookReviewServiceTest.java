@@ -339,11 +339,10 @@ class BookReviewServiceTest {
         BookReviewEntity existing = createBookReviewEntity(MetadataProvider.Amazon);
         BookLoreUser user = createUser(false, false);
 
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(bookAccessService.isAccessible(user, 2L)).thenReturn(true);
         when(bookReviewRepository.findById(reviewId)).thenReturn(Optional.of(existing));
 
-        service.delete(reviewId);
+        service.delete(user, reviewId);
 
         verify(bookReviewRepository).deleteById(reviewId);
     }
@@ -354,12 +353,11 @@ class BookReviewServiceTest {
         BookReviewEntity bookReview = createBookReviewEntity(MetadataProvider.Amazon);
         BookLoreUser user = createUser(false, false);
 
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(bookAccessService.isAccessible(user, 2L)).thenReturn(false);
         when(bookReviewRepository.findById(reviewId)).thenReturn(Optional.of(bookReview));
 
         APIException exception = assertThrows(APIException.class,
-                () -> service.delete(reviewId));
+                () -> service.delete(user, reviewId));
 
         assertEquals("Review not found with ID: " + reviewId, exception.getMessage());
         verify(bookReviewRepository, never()).deleteById(reviewId);
@@ -370,11 +368,10 @@ class BookReviewServiceTest {
         Long reviewId = 1L;
         BookLoreUser user = createUser(false, false);
 
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(bookReviewRepository.findById(reviewId)).thenReturn(Optional.empty());
 
         APIException exception = assertThrows(APIException.class,
-            () -> service.delete(reviewId));
+            () -> service.delete(user, reviewId));
 
         assertEquals("Review not found with ID: " + reviewId, exception.getMessage());
         verify(bookReviewRepository, never()).deleteById(reviewId);

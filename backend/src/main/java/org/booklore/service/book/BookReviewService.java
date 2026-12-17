@@ -97,9 +97,7 @@ public class BookReviewService {
     }
 
     @Transactional
-    public void delete(Long id) {
-        BookLoreUser currentUser = authenticationService.getAuthenticatedUser();
-
+    public void delete(BookLoreUser user, Long id) {
         var bookReview = bookReviewRepository.findById(id);
 
         if (bookReview.isEmpty()) {
@@ -109,7 +107,7 @@ public class BookReviewService {
         long bookId = bookReview.map(r -> r.getBookMetadata().getBookId())
                 .orElseThrow(() -> ApiError.RESOURCE_NOT_FOUND.createException("Review", id));
 
-        if (!bookAccessService.isAccessible(currentUser, bookId)) {
+        if (!bookAccessService.isAccessible(user, bookId)) {
             throw ApiError.RESOURCE_NOT_FOUND.createException("Review", id);
         }
 
