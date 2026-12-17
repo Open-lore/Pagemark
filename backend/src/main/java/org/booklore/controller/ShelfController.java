@@ -76,6 +76,7 @@ public class ShelfController {
     @Operation(summary = "Get books on a shelf", description = "Retrieve all books assigned to a specific shelf.")
     @ApiResponse(responseCode = "200", description = "Books returned successfully")
     @GetMapping("/{shelfId}/books")
+    @Deprecated(since="3.6.0")
     @PreAuthorize("@securityUtil.canReadShelf(#shelfId)")
     public ResponseEntity<List<Book>> getShelfBooks(
             @Parameter(description = "ID of the shelf") @PathVariable Long shelfId) {
