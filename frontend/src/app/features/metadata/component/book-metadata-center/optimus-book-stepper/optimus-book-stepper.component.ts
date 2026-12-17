@@ -12,7 +12,7 @@ import {TranslocoPipe} from '@jsverse/transloco';
       icon="pi pi-chevron-left"
       outlined
       severity="secondary"
-      [disabled]="disabled() || position().current <= 1"
+      [disabled]="position().current <= 1"
       [ariaLabel]="'metadata.viewer.goToPreviousBook' | transloco"
       [pTooltip]="'metadata.viewer.goToPreviousBook' | transloco"
       tooltipPosition="bottom"
@@ -22,7 +22,7 @@ import {TranslocoPipe} from '@jsverse/transloco';
       icon="pi pi-chevron-right"
       outlined
       severity="secondary"
-      [disabled]="disabled() || position().current >= position().total"
+      [disabled]="position().current >= position().total"
       [ariaLabel]="'metadata.viewer.goToNextBook' | transloco"
       [pTooltip]="'metadata.viewer.goToNextBook' | transloco"
       tooltipPosition="bottom"
@@ -31,7 +31,6 @@ import {TranslocoPipe} from '@jsverse/transloco';
 })
 export class OptimusBookStepperComponent {
   readonly position = input.required<{current: number; total: number}>();
-  readonly disabled = input(false);
   readonly previousBookClicked = output<void>();
   readonly nextBookClicked = output<void>();
 }

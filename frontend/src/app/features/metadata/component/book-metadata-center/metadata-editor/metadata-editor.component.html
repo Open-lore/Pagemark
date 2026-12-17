@@ -680,7 +680,7 @@
         <!-- Desktop Buttons -->
         <div class="desktop-actions">
           @if (position(); as position) {
-            <app-optimus-book-stepper [position]="position" [disabled]="isSaving" (previousBookClicked)="onPrevious()" (nextBookClicked)="onNext()" />
+            <app-optimus-book-stepper [position]="position" (previousBookClicked)="onPrevious()" (nextBookClicked)="onNext()" />
           }
 
           <div class="actions-right">
@@ -716,7 +716,7 @@
         <div class="mobile-actions">
           <div class="mobile-actions-row">
             @if (position(); as position) {
-              <app-optimus-book-stepper [position]="position" [disabled]="isSaving" (previousBookClicked)="onPrevious()" (nextBookClicked)="onNext()" />
+              <app-optimus-book-stepper [position]="position" (previousBookClicked)="onPrevious()" (nextBookClicked)="onNext()" />
             }
             <div class="mobile-lock-actions">
               @if (!book.isPhysical) {
