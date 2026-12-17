@@ -130,7 +130,7 @@
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-editor/metadata-editor.component.ts": {
     "@angular-eslint/prefer-signals": {
-      "count": 4
+      "count": 1
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-picker/metadata-picker.component.html": {

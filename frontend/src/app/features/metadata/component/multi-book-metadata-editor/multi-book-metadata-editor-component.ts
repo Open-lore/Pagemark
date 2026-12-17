@@ -40,6 +40,7 @@ export class MultiBookMetadataEditorComponent {
     enabled: this.currentBookId() != null,
   }));
   readonly currentBook = computed(() => this.bookDetailQuery.data() ?? null);
+  readonly position = computed(() => ({current: this.currentIndex() + 1, total: this.bookIds.length}));
 
   canEditMetadata = false;
   admin = false;
@@ -65,17 +66,5 @@ export class MultiBookMetadataEditorComponent {
     if (prev >= 0) {
       this.currentIndex.set(prev);
     }
-  }
-
-  handleCloseDialogButton() {
-    this.ref.close();
-  }
-
-  get disableNext(): boolean {
-    return this.currentIndex() >= this.bookIds.length - 1;
-  }
-
-  get disablePrevious(): boolean {
-    return this.currentIndex() <= 0;
   }
 }
