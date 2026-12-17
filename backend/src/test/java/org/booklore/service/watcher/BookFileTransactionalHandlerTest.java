@@ -640,8 +640,14 @@ class BookFileTransactionalHandlerTest {
         }
 
         @Test
-        void allowedFormat_attachesBook() {
-            library.setAllowedFormats(List.of(BookFileType.AUDIOBOOK));
+        void allowedFormat_allowsBook() {
+            unrestrictedFormats_allowsBook(List.of(BookFileType.AUDIOBOOK));
+        }
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        void unrestrictedFormats_allowsBook(List<BookFileType> allowedFormats) {
+            library.setAllowedFormats(allowedFormats);
 
             when(pendingDeletionPool.matchByHash(anyString())).thenReturn(Optional.empty());
 
