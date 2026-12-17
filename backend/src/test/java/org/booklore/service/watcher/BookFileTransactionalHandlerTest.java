@@ -624,6 +624,43 @@ class BookFileTransactionalHandlerTest {
         }
 
         @Test
+        void disallowedFormat_ignoresBook() {
+            library.setAllowedFormats(List.of(BookFileType.EPUB));
+
+            when(pendingDeletionPool.matchByHash(anyString())).thenReturn(Optional.empty());
+
+            BookEntity existingBook = buildBook(20L, false);
+            BookFileEntity primaryFile = buildBookFile(200L, existingBook, "audiobook.epub", "h1");
+            existingBook.setBookFiles(Set.of(primaryFile));
+            when(bookRepository.findAllByLibraryPathIdAndFileSubPath(anyLong(), anyString())).thenReturn(List.of(existingBook));
+
+            handler.handleNewFolderAudiobook(1L, Path.of("/library/sub/audiobook"));
+
+            verify(bookAdditionalFileRepository, never()).save(any());
+        }
+
+        @Test
+        void allowedFormat_attachesBook() {
+            library.setAllowedFormats(List.of(BookFileType.AUDIOBOOK));
+
+            when(pendingDeletionPool.matchByHash(anyString())).thenReturn(Optional.empty());
+
+            BookEntity existingBook = buildBook(20L, false);
+            BookFileEntity primaryFile = buildBookFile(200L, existingBook, "audiobook.epub", "h1");
+            existingBook.setBookFiles(Set.of(primaryFile));
+            when(bookRepository.findAllByLibraryPathIdAndFileSubPath(anyLong(), anyString())).thenReturn(List.of(existingBook));
+
+            // Folder name "audiobook" and file "audiobook.epub" should produce same grouping key
+            groupingMock.when(() -> BookFileGroupingUtils.extractGroupingKey("audiobook")).thenReturn("audiobook");
+            groupingMock.when(() -> BookFileGroupingUtils.extractGroupingKey("audiobook.epub")).thenReturn("audiobook");
+
+            handler.handleNewFolderAudiobook(1L, Path.of("/library/sub/audiobook"));
+
+            verify(bookAdditionalFileRepository).save(argThat(bf ->
+                    bf.isFolderBased() && bf.getBookType() == BookFileType.AUDIOBOOK));
+        }
+
+        @Test
         void matchingBook_autoAttachesFolderAudiobook() {
             when(pendingDeletionPool.matchByHash(anyString())).thenReturn(Optional.empty());
 
