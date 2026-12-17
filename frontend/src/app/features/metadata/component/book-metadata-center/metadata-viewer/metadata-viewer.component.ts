@@ -50,6 +50,7 @@ import {Dialog} from '@openng/optimus-ui/dialog';
 import {Checkbox} from '@openng/optimus-ui/checkbox';
 import DOMPurify from 'dompurify';
 import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
+import {AppButtonComponent} from '../../../../../shared/ui/button/app-button.component';
 import {METADATA_PROVIDER_SCORE_FIELDS} from '../../../../../shared/metadata/metadata-fields';
 import type {MetadataProviderId} from '../../../../../shared/metadata/metadata-providers';
 
@@ -75,7 +76,7 @@ const PAGE_COUNT_RANGES = [
   standalone: true,
   templateUrl: './metadata-viewer.component.html',
   styleUrl: './metadata-viewer.component.scss',
-  imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, OptimusBookStepperComponent]
+  imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
 })
 export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private readonly bookService = inject(BookService);
@@ -460,6 +461,10 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   @ViewChild('descriptionContent') descriptionContentRef?: ElementRef<HTMLElement>;
   isExpanded = false;
   isOverflowing = false;
+  protected readonly tagLimit = 6;
+  protected readonly genresExpanded = signal(false);
+  protected readonly moodsExpanded = signal(false);
+  protected readonly tagsExpanded = signal(false);
   isComicSectionExpanded = true;
   showFilePath = false;
   isAutoFetching = false;

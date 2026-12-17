@@ -153,7 +153,7 @@
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.html": {
     "@angular-eslint/template/no-non-null-assertion": {
-      "count": 61
+      "count": 58
     },
     "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 3
