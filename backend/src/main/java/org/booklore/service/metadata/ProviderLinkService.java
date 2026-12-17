@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * Builds links to a book's page on each metadata provider. Each parser knows its own URL format, regional
- * domain and enabled state; this only asks every parser for the link of the stored provider IDs.
+ * domain; this only asks every parser for the link of the stored provider IDs.
  */
 @Service
 @RequiredArgsConstructor
@@ -26,9 +26,7 @@ public class ProviderLinkService {
         }
 
         parserMap.forEach((provider, parser) ->
-                parser.externalUrl(metadata)
-                        .filter(url -> parser.isEnabled())
-                        .ifPresent(url -> links.put(provider, url)));
+                parser.externalUrl(metadata).ifPresent(url -> links.put(provider, url)));
         return links;
     }
 }

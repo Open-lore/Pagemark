@@ -640,8 +640,11 @@ public class AmazonBookParserTest {
     }
 
     @Test
-    public void externalUrl_isEmptyWithoutAsin() {
+    public void externalUrl_isEmptyWithoutAsinAndDoesNotResolveTheDomain() {
+        reset(mockAppSettingService);
+
         assertThat(amazonBookParser.externalUrl(BookMetadata.builder().asin("  ").build())).isEmpty();
         assertThat(amazonBookParser.externalUrl(BookMetadata.builder().build())).isEmpty();
+        verifyNoInteractions(mockAppSettingService);
     }
 }
