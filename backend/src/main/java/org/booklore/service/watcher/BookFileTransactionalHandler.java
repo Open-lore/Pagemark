@@ -120,8 +120,7 @@ public class BookFileTransactionalHandler {
                 .map(BookFileExtension::getType)
                 .orElse(null);
         List<BookFileType> allowedFormats = libraryEntity.getAllowedFormats();
-        if (allowedFormats != null && !allowedFormats.isEmpty()
-                && !allowedFormats.contains(incomingFileType)) {
+        if (allowedFormats != null && !allowedFormats.contains(incomingFileType)) {
             return;
         }
 
