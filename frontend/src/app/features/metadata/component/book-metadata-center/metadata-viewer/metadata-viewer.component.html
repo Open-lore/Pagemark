@@ -61,28 +61,7 @@
         </div>
 
         @if (position(); as position) {
-          <div class="navigation-buttons-mobile">
-            <p-button
-              icon="pi pi-chevron-left"
-              [disabled]="position.current <= 1"
-              (onClick)="previousBookClicked.emit()"
-              outlined
-              severity="secondary"
-              [pTooltip]="t('goToPreviousBook')"
-              tooltipPosition="bottom" />
-            <span class="navigation-position">
-              {{ t('navigationPosition', {current: position.current, total: position.total}) }}
-            </span>
-            <p-button
-              icon="pi pi-chevron-right"
-              iconPos="right"
-              [disabled]="position.current >= position.total"
-              (onClick)="nextBookClicked.emit()"
-              severity="secondary"
-              outlined
-              [pTooltip]="t('goToNextBook')"
-              tooltipPosition="bottom" />
-          </div>
+          <app-optimus-book-stepper class="navigation-buttons-mobile" [position]="position" (previousBookClicked)="previousBookClicked.emit()" (nextBookClicked)="nextBookClicked.emit()" />
         }
       </div>
 
@@ -518,28 +497,7 @@
           <div class="action-buttons-container">
             <div class="action-buttons">
               @if (position(); as position) {
-                <div class="action-group navigation-group">
-                  <p-button
-                    icon="pi pi-chevron-left"
-                    [disabled]="position.current <= 1"
-                    (onClick)="previousBookClicked.emit()"
-                    outlined
-                    severity="secondary"
-                    [pTooltip]="t('goToPreviousBook')"
-                    tooltipPosition="bottom" />
-                  <span class="navigation-position">
-                    {{ t('navigationPosition', {current: position.current, total: position.total}) }}
-                  </span>
-                  <p-button
-                    icon="pi pi-chevron-right"
-                    iconPos="right"
-                    [disabled]="position.current >= position.total"
-                    (onClick)="nextBookClicked.emit()"
-                    severity="secondary"
-                    outlined
-                    [pTooltip]="t('goToNextBook')"
-                    tooltipPosition="bottom" />
-                </div>
+                <app-optimus-book-stepper class="action-group navigation-group" [position]="position" (previousBookClicked)="previousBookClicked.emit()" (nextBookClicked)="nextBookClicked.emit()" />
               }
               @if (hasDigitalFile(book)) {
                 <div class="action-group primary-actions">

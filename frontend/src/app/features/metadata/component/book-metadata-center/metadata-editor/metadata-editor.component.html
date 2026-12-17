@@ -677,36 +677,11 @@
       <p-divider />
       <div class="footer-actions">
 
-        <ng-template #bookStepper>
-          @if (position(); as position) {
-            <div class="navigation-center">
-              <p-button
-                icon="pi pi-chevron-left"
-                [disabled]="isSaving || position.current <= 1"
-                (onClick)="onPrevious()"
-                outlined
-                severity="secondary"
-                [pTooltip]="t('previousBookTooltip')"
-                tooltipPosition="bottom" />
-              <span class="navigation-position">
-                {{ t('navigationPosition', {current: position.current, total: position.total}) }}
-              </span>
-              <p-button
-                icon="pi pi-chevron-right"
-                iconPos="right"
-                [disabled]="isSaving || position.current >= position.total"
-                (onClick)="onNext()"
-                severity="secondary"
-                outlined
-                [pTooltip]="t('nextBookTooltip')"
-                tooltipPosition="bottom" />
-            </div>
-          }
-        </ng-template>
-
         <!-- Desktop Buttons -->
         <div class="desktop-actions">
-          <ng-container *ngTemplateOutlet="bookStepper" />
+          @if (position(); as position) {
+            <app-optimus-book-stepper [position]="position" [disabled]="isSaving" (previousBookClicked)="onPrevious()" (nextBookClicked)="onNext()" />
+          }
 
           <div class="actions-right">
             @if (!book.isPhysical) {
@@ -740,7 +715,9 @@
         <!-- Mobile Buttons -->
         <div class="mobile-actions">
           <div class="mobile-actions-row">
-            <ng-container *ngTemplateOutlet="bookStepper" />
+            @if (position(); as position) {
+              <app-optimus-book-stepper [position]="position" [disabled]="isSaving" (previousBookClicked)="onPrevious()" (nextBookClicked)="onNext()" />
+            }
             <div class="mobile-lock-actions">
               @if (!book.isPhysical) {
                 <p-button

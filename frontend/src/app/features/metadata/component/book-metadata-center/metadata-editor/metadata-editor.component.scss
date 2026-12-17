@@ -526,22 +526,6 @@ label {
   }
 }
 
-.navigation-center {
-  display: flex;
-  gap: 0.4375rem;
-  align-items: center;
-}
-
-.navigation-position {
-  font-size: var(--app-text-sm);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-surface-600);
-
-  :host-context(.dark) & {
-    color: var(--color-surface-400);
-  }
-}
-
 .actions-right {
   display: flex;
   gap: 0.875rem;
