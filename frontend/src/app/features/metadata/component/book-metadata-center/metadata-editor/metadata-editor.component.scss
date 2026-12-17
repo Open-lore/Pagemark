@@ -526,26 +526,6 @@ label {
   }
 }
 
-.navigation-left {
-  display: flex;
-  gap: 0.875rem;
-}
-
-.navigation-center {
-  display: flex;
-  gap: 0.4375rem;
-  align-items: center;
-}
-
-.navigation-position {
-  font-size: var(--app-text-sm);
-  color: var(--color-surface-600);
-
-  :host-context(.dark) & {
-    color: var(--color-surface-400);
-  }
-}
-
 .actions-right {
   display: flex;
   gap: 0.875rem;
@@ -564,14 +544,9 @@ label {
   }
 }
 
-.mobile-nav-buttons {
-  display: flex;
-  gap: 0.4375rem;
-  flex-wrap: wrap;
-}
-
 .mobile-actions-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   width: 100%;

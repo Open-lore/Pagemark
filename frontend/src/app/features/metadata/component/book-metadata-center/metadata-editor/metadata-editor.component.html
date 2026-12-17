@@ -679,40 +679,8 @@
 
         <!-- Desktop Buttons -->
         <div class="desktop-actions">
-          @if (showNavigationButtons) {
-            <div class="navigation-left">
-              <p-button [label]="t('closeBtn')" icon="pi pi-times" [outlined]="true" severity="danger" (onClick)="closeDialog()" />
-              <p-divider layout="vertical"/>
-              <p-button [label]="t('previousBookBtn')" [disabled]="disablePrevious" icon="pi pi-arrow-left" [outlined]="true" severity="info" (onClick)="onPrevious()" />
-              <p-button [label]="t('nextBookBtn')" [disabled]="disableNext" icon="pi pi-arrow-right" iconPos="right" [outlined]="true" severity="info" (onClick)="onNext()" />
-            </div>
-          }
-
-          @if (navigationState()) {
-            <div class="navigation-center">
-              <p-button
-                icon="pi pi-chevron-left"
-                [disabled]="!canNavigatePrevious()"
-                (onClick)="navigatePrevious()"
-                rounded
-                outlined
-                severity="info"
-                [pTooltip]="t('previousBookTooltip')"
-                tooltipPosition="bottom" />
-              <span class="navigation-position">
-                  {{ navigationPosition() }}
-                </span>
-              <p-button
-                icon="pi pi-chevron-right"
-                iconPos="right"
-                [disabled]="!canNavigateNext()"
-                (onClick)="navigateNext()"
-                severity="info"
-                rounded
-                outlined
-                [pTooltip]="t('nextBookTooltip')"
-                tooltipPosition="bottom" />
-            </div>
+          @if (position(); as position) {
+            <app-optimus-book-stepper [position]="position" (previousBookClicked)="onPrevious()" (nextBookClicked)="onNext()" />
           }
 
           <div class="actions-right">
@@ -746,40 +714,9 @@
 
         <!-- Mobile Buttons -->
         <div class="mobile-actions">
-          @if (showNavigationButtons) {
-            <div class="mobile-nav-buttons">
-              <p-button size="small" icon="pi pi-times" [outlined]="true" severity="danger" (onClick)="closeDialog()" [pTooltip]="t('closeBtn')" tooltipPosition="top" />
-              <p-button size="small" icon="pi pi-arrow-left" [disabled]="disablePrevious" [outlined]="true" severity="info" (onClick)="onPrevious()" [pTooltip]="t('previousBookBtn')" tooltipPosition="top" />
-              <p-button size="small" icon="pi pi-arrow-right" [disabled]="disableNext" iconPos="right" [outlined]="true" severity="info" (onClick)="onNext()" [pTooltip]="t('nextBookBtn')" tooltipPosition="top" />
-            </div>
-          }
-
           <div class="mobile-actions-row">
-            @if (navigationState()) {
-              <div class="navigation-center">
-                <p-button
-                  icon="pi pi-chevron-left"
-                  [disabled]="!canNavigatePrevious()"
-                  (onClick)="navigatePrevious()"
-                  rounded
-                  outlined
-                  severity="info"
-                  [pTooltip]="t('previousBookTooltip')"
-                  tooltipPosition="bottom" />
-                <span class="navigation-position">
-                  {{ navigationPosition() }}
-                </span>
-                <p-button
-                  icon="pi pi-chevron-right"
-                  iconPos="right"
-                  [disabled]="!canNavigateNext()"
-                  (onClick)="navigateNext()"
-                  severity="info"
-                  rounded
-                  outlined
-                  [pTooltip]="t('nextBookTooltip')"
-                  tooltipPosition="bottom" />
-              </div>
+            @if (position(); as position) {
+              <app-optimus-book-stepper [position]="position" (previousBookClicked)="onPrevious()" (nextBookClicked)="onNext()" />
             }
             <div class="mobile-lock-actions">
               @if (!book.isPhysical) {
