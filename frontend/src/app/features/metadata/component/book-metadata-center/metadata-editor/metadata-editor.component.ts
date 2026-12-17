@@ -1,6 +1,6 @@
 import {HttpErrorResponse} from '@angular/common/http';
 import {OptimusBookStepperComponent} from '../optimus-book-stepper/optimus-book-stepper.component';
-import {Component, computed, DestroyRef, inject, Input, input, OnInit, output} from "@angular/core";
+import {Component, computed, DestroyRef, inject, Input, input, OnInit, output, type OutputEmitterRef} from "@angular/core";
 import {InputText} from "@openng/optimus-ui/inputtext";
 import {Button} from "@openng/optimus-ui/button";
 import {Divider} from "@openng/optimus-ui/divider";
@@ -116,6 +116,7 @@ export class MetadataEditorComponent implements OnInit {
   isAutoFetching = false;
   isFetchingFromFile = false;
   autoSaveEnabled = false;
+  private stepSavePending = false;
 
   originalMetadata!: BookMetadata;
 
@@ -808,18 +809,22 @@ export class MetadataEditorComponent implements OnInit {
   }
 
   onNext() {
-    if (this.autoSaveEnabled && this.metadataForm.dirty) {
-      this.saveMetadata().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.nextBookClicked.emit());
-    } else {
-      this.nextBookClicked.emit();
-    }
+    this.stepAfterSave(this.nextBookClicked);
   }
 
   onPrevious() {
+    this.stepAfterSave(this.previousBookClicked);
+  }
+
+  private stepAfterSave(clicked: OutputEmitterRef<void>) {
+    if (this.stepSavePending) return;
     if (this.autoSaveEnabled && this.metadataForm.dirty) {
-      this.saveMetadata().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.previousBookClicked.emit());
+      this.stepSavePending = true;
+      this.saveMetadata()
+        .pipe(finalize(() => this.stepSavePending = false), takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => clicked.emit());
     } else {
-      this.previousBookClicked.emit();
+      clicked.emit();
     }
   }
 
