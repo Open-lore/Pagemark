@@ -15,12 +15,13 @@ import org.booklore.model.enums.MetadataProvider;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.BookReviewRepository;
 import org.booklore.service.appsettings.AppSettingService;
+import org.booklore.service.book.BookAccessService;
 import org.booklore.service.book.BookReviewService;
 import org.booklore.service.metadata.BookReviewUpdateService;
 import org.booklore.service.metadata.MetadataRefreshService;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -32,7 +33,8 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class BookReviewServiceTest {
-
+    @Mock
+    private BookAccessService bookAccessService;
     @Mock
     private BookReviewRepository bookReviewRepository;
     @Mock
@@ -47,21 +49,8 @@ class BookReviewServiceTest {
     private MetadataRefreshService metadataRefreshService;
     @Mock
     private AuthenticationService authenticationService;
-
+    @InjectMocks
     private BookReviewService service;
-
-    @BeforeEach
-    void setUp() {
-        service = new BookReviewService(
-            bookReviewRepository,
-            mapper,
-            bookReviewUpdateService,
-            bookRepository,
-            appSettingService,
-            metadataRefreshService,
-            authenticationService
-        );
-    }
 
     private BookReview createBookReview(MetadataProvider provider) {
         return BookReview.builder()
@@ -76,6 +65,7 @@ class BookReviewServiceTest {
 
     private BookReviewEntity createBookReviewEntity(MetadataProvider provider) {
         return BookReviewEntity.builder()
+            .bookMetadata(BookMetadataEntity.builder().bookId(2L).build())
             .metadataProvider(provider)
             .reviewerName("Test Reviewer")
             .title("Great Book")
@@ -346,22 +336,42 @@ class BookReviewServiceTest {
     @Test
     void delete_removesReview_whenReviewExists() {
         Long reviewId = 1L;
+        BookReviewEntity existing = createBookReviewEntity(MetadataProvider.Amazon);
+        BookLoreUser user = createUser(false, false);
 
-        when(bookReviewRepository.existsById(reviewId)).thenReturn(true);
+        when(bookAccessService.isAccessible(user, 2L)).thenReturn(true);
+        when(bookReviewRepository.findById(reviewId)).thenReturn(Optional.of(existing));
 
-        service.delete(reviewId);
+        service.delete(user, reviewId);
 
         verify(bookReviewRepository).deleteById(reviewId);
     }
 
     @Test
-    void delete_throwsException_whenReviewNotFound() {
+    void delete_throwsException_whenNoAccess() {
         Long reviewId = 1L;
+        BookReviewEntity bookReview = createBookReviewEntity(MetadataProvider.Amazon);
+        BookLoreUser user = createUser(false, false);
 
-        when(bookReviewRepository.existsById(reviewId)).thenReturn(false);
+        when(bookAccessService.isAccessible(user, 2L)).thenReturn(false);
+        when(bookReviewRepository.findById(reviewId)).thenReturn(Optional.of(bookReview));
 
         APIException exception = assertThrows(APIException.class,
-            () -> service.delete(reviewId));
+                () -> service.delete(user, reviewId));
+
+        assertEquals("Review not found with ID: " + reviewId, exception.getMessage());
+        verify(bookReviewRepository, never()).deleteById(reviewId);
+    }
+
+    @Test
+    void delete_throwsException_whenReviewNotFound() {
+        Long reviewId = 1L;
+        BookLoreUser user = createUser(false, false);
+
+        when(bookReviewRepository.findById(reviewId)).thenReturn(Optional.empty());
+
+        APIException exception = assertThrows(APIException.class,
+            () -> service.delete(user, reviewId));
 
         assertEquals("Review not found with ID: " + reviewId, exception.getMessage());
         verify(bookReviewRepository, never()).deleteById(reviewId);
