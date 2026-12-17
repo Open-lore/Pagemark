@@ -1,4 +1,4 @@
-import {AfterViewChecked, Component, computed, DestroyRef, ElementRef, inject, Input, OnInit, signal, ViewChild} from '@angular/core';
+import {Component, computed, DestroyRef, inject, Input, OnInit, signal} from '@angular/core';
 import {Button} from '@openng/optimus-ui/button';
 import {DecimalPipe} from '@angular/common';
 import {BookService} from '../../../../book/service/book.service';
@@ -78,7 +78,7 @@ const PAGE_COUNT_RANGES = [
   styleUrl: './metadata-viewer.component.scss',
   imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, AppButtonComponent]
 })
-export class MetadataViewerComponent implements OnInit, AfterViewChecked {
+export class MetadataViewerComponent implements OnInit {
   private readonly bookService = inject(BookService);
   private readonly t = inject(TranslocoService);
   private readonly libraryService = inject(LibraryService);
@@ -459,9 +459,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
 
     return items;
   });
-  @ViewChild('descriptionContent') descriptionContentRef?: ElementRef<HTMLElement>;
   isExpanded = false;
-  isOverflowing = false;
   protected readonly tagLimit = 6;
   protected readonly genresExpanded = signal(false);
   protected readonly moodsExpanded = signal(false);
@@ -500,16 +498,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     }
   }
 
-  ngAfterViewChecked(): void {
-    if (!this.isExpanded && this.descriptionContentRef) {
-      const el = this.descriptionContentRef.nativeElement;
-      this.isOverflowing = el.scrollHeight > el.clientHeight;
-    }
-  }
-
-  toggleExpand(): void {
-    this.isExpanded = !this.isExpanded;
-  }
 
   sanitizeDescription(html: string | null | undefined): string {
     return html ? DOMPurify.sanitize(html) : '';

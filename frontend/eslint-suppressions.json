@@ -161,7 +161,7 @@
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.ts": {
     "@angular-eslint/prefer-signals": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/features/metadata/component/cover-search/cover-search.component.html": {

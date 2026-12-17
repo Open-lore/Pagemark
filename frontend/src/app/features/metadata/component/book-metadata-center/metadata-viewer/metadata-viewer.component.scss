@@ -647,44 +647,6 @@
   padding: 0.7656rem;
 }
 
-.description-content {
-  overflow: hidden;
-  transition: max-height 0.3s ease-in-out;
-}
-
-.description-content.description-content-collapsed {
-  max-height: 37px;
-}
-
-.description-content:not(.description-content-collapsed) {
-  max-height: none;
-}
-
-.expand-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3281rem;
-  margin-top: 0.4375rem;
-  padding: 0.2188rem 0.4375rem;
-  background: transparent;
-  border: none;
-  border-radius: 0.2188rem;
-  color: var(--color-primary);
-  font-size: 0.7rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
-
-  &:hover {
-    background: var(--color-surface-hover);
-    color: var(--color-primary-hover);
-  }
-
-  i {
-    font-size: 0.6125rem;
-  }
-}
-
 .description-html {
   color: var(--color-text-secondary);
   line-height: 1.6;

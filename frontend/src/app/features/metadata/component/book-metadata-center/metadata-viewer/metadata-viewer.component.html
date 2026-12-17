@@ -615,14 +615,14 @@
         <i class="pi pi-align-left"></i>
         <span>{{ t('synopsisTitle') }}</span>
       </div>
-      <div class="description-body">
-        <div #descriptionContent [class.description-content-collapsed]="!isExpanded" class="description-content">
+      <div class="description-body expandable">
+        <div [class.line-clamp-2]="!isExpanded" class="expandable-content">
           <div class="description-html" [innerHTML]="sanitizeDescription(book.metadata!.description)"></div>
         </div>
-        @if (isExpanded || isOverflowing) {
-          <button type="button" class="expand-toggle" (click)="toggleExpand()">
+        @if (book.metadata?.description) {
+          <button type="button" class="expandable-toggle mt-1.5 cursor-pointer text-xs font-medium text-primary-text hover:underline"
+            [attr.aria-expanded]="isExpanded" (click)="isExpanded = !isExpanded">
             {{ isExpanded ? t('showLess') : t('showMore') }}
-            <i class="pi" [class]="isExpanded ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
           </button>
         }
       </div>

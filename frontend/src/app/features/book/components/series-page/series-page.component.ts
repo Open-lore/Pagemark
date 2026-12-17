@@ -13,7 +13,7 @@ import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 import {Tooltip} from "@openng/optimus-ui/tooltip";
 import {TagComponent} from "../../../../shared/components/tag/tag.component";
 import {AppButtonComponent} from "../../../../shared/ui/button/app-button.component";
-import {AfterViewChecked, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild} from '@angular/core';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {LanguageResolverService} from '../../../../shared/service/language-resolver.service';
 import {CoverComponent} from '../../../../shared/components/cover/cover.component';
@@ -89,7 +89,7 @@ interface SeriesStats {
     BookMenuComponent,
   ],
 })
-export class SeriesPageComponent implements AfterViewChecked {
+export class SeriesPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly bookService = inject(BookService);
   private readonly languageResolver = inject(LanguageResolverService);
@@ -103,10 +103,8 @@ export class SeriesPageComponent implements AfterViewChecked {
   private readonly coverScale = inject(CoverScalePreferenceService);
 
 
-  private readonly descriptionContentRef = viewChild<ElementRef<HTMLElement>>('descriptionContent');
   tab: string = "view";
   readonly isExpanded = signal(false);
-  readonly isOverflowing = signal(false);
   protected readonly tagLimit = 6;
   protected readonly categoriesExpanded = signal(false);
   private readonly booksQuery = injectQuery(() => this.bookService.booksQueryOptions());
@@ -410,18 +408,6 @@ export class SeriesPageComponent implements AfterViewChecked {
     });
   }
 
-  ngAfterViewChecked(): void {
-    if (!this.isExpanded()) {
-      const el = this.descriptionContentRef()?.nativeElement;
-      if (!el) return;
-
-      this.isOverflowing.set(el.scrollHeight > el.clientHeight);
-    }
-  }
-
-  toggleExpand(): void {
-    this.isExpanded.update(isExpanded => !isExpanded);
-  }
 
   getStatusLabel(status: ReadStatus | undefined): string {
     return this.t.translate(bookReadStatusLabelKey(status) ?? BOOK_READ_STATUS_LABEL_KEYS[CLEAR_BOOK_READ_STATUS]);
