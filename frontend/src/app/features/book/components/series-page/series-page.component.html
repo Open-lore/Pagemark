@@ -62,9 +62,9 @@
 
                     @if (allCategories(); as categories) {
                       @if (categories.length) {
-                        <div class="categories-scroll">
-                          <div class="categories-list">
-                            @for (category of categories; track category) {
+                        <div class="categories-list">
+                          @for (category of categoriesExpanded() ? categories : categories.slice(0, tagLimit); track category) {
+                            <span class="flex flex-wrap gap-1.5">
                               <a
                                 class="category-link"
                                 role="button"
@@ -73,8 +73,18 @@
                                 (keydown.enter)="goToCategory(category)">
                                 <app-tag color="red" size="xs">{{ category }}</app-tag>
                               </a>
-                            }
-                          </div>
+                              @if ($last && categories.length > tagLimit) {
+                                <app-button
+                                  class="flex h-[22px] shrink-0"
+                                  variant="ghost"
+                                  size="sm"
+                                  styleClass="h-[22px] px-2 pointer-coarse:h-[22px] pointer-coarse:before:absolute pointer-coarse:before:-inset-1.5 pointer-coarse:before:content-['']"
+                                  [label]="categoriesExpanded() ? t('showLess') : t('showMoreCount', {count: categories.length - tagLimit})"
+                                  [ariaExpanded]="categoriesExpanded()"
+                                  (clicked)="categoriesExpanded.update(expanded => !expanded)" />
+                              }
+                            </span>
+                          }
                         </div>
                       }
                     }

@@ -12,6 +12,7 @@ import {BookNavigationService, type ReadableBook} from "../../service/book-navig
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 import {Tooltip} from "@openng/optimus-ui/tooltip";
 import {TagComponent} from "../../../../shared/components/tag/tag.component";
+import {AppButtonComponent} from "../../../../shared/ui/button/app-button.component";
 import {AfterViewChecked, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild} from '@angular/core';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {LanguageResolverService} from '../../../../shared/service/language-resolver.service';
@@ -82,6 +83,7 @@ interface SeriesStats {
     Tooltip,
     TranslocoDirective,
     TagComponent,
+    AppButtonComponent,
     CoverComponent,
     BookCardComponent,
     BookMenuComponent,
@@ -105,6 +107,8 @@ export class SeriesPageComponent implements AfterViewChecked {
   tab: string = "view";
   readonly isExpanded = signal(false);
   readonly isOverflowing = signal(false);
+  protected readonly tagLimit = 6;
+  protected readonly categoriesExpanded = signal(false);
   private readonly booksQuery = injectQuery(() => this.bookService.booksQueryOptions());
   protected readonly isBooksLoading = computed(() => this.booksQuery.isPending());
 
