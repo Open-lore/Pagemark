@@ -143,7 +143,7 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
             String trackNo = StringUtils.remove(tag.getFirst(FieldKey.TRACK), '\0');
             if (StringUtils.isNotBlank(trackNo)) {
                 try {
-                    String trackNum = trackNo.contains("/") ? trackNo.split("/")[0] : trackNo;
+                    String trackNum = trackNo.contains("/") ? trackNo.split("/", 2)[0] : trackNo;
                     builder.seriesNumber((float) Integer.parseInt(trackNum.trim()));
                 } catch (NumberFormatException _) {
                 }
