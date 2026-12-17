@@ -17,6 +17,8 @@ import org.booklore.repository.UserRepository;
 import lombok.AllArgsConstructor;
 import org.booklore.model.enums.AuditAction;
 import org.booklore.service.audit.AuditService;
+import org.booklore.service.book.BookAccessService;
+import org.booklore.service.book.BookQueryService;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,7 @@ public class ShelfService {
 
     private final ShelfRepository shelfRepository;
     private final BookRepository bookRepository;
+    private final BookAccessService bookAccessService;
     private final ShelfMapper shelfMapper;
     private final BookMapper bookMapper;
     private final AuthenticationService authenticationService;
@@ -103,7 +106,9 @@ public class ShelfService {
 
     public List<Book> getShelfBooks(Long shelfId) {
         findShelfByIdOrThrow(shelfId);
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
         return bookRepository.findAllWithMetadataByShelfId(shelfId).stream()
+                .filter(book -> bookAccessService.isAccessible(user, book))
                 .map(bookMapper::toBook)
                 .toList();
     }
