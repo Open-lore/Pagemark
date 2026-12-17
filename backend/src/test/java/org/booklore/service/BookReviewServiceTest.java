@@ -65,7 +65,7 @@ class BookReviewServiceTest {
 
     private BookReviewEntity createBookReviewEntity(MetadataProvider provider) {
         return BookReviewEntity.builder()
-            .bookMetadata(BookMetadataEntity.builder().bookId(1L).build())
+            .bookMetadata(BookMetadataEntity.builder().bookId(2L).build())
             .metadataProvider(provider)
             .reviewerName("Test Reviewer")
             .title("Great Book")
@@ -340,7 +340,7 @@ class BookReviewServiceTest {
         BookLoreUser user = createUser(false, false);
 
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(bookAccessService.isAccessible(any(), anyLong())).thenReturn(true);
+        when(bookAccessService.isAccessible(user, 2L)).thenReturn(true);
         when(bookReviewRepository.findById(reviewId)).thenReturn(Optional.of(existing));
 
         service.delete(reviewId);
@@ -355,7 +355,7 @@ class BookReviewServiceTest {
         BookLoreUser user = createUser(false, false);
 
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(bookAccessService.isAccessible(user, 1L)).thenReturn(false);
+        when(bookAccessService.isAccessible(user, 2L)).thenReturn(false);
         when(bookReviewRepository.findById(reviewId)).thenReturn(Optional.of(bookReview));
 
         APIException exception = assertThrows(APIException.class,
