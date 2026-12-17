@@ -94,6 +94,7 @@ public class BookFacetRegistry {
                 rating("lubimyczytac_rating", "Lubimyczytac Rating", BookFilterSpecification::withLubimyczytacRatings, "lubimyczytacRating"),
                 rating("audible_rating", "Audible Rating", BookFilterSpecification::withAudibleRatings, "audibleRating"),
                 rating("applebooks_rating", "Apple Books Rating", BookFilterSpecification::withApplebooksRatings, "applebooksRating"),
+                rating("douban_rating", "Douban Rating", BookFilterSpecification::withDoubanRatings, "doubanRating"),
                 values("age_rating", "Age Rating", any(BookFilterSpecification::withAgeRatings),
                         (root, query, cb, scope) -> metadata(root).get("ageRating")),
                 number("page_count", "Page Count", any(BookFilterSpecification::withPageCounts),

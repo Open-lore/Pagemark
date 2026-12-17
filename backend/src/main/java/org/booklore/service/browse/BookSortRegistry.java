@@ -45,6 +45,7 @@ public class BookSortRegistry {
                 "lubimyczytacRating",
                 "audibleRating", "audibleReviewCount",
                 "applebooksRating", "applebooksReviewCount",
+                "doubanRating", "doubanReviewCount",
                 "narrator", "pageCount", "language")) {
             builders.put(field, metadataField(field));
         }

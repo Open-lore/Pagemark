@@ -30,6 +30,7 @@ export const BOOK_QUERY_FACET_KEYS = [
   'lubimyczytac_rating',
   'audible_rating',
   'applebooks_rating',
+  'douban_rating',
   'comic_character',
   'comic_team',
   'comic_location',
@@ -67,6 +68,8 @@ export const BOOK_QUERY_SORT_KEYS = [
   'audibleReviewCount',
   'applebooksRating',
   'applebooksReviewCount',
+  'doubanRating',
+  'doubanReviewCount',
 ] as const;
 
 export type BookQueryFacetKey = typeof BOOK_QUERY_FACET_KEYS[number];

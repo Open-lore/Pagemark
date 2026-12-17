@@ -118,6 +118,8 @@ interface BookMetadataFields {
   audibleReviewCount?: number;
   applebooksRating?: number;
   applebooksReviewCount?: number;
+  doubanRating?: number;
+  doubanReviewCount?: number;
   coverUpdatedOn?: string;
   audiobookCoverUpdatedOn?: string;
   authors?: string[];

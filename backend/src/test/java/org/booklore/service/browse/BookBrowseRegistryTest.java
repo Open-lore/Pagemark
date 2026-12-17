@@ -253,6 +253,17 @@ class BookBrowseRegistryTest {
         assertThat(sortedIds("-readingProgress", user.getId())).containsExactly(nearlyDone.getId(), half.getId());
     }
 
+    @Test
+    void doubanRatingAndReviewCountSorts() {
+        Long low = doubanBook("Low", 3.0, 500).getId();
+        Long high = doubanBook("High", 4.5, 20).getId();
+        em.flush();
+        assertThat(sortedIds("doubanRating", user.getId())).containsExactly(low, high);
+        assertThat(sortedIds("-doubanRating", user.getId())).containsExactly(high, low);
+        assertThat(sortedIds("doubanReviewCount", user.getId())).containsExactly(high, low);
+        assertThat(sortedIds("-doubanReviewCount", user.getId())).containsExactly(low, high);
+    }
+
     // ---- facets ----
 
     @Test
@@ -272,6 +283,34 @@ class BookBrowseRegistryTest {
         progress(unread, user, null, ReadStatus.UNREAD, null, null);
         em.flush();
         assertThat(facetIds("read_status", List.of("READ"), user.getId())).containsExactlyInAnyOrder(read.getId());
+    }
+
+    @Test
+    void doubanRatingFacetMatchesRange() {
+        Long mid = doubanBook("Mid", 3.5, null).getId();
+        Long top = doubanBook("Top", 4.8, null).getId();
+        book("Unrated");
+        em.flush();
+        assertThat(facetIds("douban_rating", List.of("3..<4"), user.getId())).containsExactlyInAnyOrder(mid);
+        assertThat(facetIds("douban_rating", List.of("3..<4", "4.5..5"), user.getId())).containsExactlyInAnyOrder(mid, top);
+    }
+
+    @Test
+    void doubanRatingFacetBandIncludesLowerBoundAndExcludesUpperBound() {
+        Long lowerBound = doubanBook("Three", 3.0, null).getId();
+        Long upperBound = doubanBook("Four", 4.0, null).getId();
+        Long unrated = book("Unrated").getId();
+        em.flush();
+        assertThat(facetIds("douban_rating", List.of("3..<4"), user.getId())).containsExactlyInAnyOrder(lowerBound);
+        assertThat(facetIds("douban_rating", List.of("4..<4.5"), user.getId())).containsExactlyInAnyOrder(upperBound);
+        assertThat(facetIds("douban_rating", List.of(), user.getId())).containsExactlyInAnyOrder(lowerBound, upperBound, unrated);
+    }
+
+    private BookEntity doubanBook(String title, Double rating, Integer reviewCount) {
+        BookEntity bookEntity = book(title);
+        bookEntity.getMetadata().setDoubanRating(rating);
+        bookEntity.getMetadata().setDoubanReviewCount(reviewCount);
+        return bookEntity;
     }
 
     // ---- query ----
