@@ -121,6 +121,7 @@ public class BookFileTransactionalHandler {
                 .orElse(null);
         List<BookFileType> allowedFormats = libraryEntity.getAllowedFormats();
         if (allowedFormats != null && !allowedFormats.isEmpty() && !allowedFormats.contains(incomingFileType)) {
+            log.info("Skipping new Book file: library does not allow '{}'.", incomingFileType);
             return;
         }
 
@@ -208,6 +209,7 @@ public class BookFileTransactionalHandler {
 
         List<BookFileType> allowedFormats = libraryEntity.getAllowedFormats();
         if (allowedFormats != null && !allowedFormats.isEmpty() && !allowedFormats.contains(BookFileType.AUDIOBOOK)) {
+            log.info("Skipping new Audiobook: library does not allow audiobooks.");
             return;
         }
 
