@@ -12,6 +12,7 @@ import org.booklore.model.dto.response.BookDeletionResponse;
 import org.booklore.model.dto.response.BookStatusUpdateResponse;
 import org.booklore.model.entity.*;
 import org.booklore.model.enums.BookFileType;
+import org.booklore.model.enums.MetadataProvider;
 import org.booklore.repository.*;
 import org.booklore.service.audit.AuditService;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InOrder;
+import org.booklore.service.metadata.ProviderLinkService;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -84,6 +86,8 @@ class BookServiceTest {
     private SidecarMetadataWriter sidecarMetadataWriter;
     @Mock
     private EntityManager entityManager;
+    @Mock
+    private ProviderLinkService providerLinkService;
 
     @InjectMocks
     private BookService bookService;
@@ -140,11 +144,14 @@ class BookServiceTest {
         Book mappedBook = Book.builder().id(3L).primaryFile(BookFile.builder().bookType(BookFileType.PDF).build()).metadata(BookMetadata.builder().build()).shelves(Set.of()).build();
         when(bookMapper.toBook(entity)).thenReturn(mappedBook);
         when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
+        Map<MetadataProvider, String> providerLinks = Map.of(MetadataProvider.GoodReads, "https://www.goodreads.com/book/show/123");
+        when(providerLinkService.buildLinks(mappedBook.getMetadata())).thenReturn(providerLinks);
 
         try (MockedStatic<FileUtils> fileUtilsMock = mockStatic(FileUtils.class)) {
             fileUtilsMock.when(() -> FileUtils.getBookFullPath(entity)).thenReturn(pdfPath);
             Book result = bookService.getBook(3L, true);
             assertEquals(3L, result.getId());
+            assertEquals(providerLinks, result.getMetadata().getProviderLinks());
             verify(bookRepository).findByIdWithBookFiles(3L);
         }
     }

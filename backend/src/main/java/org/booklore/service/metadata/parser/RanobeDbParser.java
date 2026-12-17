@@ -64,6 +64,17 @@ public class RanobeDbParser implements BookParser {
     private record SearchTerms(String title, Integer authorId) {}
 
     @Override
+    public Optional<String> externalUrl(BookMetadata stored) {
+        return ParserUtils.trimmedOrEmpty(stored.getRanobedbId()).map(this::buildExternalUrl);
+    }
+
+    private String buildExternalUrl(String id) {
+        return UriComponentsBuilder.fromUriString(EXTERNAL_URL_TEMPLATE)
+                .build(id)
+                .toString();
+    }
+
+    @Override
     public boolean isEnabled() {
         return getSettings()
                 .map(MetadataProviderSettings.Ranobedb::isEnabled)
@@ -378,9 +389,7 @@ public class RanobeDbParser implements BookParser {
                     description = "ja".equalsIgnoreCase(bookLang) ? book.getDescriptionJa() : book.getDescription();
                 }
 
-                String externalUrl = UriComponentsBuilder.fromUriString(EXTERNAL_URL_TEMPLATE)
-                        .build(String.valueOf(book.getId()))
-                        .toString();
+                String externalUrl = buildExternalUrl(String.valueOf(book.getId()));
 
                 return BookMetadata.builder()
                     .provider(MetadataProvider.Ranobedb)

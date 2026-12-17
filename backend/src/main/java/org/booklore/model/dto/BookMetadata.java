@@ -7,6 +7,7 @@ import lombok.*;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Getter
@@ -34,6 +35,13 @@ public class BookMetadata {
 
     private AudiobookMetadata audiobookMetadata;
     private ComicMetadata comicMetadata;
+
+    /**
+     * Read-only links to this book's page on each metadata provider, built by the server from the
+     * stored provider IDs. Only filled by the single-book endpoint.
+     */
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private Map<MetadataProvider, String> providerLinks;
 
     private String openlibraryId;
     private String asin;

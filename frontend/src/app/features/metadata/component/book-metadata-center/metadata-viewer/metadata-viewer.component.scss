@@ -302,6 +302,21 @@
   color: var(--color-text);
 }
 
+.rating-link {
+  text-decoration: none;
+
+  &:hover .rating-provider,
+  &:focus-visible .rating-provider {
+    color: var(--color-text);
+    text-decoration: underline;
+  }
+}
+
+.rating-external {
+  font-size: 0.65rem;
+  opacity: 0.6;
+}
+
 .rating-provider {
   font-size: var(--app-text-sm);
   color: var(--color-text-secondary);

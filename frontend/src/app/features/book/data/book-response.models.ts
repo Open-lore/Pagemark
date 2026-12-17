@@ -1,3 +1,4 @@
+import type {MetadataProviderId} from '../../../shared/metadata/metadata-providers';
 import type {Shelf} from '../../shelf/data/shelf-query.models';
 
 export const BOOK_FILE_TYPES = ['PDF', 'EPUB', 'CBX', 'FB2', 'MOBI', 'AZW3', 'AUDIOBOOK'] as const;
@@ -246,6 +247,7 @@ export interface BookDetailMetadata extends BookMetadataFields {
   comicMetadata?: BookDetailComicMetadata;
   provider?: string;
   externalUrl?: string;
+  providerLinks?: Partial<Record<MetadataProviderId, string>>;
   thumbnailUrl?: string;
   titleLocked?: boolean;
   subtitleLocked?: boolean;

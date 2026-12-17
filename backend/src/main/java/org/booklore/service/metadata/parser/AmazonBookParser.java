@@ -354,9 +354,18 @@ public class AmazonBookParser implements BookParser, DetailedMetadataProvider {
                 .build();
     }
 
-    private String buildExternalUrl(String asin) {
-        String baseUri = getBaseURI();
+    @Override
+    public Optional<String> externalUrl(BookMetadata stored) {
+        // A link must not fail the request over an unsupported domain setting, so fall back to the default storefront.
+        return ParserUtils.trimmedOrEmpty(stored.getAsin()).map(asin ->
+                buildExternalUrl(BASE_URIS.getOrDefault(getDomain(), BASE_URIS.get(DEFAULT_DOMAIN)), asin));
+    }
 
+    private String buildExternalUrl(String asin) {
+        return buildExternalUrl(getBaseURI(), asin);
+    }
+
+    private String buildExternalUrl(String baseUri, String asin) {
         return UriComponentsBuilder.fromUriString(baseUri)
                 .path("/dp/{asin}")
                 .build(asin)

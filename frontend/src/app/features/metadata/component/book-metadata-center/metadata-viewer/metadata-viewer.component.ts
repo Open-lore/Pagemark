@@ -59,6 +59,7 @@ interface ProviderBadge {
   labelKey: string;
   rating: number | null;
   tooltip: string | undefined;
+  url: string | null;
 }
 
 const PAGE_COUNT_RANGES = [
@@ -134,14 +135,16 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
         return (field ? metadata[field.name] : null) ?? null;
       };
       const rating = score('rating');
+      const url = metadata.providerLinks?.[provider.id] ?? null;
 
       return {
         id: provider.id,
         labelKey: provider.labelKey,
         rating,
         tooltip: this.ratingTooltip(rating, score('reviewCount')),
+        url,
       };
-    }).filter(provider => provider.rating !== null);
+    }).filter(provider => provider.rating !== null || provider.url !== null);
   });
 
   private ratingTooltip(rating: number | null, reviewCount: number | null): string | undefined {

@@ -342,6 +342,17 @@ public class HardcoverParser implements BookParser {
             :   result;
     }
 
+    @Override
+    public Optional<String> externalUrl(BookMetadata stored) {
+        return ParserUtils.trimmedOrEmpty(stored.getHardcoverId()).map(this::buildExternalUrl);
+    }
+
+    private String buildExternalUrl(String slug) {
+        return UriComponentsBuilder.fromUriString(EXTERNAL_URL_TEMPLATE)
+                .build(slug)
+                .toString();
+    }
+
     private BookMetadata mapBookToMetadata(GraphQLResponse.BookWithEditions book, GraphQLResponse.Edition edition) {
         var builder = BookMetadata.builder();
 
@@ -349,9 +360,7 @@ public class HardcoverParser implements BookParser {
             book.setTitle(book.getTitle().replace(": " + book.getSubtitle(), ""));
         }
 
-        String externalUrl = UriComponentsBuilder.fromUriString(EXTERNAL_URL_TEMPLATE)
-                .build(book.getSlug())
-                .toString();
+        String externalUrl = buildExternalUrl(book.getSlug());
 
         builder.hardcoverId(book.getSlug())
                 .title(book.getTitle())

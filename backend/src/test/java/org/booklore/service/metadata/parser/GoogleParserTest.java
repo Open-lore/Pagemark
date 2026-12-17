@@ -19,6 +19,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -150,5 +151,18 @@ class GoogleParserTest {
         
         when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
                 .thenReturn(responses[0], Arrays.copyOfRange(responses, 1, responses.length));
+    }
+
+    @Test
+    void externalUrl_linksTheStoredVolume() {
+        assertEquals(Optional.of("https://books.google.com/books?id=abc_DEF"),
+                googleParser.externalUrl(BookMetadata.builder().googleId("abc_DEF").build()));
+        assertTrue(googleParser.externalUrl(BookMetadata.builder().googleId("").build()).isEmpty());
+    }
+
+    @Test
+    void externalUrl_encodesReservedCharactersInTheQuery() {
+        assertEquals(Optional.of("https://books.google.com/books?id=a%26x%3D1"),
+                googleParser.externalUrl(BookMetadata.builder().googleId("a&x=1").build()));
     }
 }
