@@ -9,6 +9,7 @@ import org.booklore.model.dto.settings.AppSettings;
 import org.booklore.model.MetadataUpdateContext;
 import org.booklore.model.MetadataUpdateWrapper;
 import org.booklore.model.entity.BookEntity;
+import org.booklore.model.entity.BookMetadataEntity;
 import org.booklore.model.entity.LibraryEntity;
 import org.booklore.model.enums.MetadataProvider;
 import org.booklore.model.enums.MetadataReplaceMode;
@@ -19,15 +20,18 @@ import org.booklore.service.NotificationService;
 import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.metadata.parser.BookParser;
 import org.booklore.task.TaskCancellationManager;
+import org.hibernate.exception.SnapshotIsolationException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.ObjectMapper;
 
+import java.sql.SQLException;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -674,6 +678,34 @@ class MetadataRefreshServiceTest {
 
         assertThat(result.getComicvineId()).isEqualTo("cv123");
         assertThat(result.getComicMetadata()).isSameAs(comic);
+    }
+
+    @Test
+    void refreshMetadata_retriesWhenSnapshotIsolationException() {
+        var sqlError = new SQLException();
+        var hibernateError = new SnapshotIsolationException("Record has changed since last read in table 'book'; try restarting transaction",
+                sqlError, "update book set metadata_match_score=?,metadata_updated_at=? where id=?");
+        var ex = new JpaSystemException(hibernateError);
+        Set<Long> bookIds = new LinkedHashSet<>();
+        bookIds.add(1L);
+        bookIds.add(2L);
+
+        MetadataRefreshRequest request = MetadataRefreshRequest.builder()
+                .bookIds(bookIds)
+                .refreshType(MetadataRefreshRequest.RefreshType.BOOKS)
+                .refreshOptions(MetadataRefreshOptions.builder().build())
+                .build();
+
+        BookEntity book1 = BookEntity.builder().id(1L).metadata(BookMetadataEntity.builder().build()).build();
+        BookEntity book2 = BookEntity.builder().id(2L).metadata(BookMetadataEntity.builder().build()).build();
+        when(bookRepository.findAllWithMetadataByIds(Collections.singleton(1L))).thenReturn(List.of(book1));
+        when(bookRepository.findAllWithMetadataByIds(Collections.singleton(2L))).thenReturn(List.of(book2));
+        when(bookMapper.toBook(any(BookEntity.class))).thenReturn(Book.builder().build());
+        when(bookRepository.saveAndFlush(any())).thenThrow(ex).thenReturn(null);
+
+        service.refreshMetadata(request, "0");
+
+        verify(bookRepository, times(3)).saveAndFlush(any());
     }
 
     @Nested
