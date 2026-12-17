@@ -1,4 +1,5 @@
 import {HttpErrorResponse} from '@angular/common/http';
+import {NgTemplateOutlet} from '@angular/common';
 import {Component, computed, DestroyRef, inject, Input, input, OnInit, output} from "@angular/core";
 import {InputText} from "@openng/optimus-ui/inputtext";
 import {Button} from "@openng/optimus-ui/button";
@@ -59,6 +60,7 @@ import {MetadataSourceQueryService} from '../../../sources/metadata-source-query
     CdkDrag,
     CoverComponent,
     FacetSuggestionsDirective,
+    NgTemplateOutlet,
   ],
 })
 export class MetadataEditorComponent implements OnInit {
