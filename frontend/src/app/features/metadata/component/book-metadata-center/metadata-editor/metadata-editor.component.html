@@ -682,7 +682,7 @@
             <div class="navigation-center">
               <p-button
                 icon="pi pi-chevron-left"
-                [disabled]="position.current <= 1"
+                [disabled]="isSaving || position.current <= 1"
                 (onClick)="onPrevious()"
                 outlined
                 severity="secondary"
@@ -694,7 +694,7 @@
               <p-button
                 icon="pi pi-chevron-right"
                 iconPos="right"
-                [disabled]="position.current >= position.total"
+                [disabled]="isSaving || position.current >= position.total"
                 (onClick)="onNext()"
                 severity="secondary"
                 outlined
