@@ -107,7 +107,7 @@ export class BrowsePageComponent<Item extends {id: number}, FacetKey extends str
   });
 
   protected readonly layoutClasses = computed(() => {
-    const page = 'app-page pb-0!';
+    const page = 'app-page app-page-full pb-0!';
     const row = 'flex items-start gap-7';
     const column = 'min-w-0 flex-1';
     const mobile = this.page().isMobile();

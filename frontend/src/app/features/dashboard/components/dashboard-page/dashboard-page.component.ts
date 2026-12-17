@@ -46,7 +46,7 @@ import {DashboardRowListComponent} from '../dashboard-row-list/dashboard-row-lis
     TranslocoPipe,
   ],
   template: `
-    <div appArtworkRevealGroup class="app-page">
+    <div appArtworkRevealGroup class="app-page app-page-full">
       <app-page-header [pageHeader]="pageHeader()" inlineControls>
         @if (desktop()) {
           <ng-container>

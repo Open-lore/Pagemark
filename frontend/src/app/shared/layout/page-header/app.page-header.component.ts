@@ -90,12 +90,16 @@ export class AppPageHeaderComponent {
   );
   readonly rowClass = computed(() => {
     const collapseWhenEmpty = this.leadInBar() ? null : 'has-[>.app-page-header-controls:empty]:hidden';
-    if (this.splitLead()) return cn('flex min-w-0 items-center py-2.5', collapseWhenEmpty);
+    const hairline =
+      !this.hasTabs() && this.stuck() && this.stuckHairline() &&
+      'shadow-[0_1px_0_0_color-mix(in_srgb,var(--color-border)_70%,transparent)]';
+    if (this.splitLead()) return cn('flex min-w-0 items-center py-2.5', collapseWhenEmpty, hairline);
     return cn(
       'flex flex-wrap gap-x-6 gap-y-4',
       this.trailOwnRow() ? 'items-start pt-0.5' : 'items-center pt-5 mobile-shell:pt-4',
       this.hasTabs() ? 'pb-2' : 'pb-5 mobile-shell:pb-4',
       collapseWhenEmpty,
+      hairline,
     );
   });
   readonly stickyRegionClass = computed(() =>
@@ -104,8 +108,6 @@ export class AppPageHeaderComponent {
       !this.inlineControls() && 'sticky',
       this.leadAboveBar() && this.leadVariant() === 'trail' && '-mt-2',
       !this.hasTabs() && '-mb-4 md:-mb-6',
-      !this.hasTabs() && this.stuck() && this.stuckHairline() &&
-        'shadow-[0_1px_0_0_color-mix(in_srgb,var(--color-border)_70%,transparent)]',
       this.barCollapsible() && 'has-[.app-page-header-controls:empty]:hidden',
     ),
   );
