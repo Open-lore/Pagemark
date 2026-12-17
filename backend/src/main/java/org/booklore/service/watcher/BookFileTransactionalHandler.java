@@ -206,6 +206,11 @@ public class BookFileTransactionalHandler {
             return;
         }
 
+        List<BookFileType> allowedFormats = libraryEntity.getAllowedFormats();
+        if (allowedFormats != null && !allowedFormats.isEmpty() && !allowedFormats.contains(BookFileType.AUDIOBOOK)) {
+            return;
+        }
+
         BookEntity matchingBook = findMatchingBookForFolderAudiobook(libraryPathEntity.getId(), fileSubPath, folderName);
 
         if (matchingBook != null) {
