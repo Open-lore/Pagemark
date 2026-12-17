@@ -636,6 +636,7 @@ class BookFileTransactionalHandlerTest {
 
             handler.handleNewFolderAudiobook(1L, Path.of("/library/sub/audiobook"));
 
+            verify(libraryProcessingService, never()).processLibraryFiles(any(), any());
             verify(bookAdditionalFileRepository, never()).save(any());
         }
 
