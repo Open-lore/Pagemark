@@ -271,8 +271,6 @@ public class BookQueryService {
             }
             m.setBookReviews(null);
 
-            // Provider ratings are kept: the browse list shows them as columns and detail lines.
-
             // Strip empty metadata collections
             if (m.getMoods() != null && m.getMoods().isEmpty()) m.setMoods(null);
             if (m.getTags() != null && m.getTags().isEmpty()) m.setTags(null);
