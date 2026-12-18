@@ -4692,7 +4692,6 @@
     },
     "detail": {
       "quickMatchTooltip": "Quick Match",
-      "loading": "Loading author details...",
       "booksTab": "Author Details",
       "editTab": "Edit Details",
       "matchTab": "Search Author",

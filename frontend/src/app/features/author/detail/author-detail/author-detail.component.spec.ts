@@ -1,12 +1,12 @@
 import {TestBed} from '@angular/core/testing';
 import {HttpTestingController} from '@angular/common/http/testing';
 import {TranslocoService} from '@jsverse/transloco';
+import {type Observable, of} from 'rxjs';
 import {MessageService} from '@openng/optimus-ui/api';
 import {ActivatedRoute, convertToParamMap} from '@angular/router';
 import {DialogService} from '@openng/optimus-ui/dynamicdialog';
 import {afterEach, beforeEach, describe, expect, it, vi, type Mock} from 'vitest';
 
-import {CoverScalePreferenceService} from '../../../../shared/service/cover-scale-preference.service';
 import {UserService} from '../../../settings/user-management/user.service';
 import type {AuthorDetail} from '../../data/author-query.models';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
@@ -30,6 +30,7 @@ describe('AuthorDetailComponent', () => {
       paramMap: ReturnType<typeof convertToParamMap>;
       queryParamMap: ReturnType<typeof convertToParamMap>;
     };
+    queryParamMap: Observable<ReturnType<typeof convertToParamMap>>;
   };
 
   const baseAuthor: AuthorDetail = {
@@ -46,6 +47,7 @@ describe('AuthorDetailComponent', () => {
   const setRouteState = (authorId = 9, tab?: string) => {
     route.snapshot.paramMap = convertToParamMap({authorId: String(authorId)});
     route.snapshot.queryParamMap = convertToParamMap(tab ? {tab} : {});
+    route.queryParamMap = of(route.snapshot.queryParamMap);
   };
 
   const createComponent = () => TestBed.runInInjectionContext(() => new AuthorDetailComponent());
@@ -64,6 +66,7 @@ describe('AuthorDetailComponent', () => {
         paramMap: convertToParamMap({authorId: '9'}),
         queryParamMap: convertToParamMap({}),
       },
+      queryParamMap: of(convertToParamMap({})),
     };
 
     const harness = createQueryClientHarness();
@@ -98,12 +101,6 @@ describe('AuthorDetailComponent', () => {
           useValue: messageService,
         },
         {
-          provide: CoverScalePreferenceService,
-          useValue: {
-            currentCardSize: vi.fn(() => ({width: 135, height: 220})),
-          },
-        },
-        {
           provide: UserService,
           useValue: {
             getCurrentUser,
@@ -119,6 +116,7 @@ describe('AuthorDetailComponent', () => {
           provide: TranslocoService,
           useValue: {
             translate,
+            selectTranslate: (key: string) => of(key),
           },
         },
         {
@@ -137,15 +135,15 @@ describe('AuthorDetailComponent', () => {
   });
 
   it('loads the author from the route, honors the tab query param, and updates page title on success', async () => {
-    setRouteState(42, 'series');
+    setRouteState(42, 'edit');
+    getCurrentUser.mockReturnValue({permissions: {admin: true}});
     loadAuthor.mockResolvedValue({...baseAuthor, id: 42, name: 'Grace Hopper'});
 
     const component = createComponent();
-    component.ngOnInit();
     await flushQueryAsync();
 
     expect(loadAuthor).toHaveBeenCalledWith(42);
-    expect(component.tab).toBe('series');
+    expect(component.tab.active()).toBe('edit');
     expect(setPageTitle).toHaveBeenCalledWith('Grace Hopper');
   });
 
@@ -158,7 +156,7 @@ describe('AuthorDetailComponent', () => {
     }));
     const http = TestBed.inject(HttpTestingController);
 
-    createComponent().ngOnInit();
+    createComponent();
     await flushQueryAsync();
 
     http.expectNone(request => request.url === pageUrl);
@@ -175,7 +173,6 @@ describe('AuthorDetailComponent', () => {
     loadAuthor.mockRejectedValue(new Error('load failed'));
 
     const component = createComponent();
-    component.ngOnInit();
     await flushQueryAsync();
 
     expect(component.photoUrl).toBe('');
