@@ -3266,7 +3266,6 @@
       "showMoreCount": "Show {{count}} more",
       "noBooksFound": "No books found for this series.",
       "booksInSeries": "Books in Series",
-      "loadingSeriesDetails": "Loading series details...",
       "completionOwned": "You own {{ owned }} of {{ total }} books",
       "missingBooks": "Missing: #{{ numbers }}",
       "nextUp": "Next Up",

@@ -1,43 +1,5 @@
 @use "../../../../../assets/layout/styles/layout/variables";
 
-.tabpanels-responsive {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-}
-
-.series-wrapper {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  position: relative;
-}
-
-.series-wrapper > p-tabs {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-
-.series-wrapper > p-tabs > p-tablist {
-  flex: 0 0 auto;
-}
-
-.series-wrapper > p-tabs > p-tabpanels > p-tabpanel {
-  @media #{variables.$mobile-shell-media-query} {
-    padding-inline: var(--space-4);
-  }
-}
-
-.series-main {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  min-height: 100%;
-}
-
 .series-details {
   > * + * {
     margin-top: 0.875rem;
@@ -49,13 +11,11 @@
 .series-hero {
   display: flex;
   gap: 1.3125rem;
-  padding: 0.4375rem;
   align-items: stretch;
 
   @media #{variables.$mobile-shell-media-query} {
     flex-direction: column;
     align-items: stretch;
-    padding-inline: 0;
     text-align: center;
   }
 }
@@ -256,15 +216,10 @@ $meta-card-colors: (
   border: 1px solid var(--color-border);
   border-radius: 0.6563rem;
   overflow: hidden;
-  margin: 0 0.4375rem;
   transition: box-shadow 0.3s ease;
 
   &:hover {
     box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
-  }
-
-  @media #{variables.$mobile-shell-media-query} {
-    margin-inline: 0;
   }
 }
 
@@ -482,7 +437,7 @@ $meta-card-colors: (
   display: flex;
   align-items: center;
   gap: 0.4375rem;
-  padding: 0.6563rem 0.4375rem 0;
+  padding: 0.6563rem 0 0;
   border-top: 1px solid var(--color-border);
 
   i {
@@ -497,8 +452,6 @@ $meta-card-colors: (
   display: flex;
   flex-direction: column;
   gap: 0.4375rem;
-  padding: 0.4375rem;
-  min-height: 100%;
 }
 
 .book-list-card {
@@ -736,15 +689,4 @@ $list-action-btn-colors: (
   text-align: center;
   padding: 1.75rem;
   color: var(--color-text-secondary);
-}
-
-// ── Loading ──
-
-.loading-state {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 100%;
-  gap: 0.875rem;
 }
