@@ -1682,8 +1682,7 @@
         "nextIssue": ""
       },
       "rating": {
-        "valueText": "",
-        "setRatingTo": ""
+        "valueText": ""
       },
       "select": {
         "clearSelection": "",
@@ -1771,6 +1770,7 @@
       "settings": "",
       "libraryStats": "",
       "readingStats": "",
+      "stats": "",
       "metadataManager": "",
       "bookdrop": "",
       "createLibrary": "",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "",
       "comicBookDetails": "",
       "providerMetadata": "",
-      "closeBtn": "Tutup",
-      "previousBookBtn": "",
-      "nextBookBtn": "",
       "autoFetchBtn": "",
       "fetchingBtn": "Memuat...",
       "unlockAllBtn": "",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "",
       "fetchFromFileTooltip": "",
       "writtenToFileTooltip": "",
-      "previousBookTooltip": "",
-      "nextBookTooltip": "",
       "autoFetchTooltip": "",
       "unlockAllTooltip": "",
       "lockAllTooltip": "",
-      "navigationPosition": "",
       "booleanUnknown": "Tidak Diketahui",
       "booleanYes": "Ya",
       "booleanNo": "Tidak",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "Sinopsis",
       "showLess": "",
       "showMore": "",
+      "showMoreCount": "",
       "comicDetailsTitle": "",
       "creatorsTitle": "Pencipta",
       "universeTitle": "Semesta",
@@ -3268,6 +3263,7 @@
       "noDescription": "",
       "showLess": "",
       "showMore": "",
+      "showMoreCount": "",
       "noBooksFound": "",
       "booksInSeries": "",
       "loadingSeriesDetails": "",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "Perpustakaan",
+      "reading": "Membaca"
+    },
     "card": {
       "loading": "",
       "noData": "",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "",
-      "searchFields": "",
-      "searchAuthors": "",
       "clearSearch": "",
       "searchScope": {
         "allBooks": "",

@@ -1682,8 +1682,7 @@
         "nextIssue": "Nästa problem"
       },
       "rating": {
-        "valueText": "{{ rating }} av {{ max }} stjärnor",
-        "setRatingTo": "Sätt betyget till {{ rating }} av {{ max }} stjärnor"
+        "valueText": "{{ rating }} av {{ max }} stjärnor"
       },
       "select": {
         "clearSelection": "Rensa valet",
@@ -1771,6 +1770,7 @@
       "settings": "Inställningar",
       "libraryStats": "Biblioteksstatistik",
       "readingStats": "Lässtatistik",
+      "stats": "",
       "metadataManager": "Metadathanterare",
       "bookdrop": "Bokinkorg",
       "createLibrary": "Skapa bibliotek",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "Ljudboksdetaljer",
       "comicBookDetails": "Serietidningsdetaljer",
       "providerMetadata": "Leverantörsmetadata",
-      "closeBtn": "Stäng",
-      "previousBookBtn": "Föregående bok",
-      "nextBookBtn": "Nästa bok",
       "autoFetchBtn": "Auto-hämta",
       "fetchingBtn": "Hämtar...",
       "unlockAllBtn": "Lås upp alla",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "Från fil",
       "fetchFromFileTooltip": "Ladda metadata inbäddad i bokfilen",
       "writtenToFileTooltip": "Det här fältet skrivs till den fysiska filen",
-      "previousBookTooltip": "Gå till föregående bok",
-      "nextBookTooltip": "Gå till nästa bok",
       "autoFetchTooltip": "Hämta metadata automatiskt med standardkällor",
       "unlockAllTooltip": "Lås upp alla metadatafält",
       "lockAllTooltip": "Lås alla metadatafält",
-      "navigationPosition": "{{ current }} av {{ total }}",
       "booleanUnknown": "Okänd",
       "booleanYes": "Ja",
       "booleanNo": "Nej",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "Sammanfattning",
       "showLess": "Visa mindre",
       "showMore": "Visa mer",
+      "showMoreCount": "Visa {{count}} till",
       "comicDetailsTitle": "Serietidningsdetaljer",
       "creatorsTitle": "Skapare",
       "universeTitle": "Universum",
@@ -3268,6 +3263,7 @@
       "noDescription": "Ingen beskrivning tillgänglig.",
       "showLess": "Visa mindre",
       "showMore": "Visa mer",
+      "showMoreCount": "Visa {{count}} till",
       "noBooksFound": "Inga böcker hittades för denna serie.",
       "booksInSeries": "Böcker i serie",
       "loadingSeriesDetails": "Laddar seriedetaljer...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "Bibliotek",
+      "reading": "Läser"
+    },
     "card": {
       "loading": "Laddar diagram",
       "noData": "Inga data tillgängliga",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "Sök…",
-      "searchFields": "Titel, författare, genre…",
-      "searchAuthors": "Namn eller ASIN…",
       "clearSearch": "Rensa sökning",
       "searchScope": {
         "allBooks": "Sök bland alla böcker",

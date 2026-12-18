@@ -1682,8 +1682,7 @@
         "nextIssue": ""
       },
       "rating": {
-        "valueText": "",
-        "setRatingTo": ""
+        "valueText": ""
       },
       "select": {
         "clearSelection": "",
@@ -1771,6 +1770,7 @@
       "settings": "",
       "libraryStats": "",
       "readingStats": "",
+      "stats": "",
       "metadataManager": "",
       "bookdrop": "",
       "createLibrary": "",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "Hörbuch-Details",
       "comicBookDetails": "Comic-Details",
       "providerMetadata": "Anbieter-Metadaten",
-      "closeBtn": "Schließen",
-      "previousBookBtn": "Vorheriges Buch",
-      "nextBookBtn": "Nächstes Buch",
       "autoFetchBtn": "Automatisch abrufen",
       "fetchingBtn": "Wird abgerufen...",
       "unlockAllBtn": "Alle entsperren",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "Aus Datei",
       "fetchFromFileTooltip": "In der Buchdatei eingebettete Metadaten laden",
       "writtenToFileTooltip": "Dieses Feld wird in die physische Datei geschrieben",
-      "previousBookTooltip": "Zum vorherigen Buch",
-      "nextBookTooltip": "Zum nächsten Buch",
       "autoFetchTooltip": "Metadaten automatisch mit Standardquellen abrufen",
       "unlockAllTooltip": "",
       "lockAllTooltip": "",
-      "navigationPosition": "{{ current }} von {{ total }}",
       "booleanUnknown": "Unbekannt",
       "booleanYes": "Ja",
       "booleanNo": "Nein",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "Zusammenfassung",
       "showLess": "Weniger anzeigen",
       "showMore": "Mehr anzeigen",
+      "showMoreCount": "",
       "comicDetailsTitle": "Comic-Details",
       "creatorsTitle": "Urheber",
       "universeTitle": "Universum",
@@ -3268,6 +3263,7 @@
       "noDescription": "Keine Beschreibung verfügbar.",
       "showLess": "Weniger anzeigen",
       "showMore": "Mehr anzeigen",
+      "showMoreCount": "",
       "noBooksFound": "Keine Bücher für diese Serie gefunden.",
       "booksInSeries": "",
       "loadingSeriesDetails": "Seriendetails werden geladen...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "Bibliothek",
+      "reading": "Wird gelesen"
+    },
     "card": {
       "loading": "",
       "noData": "Keine Daten verfügbar",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "",
-      "searchFields": "",
-      "searchAuthors": "",
       "clearSearch": "Suche löschen",
       "searchScope": {
         "allBooks": "",

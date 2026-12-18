@@ -1682,8 +1682,7 @@
         "nextIssue": ""
       },
       "rating": {
-        "valueText": "",
-        "setRatingTo": ""
+        "valueText": ""
       },
       "select": {
         "clearSelection": "",
@@ -1771,6 +1770,7 @@
       "settings": "",
       "libraryStats": "",
       "readingStats": "",
+      "stats": "",
       "metadataManager": "",
       "bookdrop": "",
       "createLibrary": "",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "有声书详情",
       "comicBookDetails": "漫画详情",
       "providerMetadata": "提供商元数据",
-      "closeBtn": "关闭",
-      "previousBookBtn": "上一本书",
-      "nextBookBtn": "下一本书",
       "autoFetchBtn": "自动获取",
       "fetchingBtn": "获取中...",
       "unlockAllBtn": "全部解锁",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "从文件",
       "fetchFromFileTooltip": "加载嵌入在图书文件中的元数据",
       "writtenToFileTooltip": "",
-      "previousBookTooltip": "前往上一本书",
-      "nextBookTooltip": "前往下一本书",
       "autoFetchTooltip": "使用默认来源自动获取元数据",
       "unlockAllTooltip": "",
       "lockAllTooltip": "",
-      "navigationPosition": "{{ current }} / {{ total }}",
       "booleanUnknown": "未知",
       "booleanYes": "是",
       "booleanNo": "否",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "简介",
       "showLess": "收起",
       "showMore": "展开",
+      "showMoreCount": "",
       "comicDetailsTitle": "漫画详情",
       "creatorsTitle": "创作者",
       "universeTitle": "宇宙",
@@ -3268,6 +3263,7 @@
       "noDescription": "暂无描述。",
       "showLess": "收起",
       "showMore": "展开",
+      "showMoreCount": "",
       "noBooksFound": "未找到此系列的图书。",
       "booksInSeries": "",
       "loadingSeriesDetails": "正在加载系列详情...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "书库",
+      "reading": "正在阅读"
+    },
     "card": {
       "loading": "",
       "noData": "暂无数据",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "",
-      "searchFields": "",
-      "searchAuthors": "",
       "clearSearch": "清除搜索",
       "searchScope": {
         "allBooks": "",

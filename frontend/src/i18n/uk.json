@@ -1682,8 +1682,7 @@
         "nextIssue": ""
       },
       "rating": {
-        "valueText": "",
-        "setRatingTo": ""
+        "valueText": ""
       },
       "select": {
         "clearSelection": "",
@@ -1771,6 +1770,7 @@
       "settings": "",
       "libraryStats": "",
       "readingStats": "",
+      "stats": "",
       "metadataManager": "",
       "bookdrop": "",
       "createLibrary": "",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "Деталі аудіокниги",
       "comicBookDetails": "Деталі коміксу",
       "providerMetadata": "Метадані провайдера",
-      "closeBtn": "Закрити",
-      "previousBookBtn": "Попередня книга",
-      "nextBookBtn": "Наступна книга",
       "autoFetchBtn": "Автозавантаження",
       "fetchingBtn": "Отримання...",
       "unlockAllBtn": "Розблокувати все",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "З файлу",
       "fetchFromFileTooltip": "Завантажити метадані, вбудовані у файл книги",
       "writtenToFileTooltip": "Це поле записується у фізичний файл",
-      "previousBookTooltip": "Перейти до попередньої книги",
-      "nextBookTooltip": "Перейти до наступної книги",
       "autoFetchTooltip": "Автоматично отримати метадані з джерел за замовчуванням",
       "unlockAllTooltip": "",
       "lockAllTooltip": "",
-      "navigationPosition": "{{ current }} з {{ total }}",
       "booleanUnknown": "Невідомо",
       "booleanYes": "Так",
       "booleanNo": "Ні",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "Синопсис",
       "showLess": "Показати менше",
       "showMore": "Показати більше",
+      "showMoreCount": "",
       "comicDetailsTitle": "Деталі коміксу",
       "creatorsTitle": "Творці",
       "universeTitle": "Всесвіт",
@@ -3268,6 +3263,7 @@
       "noDescription": "Опис відсутній.",
       "showLess": "Показати менше",
       "showMore": "Показати більше",
+      "showMoreCount": "",
       "noBooksFound": "Для цієї серії книги не знайдено.",
       "booksInSeries": "Книги в серії",
       "loadingSeriesDetails": "Завантаження деталей серії...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "Бібліотека",
+      "reading": "Читається"
+    },
     "card": {
       "loading": "",
       "noData": "Дані відсутні",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "",
-      "searchFields": "",
-      "searchAuthors": "",
       "clearSearch": "Очистити пошук",
       "searchScope": {
         "allBooks": "",

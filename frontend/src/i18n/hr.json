@@ -1682,8 +1682,7 @@
         "nextIssue": "Sljedeći broj"
       },
       "rating": {
-        "valueText": "{{ rating }} od {{ max }} zvjezdica",
-        "setRatingTo": "Postavi ocjenu na {{ rating }} od {{ max }} zvjezdica"
+        "valueText": "{{ rating }} od {{ max }} zvjezdica"
       },
       "select": {
         "clearSelection": "Poništi odabir",
@@ -1771,6 +1770,7 @@
       "settings": "Postavke",
       "libraryStats": "Statistika knjižnice",
       "readingStats": "Statistike čitanja",
+      "stats": "",
       "metadataManager": "Upravitelj metapodataka",
       "bookdrop": "Bookdrop",
       "createLibrary": "Stvori zbirku",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "Detalji audioknjige",
       "comicBookDetails": "Detalji stripa",
       "providerMetadata": "Metapodaci pružatelja",
-      "closeBtn": "Zatvori",
-      "previousBookBtn": "Prethodna knjiga",
-      "nextBookBtn": "Sljedeća knjiga",
       "autoFetchBtn": "Automatski dohvati",
       "fetchingBtn": "Dohvaćanje...",
       "unlockAllBtn": "Otključaj sve",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "Iz datoteke",
       "fetchFromFileTooltip": "Učitaj metapodatke ugrađene u datoteku knjige",
       "writtenToFileTooltip": "Ovo polje se zapisuje u fizičku datoteku",
-      "previousBookTooltip": "Idi na prethodnu knjigu",
-      "nextBookTooltip": "Idi na sljedeću knjigu",
       "autoFetchTooltip": "Automatski dohvati metapodatke koristeći zadane izvore",
       "unlockAllTooltip": "Otključaj sva polja metapodataka",
       "lockAllTooltip": "Zaključaj sva polja metapodataka",
-      "navigationPosition": "{{ current }} od {{ total }}",
       "booleanUnknown": "Nepoznato",
       "booleanYes": "Da",
       "booleanNo": "Ne",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "Sinopsis",
       "showLess": "Prikaži manje",
       "showMore": "Prikaži više",
+      "showMoreCount": "Prikaži još {{count}}",
       "comicDetailsTitle": "Detalji stripa",
       "creatorsTitle": "Stvaratelji",
       "universeTitle": "Svemir",
@@ -3268,6 +3263,7 @@
       "noDescription": "Opis nije dostupan.",
       "showLess": "Prikaži manje",
       "showMore": "Prikaži više",
+      "showMoreCount": "Prikaži još {{count}}",
       "noBooksFound": "Nema pronađenih knjiga za ovaj serijal.",
       "booksInSeries": "Knjige u seriji",
       "loadingSeriesDetails": "Učitavanje detalja serijala...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "Zbrika",
+      "reading": "Čitanje"
+    },
     "card": {
       "loading": "Učitavanje grafikona",
       "noData": "Nema dostupnih podataka",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "Pretraži...",
-      "searchFields": "Naslov, autor, žanr…",
-      "searchAuthors": "Naziv ili ASIN…",
       "clearSearch": "Očisti pretragu",
       "searchScope": {
         "allBooks": "Pretraži sve knjige",

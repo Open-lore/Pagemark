@@ -1682,8 +1682,7 @@
         "nextIssue": ""
       },
       "rating": {
-        "valueText": "",
-        "setRatingTo": ""
+        "valueText": ""
       },
       "select": {
         "clearSelection": "",
@@ -1771,6 +1770,7 @@
       "settings": "",
       "libraryStats": "",
       "readingStats": "",
+      "stats": "",
       "metadataManager": "",
       "bookdrop": "",
       "createLibrary": "",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "Podrobnosti zvočne knjige",
       "comicBookDetails": "Podrobnosti stripa",
       "providerMetadata": "Metapodatki ponudnikov",
-      "closeBtn": "Zapri",
-      "previousBookBtn": "Prejšnja knjiga",
-      "nextBookBtn": "Naslednja knjiga",
       "autoFetchBtn": "Samodejno pridobi",
       "fetchingBtn": "Pridobivam...",
       "unlockAllBtn": "Odkleni vse",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "Iz datoteke",
       "fetchFromFileTooltip": "Naloži metapodatke, vgrajene v datoteko knjige",
       "writtenToFileTooltip": "To polje se zapiše v fizično datoteko",
-      "previousBookTooltip": "Pojdi na prejšnjo knjigo",
-      "nextBookTooltip": "Pojdi na naslednjo knjigo",
       "autoFetchTooltip": "Samodejno pridobi metapodatke z uporabo privzetih virov",
       "unlockAllTooltip": "",
       "lockAllTooltip": "",
-      "navigationPosition": "{{ current }} od {{ total }}",
       "booleanUnknown": "Neznano",
       "booleanYes": "Da",
       "booleanNo": "Ne",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "Sinopsis",
       "showLess": "Prikaži manj",
       "showMore": "Prikaži več",
+      "showMoreCount": "",
       "comicDetailsTitle": "Podrobnosti o stripu",
       "creatorsTitle": "Ustvarjalci",
       "universeTitle": "Vesolje (Universe)",
@@ -3268,6 +3263,7 @@
       "noDescription": "Opis ni na voljo.",
       "showLess": "Pokaži manj",
       "showMore": "Pokaži več",
+      "showMoreCount": "",
       "noBooksFound": "V tej zbirki ni bilo najdenih knjig.",
       "booksInSeries": "Knjige v zbirki",
       "loadingSeriesDetails": "Nalaganje podrobnosti o zbirki...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "Knjižnica",
+      "reading": "Berem"
+    },
     "card": {
       "loading": "",
       "noData": "Podatki niso na voljo",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "",
-      "searchFields": "",
-      "searchAuthors": "",
       "clearSearch": "Počisti iskanje",
       "searchScope": {
         "allBooks": "",
