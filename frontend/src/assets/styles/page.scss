@@ -14,6 +14,26 @@
   @apply max-w-none;
 }
 
+.app-page-fit {
+  @apply h-dvh overflow-hidden pb-0;
+
+  @media #{variables.$mobile-shell-media-query} {
+    height: calc(100dvh - var(--mobile-topbar-height));
+  }
+}
+
+.app-page-fill {
+  @apply min-h-dvh pb-0;
+
+  @media #{variables.$mobile-shell-media-query} {
+    min-height: calc(100dvh - var(--mobile-topbar-height));
+  }
+}
+
+.app-page-footer {
+  @apply sticky bottom-0 z-10 -mx-4 mt-auto bg-page px-4 pb-[env(safe-area-inset-bottom)] md:-mx-8 md:px-8;
+}
+
 .layout-main:has(.app-page) {
   overflow-y: auto;
   overscroll-behavior-y: contain;
