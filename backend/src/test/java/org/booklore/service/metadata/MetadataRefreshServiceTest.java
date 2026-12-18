@@ -21,6 +21,7 @@ import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.metadata.parser.BookParser;
 import org.booklore.task.TaskCancellationManager;
 import org.hibernate.exception.SnapshotIsolationException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -680,32 +681,63 @@ class MetadataRefreshServiceTest {
         assertThat(result.getComicMetadata()).isSameAs(comic);
     }
 
-    @Test
-    void refreshMetadata_retriesWhenSnapshotIsolationException() {
-        var sqlError = new SQLException();
-        var hibernateError = new SnapshotIsolationException("Record has changed since last read in table 'book'; try restarting transaction",
-                sqlError, "update book set metadata_match_score=?,metadata_updated_at=? where id=?");
-        var ex = new JpaSystemException(hibernateError);
-        Set<Long> bookIds = new LinkedHashSet<>();
-        bookIds.add(1L);
-        bookIds.add(2L);
+    @Nested
+    class RefreshMetadataTests {
 
-        MetadataRefreshRequest request = MetadataRefreshRequest.builder()
-                .bookIds(bookIds)
-                .refreshType(MetadataRefreshRequest.RefreshType.BOOKS)
-                .refreshOptions(MetadataRefreshOptions.builder().build())
-                .build();
+        private JpaSystemException ex;
+        private MetadataRefreshRequest request;
 
-        BookEntity book1 = BookEntity.builder().id(1L).metadata(BookMetadataEntity.builder().build()).build();
-        BookEntity book2 = BookEntity.builder().id(2L).metadata(BookMetadataEntity.builder().build()).build();
-        when(bookRepository.findAllWithMetadataByIds(Collections.singleton(1L))).thenReturn(List.of(book1));
-        when(bookRepository.findAllWithMetadataByIds(Collections.singleton(2L))).thenReturn(List.of(book2));
-        when(bookMapper.toBook(any(BookEntity.class))).thenReturn(Book.builder().build());
-        when(bookRepository.saveAndFlush(any())).thenThrow(ex).thenReturn(null);
+        @BeforeEach
+        void setUp() {
+            var sqlError = new SQLException();
+            var hibernateError = new SnapshotIsolationException("Record has changed since last read in table 'book'; try restarting transaction",
+                    sqlError, "update book set metadata_match_score=?,metadata_updated_at=? where id=?");
+            this.ex = new JpaSystemException(hibernateError);
+            Set<Long> bookIds = new LinkedHashSet<>();
+            bookIds.add(1L);
+            bookIds.add(2L);
 
-        service.refreshMetadata(request, "0");
+            this.request = MetadataRefreshRequest.builder()
+                    .bookIds(bookIds)
+                    .refreshType(MetadataRefreshRequest.RefreshType.BOOKS)
+                    .refreshOptions(MetadataRefreshOptions.builder().build())
+                    .build();
 
-        verify(bookRepository, times(3)).saveAndFlush(any());
+            BookEntity book1 = BookEntity.builder().id(1L).metadata(BookMetadataEntity.builder().build()).build();
+            BookEntity book2 = BookEntity.builder().id(2L).metadata(BookMetadataEntity.builder().build()).build();
+            when(bookRepository.findAllWithMetadataByIds(Collections.singleton(1L))).thenReturn(List.of(book1));
+            when(bookRepository.findAllWithMetadataByIds(Collections.singleton(2L))).thenReturn(List.of(book2));
+            when(bookMapper.toBook(any(BookEntity.class))).thenReturn(Book.builder().build());
+        }
+
+        @Test
+        void retriesWhenSnapshotIsolationException() {
+            when(bookRepository.saveAndFlush(any())).thenThrow(ex).thenReturn(null);
+
+            service.refreshMetadata(request, "0");
+
+            verify(bookRepository, times(3)).saveAndFlush(any());
+        }
+
+        @Test
+        void skipsBookWhenSnapshotIsolationRetriesRunOut() {
+            when(bookRepository.saveAndFlush(any())).thenThrow(ex).thenThrow(ex).thenThrow(ex).thenThrow(ex).thenReturn(null);
+
+            service.refreshMetadata(request, "0");
+
+            verify(bookRepository, times(4)).findAllWithMetadataByIds(Collections.singleton(1L));
+            verify(bookRepository, times(1)).findAllWithMetadataByIds(Collections.singleton(2L));
+        }
+
+        @Test
+        void doesNotRetryOtherExceptions() {
+            when(bookRepository.saveAndFlush(any())).thenThrow(ex).thenThrow(new RuntimeException("any other ex")).thenReturn(null);
+
+            service.refreshMetadata(request, "0");
+
+            verify(bookRepository, times(2)).findAllWithMetadataByIds(Collections.singleton(1L));
+            verify(bookRepository, times(1)).findAllWithMetadataByIds(Collections.singleton(2L));
+        }
     }
 
     @Nested
