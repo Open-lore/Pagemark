@@ -1,5 +1,7 @@
 package org.booklore.service.browse;
 
+import org.booklore.util.RequestUtils;
+
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import jakarta.persistence.EntityManager;
@@ -85,7 +87,7 @@ public class BrowseService<E, T> {
         if (normalizedPageParam != null) {
             preserved = preserved.isEmpty() ? normalizedPageParam : preserved + "&" + normalizedPageParam;
         }
-        return pager.assemble(entity.pagePath(), entity.facetPath(), preserved,
+        return pager.assemble(RequestUtils.withContextPath(entity.pagePath()), RequestUtils.withContextPath(entity.facetPath()), preserved,
                 window, fetched.total(), fetched.items(), fetched.totalMembers());
     }
 
@@ -134,7 +136,8 @@ public class BrowseService<E, T> {
         // Pass a null random seed for the legacy case - we don't actually store a seed value and
         // this is good enough for most use cases.
         BrowsePager.Window window = new BrowsePager.Window(pageable.getOffset(), pageable.getPageSize(), null, paramsHash, null);
-        return pager.assemble(entity.pagePath(), entity.facetPath(), "", window, page.getTotalElements(), page.getContent(), null);
+        return pager.assemble(RequestUtils.withContextPath(entity.pagePath()), RequestUtils.withContextPath(entity.facetPath()),
+                "", window, page.getTotalElements(), page.getContent(), null);
     }
 
     public FacetGroupsResponse getFacets(List<String> facet, String facetLogicParam, String query) {

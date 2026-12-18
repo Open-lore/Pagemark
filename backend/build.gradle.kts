@@ -211,6 +211,7 @@ tasks.withType<Test>().configureEach {
 }
 
 tasks.named<Test>("test") {
+    inputs.property("runProductionSpaTests", providers.environmentVariable("RUN_PRODUCTION_SPA_TESTS").orElse("false"))
     useJUnitPlatform {
         excludeTags("database")
     }

@@ -171,7 +171,7 @@ export abstract class BrowseQueryService<Item extends {id: number}, FacetKey ext
     pageParams?: Readonly<Record<string, string>>,
   ): Promise<BrowsePage<Item>> {
     const page = nextHref !== null
-      ? httpGet<RawBrowsePage<Item>>(this.http, `${API_CONFIG.BASE_URL}${nextHref}`, signal)
+      ? httpGet<RawBrowsePage<Item>>(this.http, new URL(nextHref, `${API_CONFIG.BASE_URL}/`).href, signal)
       : httpGet<RawBrowsePage<Item>>(this.http, `${this.baseUrl}/page`, signal, toPageHttpParams(params).appendAll(pageParams ?? {}));
     return page.then(mapBrowsePage);
   }
