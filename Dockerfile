@@ -38,7 +38,9 @@ RUN --mount=type=cache,target=/home/gradle/.gradle,sharing=locked \
 
 RUN set -eux; \
     jar_path="$(find build/libs -maxdepth 1 -name '*.jar' ! -name '*plain.jar' | head -n 1)"; \
-    cp "$jar_path" /workspace/backend/app.jar
+    cp "$jar_path" /workspace/backend/app.jar; \
+    # Extracted layout avoids Spring Boot's nested-jar loader, which can deadlock virtual threads (#2861)
+    java -Djarmode=tools -jar /workspace/backend/app.jar extract --destination /workspace/backend/extracted
 
 FROM mwader/static-ffmpeg:8.1 AS ffprobe-layer
 
@@ -97,7 +99,7 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 COPY --from=ffprobe-layer /ffprobe /usr/local/bin/ffprobe
 COPY --from=kepubify-layer /kepubify /usr/local/bin/kepubify
 
-COPY --from=backend-build /workspace/backend/app.jar /app/app.jar
+COPY --from=backend-build /workspace/backend/extracted/ /app/
 
 ARG APP_VERSION=development
 ARG APP_REVISION=unknown
