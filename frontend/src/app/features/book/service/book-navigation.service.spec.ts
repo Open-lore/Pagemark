@@ -98,11 +98,18 @@ describe('BookNavigationService', () => {
     expect(navigate).toHaveBeenCalledWith(['/ebook-reader/book/7'], {queryParams: {streaming: true}});
   });
 
-  it('opens a book in peek mode without changing the normal read options', () => {
+  it.each([
+    ['PDF', '/pdf-reader/incognito/book/7'],
+    ['EPUB', '/ebook-reader/incognito/book/7'],
+    ['FB2', '/ebook-reader/incognito/book/7'],
+    ['MOBI', '/ebook-reader/incognito/book/7'],
+    ['AZW3', '/ebook-reader/incognito/book/7'],
+    ['CBX', '/cbx-reader/incognito/book/7'],
+  ] as const)('opens %s books through the dedicated incognito route', (bookType, route) => {
     const service = createService();
 
-    service.readBook({id: 7, primaryFile: {bookType: 'EPUB'}}, {peek: true});
+    service.readBook({id: 7, primaryFile: {bookType}}, {peek: true});
 
-    expect(navigate).toHaveBeenCalledWith(['/ebook-reader/book/7'], {queryParams: {peek: true}});
+    expect(navigate).toHaveBeenCalledWith([route], {queryParams: {}});
   });
 });

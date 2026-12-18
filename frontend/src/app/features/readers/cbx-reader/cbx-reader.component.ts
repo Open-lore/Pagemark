@@ -405,7 +405,7 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
       takeUntilDestroyed(this.destroyRef),
       switchMap((params: ParamMap) => {
         this.isLoading.set(true);
-        this.trackingEnabled = this.route.snapshot.queryParamMap.get('peek') !== 'true';
+        this.trackingEnabled = this.route.snapshot.data['trackingEnabled'] !== false;
         this.bookId.set(+params.get('bookId')!);
         this.altBookType.set(this.route.snapshot.queryParamMap.get('bookType') ?? undefined);
 
@@ -2178,20 +2178,16 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
   navigateToPreviousBook(): void {
     if (this.previousBookInSeries()) {
       this.endReadingSession();
-      this.router.navigate(['/cbx-reader/book', this.previousBookInSeries()?.id], {
-        replaceUrl: true,
-        queryParams: this.trackingEnabled ? {} : {peek: true},
-      });
+      const readerPath = this.trackingEnabled ? '/cbx-reader/book' : '/cbx-reader/incognito/book';
+      this.router.navigate([readerPath, this.previousBookInSeries()?.id], {replaceUrl: true});
     }
   }
 
   navigateToNextBook(): void {
     if (this.nextBookInSeries()) {
       this.endReadingSession();
-      this.router.navigate(['/cbx-reader/book', this.nextBookInSeries()?.id], {
-        replaceUrl: true,
-        queryParams: this.trackingEnabled ? {} : {peek: true},
-      });
+      const readerPath = this.trackingEnabled ? '/cbx-reader/book' : '/cbx-reader/incognito/book';
+      this.router.navigate([readerPath, this.nextBookInSeries()?.id], {replaceUrl: true});
     }
   }
 

@@ -70,6 +70,12 @@ describe('app routes', () => {
     expect(routes.find(route => route.path === 'ebook-reader/book/:bookId')?.canActivate).toEqual([AuthGuard]);
     expect(routes.find(route => route.path === 'cbx-reader/book/:bookId')?.canActivate).toEqual([AuthGuard]);
     expect(routes.find(route => route.path === 'audiobook-player/book/:bookId')?.canActivate).toEqual([AuthGuard]);
+
+    for (const reader of ['pdf-reader', 'ebook-reader', 'cbx-reader']) {
+      const route = routes.find(candidate => candidate.path === `${reader}/incognito/book/:bookId`);
+      expect(route?.canActivate).toEqual([AuthGuard]);
+      expect(route?.data?.['trackingEnabled']).toBe(false);
+    }
   });
 
   it('keeps the callback and password routes outside the authenticated shell', () => {

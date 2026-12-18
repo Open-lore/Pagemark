@@ -90,11 +90,11 @@ export class BookNavigationService {
     if (streaming) {
       queryParams['streaming'] = true;
     }
-    if (peek) {
-      queryParams['peek'] = true;
-    }
 
-    void this.router.navigate([`/${baseUrl}/book/${book.id}`], {queryParams});
+    const readerPath = peek
+      ? `/${baseUrl}/incognito/book/${book.id}`
+      : `/${baseUrl}/book/${book.id}`;
+    void this.router.navigate([readerPath], {queryParams});
   }
 
   openBook(bookId: number, contextIds: number[]): void {

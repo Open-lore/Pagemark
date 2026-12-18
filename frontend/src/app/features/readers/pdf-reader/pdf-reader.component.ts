@@ -369,7 +369,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
       takeUntilDestroyed(this.destroyRef),
       switchMap((params) => {
         this.isLoading.set(true);
-        this.trackingEnabled = this.route.snapshot.queryParamMap.get('peek') !== 'true';
+        this.trackingEnabled = this.route.snapshot.data['trackingEnabled'] !== false;
         this.bookId = +params.get('bookId')!;
         this.altBookType = this.route.snapshot.queryParamMap.get('bookType') ?? undefined;
 
