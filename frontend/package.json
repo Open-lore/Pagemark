@@ -44,7 +44,7 @@
     "@openng/optimus-ui-themes": "^2.2.1",
     "@stomp/rx-stomp": "^2.4.0",
     "@stomp/stompjs": "^7.5.0",
-    "@tanstack/angular-query": "5.108.4",
+    "@tanstack/angular-query": "5.108.7",
     "@tanstack/angular-table": "9.3.2",
     "@tanstack/angular-virtual": "^6.1.18",
     "@tanstack/charts": "1.5.0",
