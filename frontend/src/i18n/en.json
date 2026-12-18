@@ -2085,7 +2085,6 @@
   "metadata": {
     "center": {
       "title": "Book Details",
-      "description": "View and edit book metadata",
       "tabView": "Book Details",
       "tabEdit": "Edit Metadata",
       "tabSearch": "Search Metadata",
@@ -2371,7 +2370,6 @@
       "personalRating": "Personal Rating",
       "ratingTooltip": "★ {{rating}} | {{reviews}} reviews",
       "ratingTooltipNoReviews": "★ {{rating}}",
-      "loadingBookDetails": "Loading book details...",
       "menuStreamingReader": "Streaming Reader",
       "menuStandardReader": "Standard Reader",
       "menuShelf": "Shelf",

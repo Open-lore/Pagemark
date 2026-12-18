@@ -59,14 +59,15 @@ label {
 }
 
 :host {
-  display: block;
-  height: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .metadata-form {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  height: 100%;
   animation: fadeIn 0.3s ease-in;
 
   @media (width >= 768px) {
@@ -93,12 +94,6 @@ label {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
-  overflow: auto;
-  min-height: 0;
-
-  @media (width >= 768px) {
-    padding: 0.4375rem;
-  }
 }
 
 .main-section {
@@ -499,7 +494,12 @@ label {
 }
 
 .form-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
   margin-top: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-page);
 }
 
 .footer-actions {
