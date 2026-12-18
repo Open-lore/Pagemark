@@ -2675,7 +2675,6 @@
   },
   "notebook": {
     "pageTitle": "Notebook",
-    "pageDescription": "All your highlights, notes, and bookmarks across your library in one place.",
     "searchPlaceholder": "Search annotations...",
     "filterAll": "All",
     "filterHighlights": "Highlights",
