@@ -179,7 +179,12 @@ export class BrowseGridViewportComponent<T> implements OnInit {
   }
 
   private enterElementMode(): void {
+    const scroller = this.scrollHost().nativeElement;
     this.scrollElementRef.set(this.scrollHost());
+    this.trackScrollMargin(
+      () => this.hostRef.nativeElement.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop,
+      scrollerChildContaining(scroller, this.hostRef.nativeElement),
+    );
   }
 
   private enterWindowMode(): void {
@@ -192,10 +197,13 @@ export class BrowseGridViewportComponent<T> implements OnInit {
     this.destroyRef.onDestroy(() => {
       history.scrollRestoration = previousRestoration;
     });
-    this.trackScrollMargin(() => this.hostRef.nativeElement.getBoundingClientRect().top + window.scrollY);
+    this.trackScrollMargin(
+      () => this.hostRef.nativeElement.getBoundingClientRect().top + window.scrollY,
+      this.hostRef.nativeElement.closest<HTMLElement>('.app-page') ?? this.hostRef.nativeElement,
+    );
   }
 
-  private trackScrollMargin(measure: () => number): void {
+  private trackScrollMargin(measure: () => number, target: HTMLElement): void {
     const measureMargin = (): void => {
       this.scrollMargin.set(Math.max(0, Math.round(measure())));
     };
@@ -203,7 +211,6 @@ export class BrowseGridViewportComponent<T> implements OnInit {
 
     window.addEventListener('resize', measureMargin, {passive: true});
 
-    const target = this.hostRef.nativeElement.closest<HTMLElement>('.app-page') ?? this.hostRef.nativeElement;
     const marginObserver = new ResizeObserver(measureMargin);
     marginObserver.observe(target);
 
@@ -275,6 +282,14 @@ export class BrowseGridViewportComponent<T> implements OnInit {
 }
 
 const SKELETON_OVERSCAN_ROWS = 2;
+
+function scrollerChildContaining(scroller: HTMLElement, element: HTMLElement): HTMLElement {
+  let child = element;
+  while (child.parentElement && child.parentElement !== scroller) {
+    child = child.parentElement;
+  }
+  return child;
+}
 
 function skeletonFillCount(
   viewportHeight: number,
