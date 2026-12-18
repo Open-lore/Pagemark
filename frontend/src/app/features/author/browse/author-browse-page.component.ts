@@ -43,7 +43,6 @@ const AUTHOR_BROWSE_MESSAGES: BrowsePageMessages = {
   filteredEmpty: 'browse.author.filteredEmpty',
   loadError: 'browse.author.loadError',
   pageError: 'browse.author.pageError',
-  searchPlaceholder: 'browse.rail.searchAuthors',
 };
 
 @Component({

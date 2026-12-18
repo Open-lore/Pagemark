@@ -7,7 +7,22 @@
         (selectAll)="page().selection.selectAll()"
         (cancelled)="page().toggleMobileSelect()" />
     } @else {
-      <ng-container *ngTemplateOutlet="toolbarDef().templateRef" />
+      <div class="flex min-w-0 grow flex-wrap-reverse items-center gap-2">
+        @if (!page().isMobile()) {
+          <div class="w-64 min-w-40 shrink grow">
+            <app-browse-search-input
+              [value]="page().searchDraft.value()"
+              [placeholder]="searchHint() | transloco"
+              [ariaLabel]="searchHint() | transloco"
+              [clearLabel]="'browse.rail.clearSearch' | transloco"
+              (valueChange)="page().searchDraft.set($event)"
+              (cleared)="page().clearQuery()" />
+          </div>
+        }
+        <div class="flex min-w-0 grow-[999]">
+          <ng-container *ngTemplateOutlet="toolbarDef().templateRef" />
+        </div>
+      </div>
     }
   </app-page-header>
 
@@ -63,21 +78,6 @@
     @if (page().rail.visible()) {
       <aside [class]="railClass()">
         <div class="-mx-1.5 flex min-h-0 flex-1 flex-col">
-          <div class="mb-2 border-b border-border/50 pb-4">
-            <div class="mb-2 flex h-6 items-center px-2">
-              <h3 class="m-0 text-[13px] font-semibold text-text-secondary">{{ searchHint() | transloco }}</h3>
-            </div>
-            <div class="px-2">
-              <app-browse-search-input
-                size="sm"
-                [value]="page().searchDraft.value()"
-                [placeholder]="messages().searchPlaceholder | transloco"
-                [ariaLabel]="searchHint() | transloco"
-                [clearLabel]="'browse.rail.clearSearch' | transloco"
-                (valueChange)="page().searchDraft.set($event)"
-                (cleared)="page().clearQuery()" />
-            </div>
-          </div>
           <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 [--page-stuck-offset:0px]">
             @if (page().queries.ready()) {
               <app-browse-filter-rail

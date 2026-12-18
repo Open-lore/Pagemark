@@ -47,7 +47,6 @@ const BOOK_BROWSE_MESSAGES: BrowsePageMessages = {
   filteredEmpty: 'browse.book.filteredEmpty',
   loadError: 'browse.book.loadError',
   pageError: 'browse.book.pageError',
-  searchPlaceholder: 'browse.rail.searchFields',
 };
 
 @Component({
