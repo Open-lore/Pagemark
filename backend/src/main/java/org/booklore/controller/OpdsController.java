@@ -82,6 +82,7 @@ public class OpdsController {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(contentType))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + coverImage.getFilename() + "\"")
+                .header("Content-Security-Policy", "default-src 'none'")
                 .body(coverImage);
     }
 
