@@ -16,6 +16,7 @@ import org.booklore.repository.KoboDeletedBookProgressRepository;
 import org.booklore.repository.KoboLibrarySnapshotRepository;
 import org.booklore.repository.KoboSnapshotBookRepository;
 import org.booklore.repository.ShelfRepository;
+import org.booklore.service.book.BookAccessService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +37,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class KoboLibrarySnapshotServiceTest {
+    @Mock
+    private BookAccessService bookAccessService;
 
     @Mock
     private KoboLibrarySnapshotRepository koboLibrarySnapshotRepository;
@@ -61,6 +64,7 @@ class KoboLibrarySnapshotServiceTest {
     @InjectMocks
     private KoboLibrarySnapshotService service;
 
+    private BookLoreUser ownerUser;
     private BookLoreUserEntity owner;
     private BookLoreUserEntity otherUser;
     private BookEntity ownersBook;
@@ -70,6 +74,9 @@ class KoboLibrarySnapshotServiceTest {
     void setUp() {
         owner = BookLoreUserEntity.builder().id(1L).isDefaultPassword(false).build();
         otherUser = BookLoreUserEntity.builder().id(2L).isDefaultPassword(false).build();
+        ownerUser = BookLoreUser.builder()
+                .id(owner.getId())
+                .build();
 
         LibraryEntity ownersLibrary = LibraryEntity.builder()
                 .users(Set.of(owner))
@@ -100,11 +107,7 @@ class KoboLibrarySnapshotServiceTest {
         UserPermissions userPermissions = new UserPermissions();
         userPermissions.setAdmin(false);
 
-        BookLoreUser mockUser = BookLoreUser.builder()
-                .id(owner.getId())
-                .permissions(userPermissions)
-                .build();
-        when(authenticationService.getAuthenticatedUser()).thenReturn(mockUser);
+        when(authenticationService.getAuthenticatedUser()).thenReturn(ownerUser);
     }
 
     @Test
@@ -113,6 +116,9 @@ class KoboLibrarySnapshotServiceTest {
                 .name(ShelfType.KOBO.getName())
                 .bookEntities(Set.of(ownersBook, otherUsersBook))
                 .build();
+
+        when(bookAccessService.isAccessible(ownerUser, ownersBook)).thenReturn(true);
+        when(bookAccessService.isAccessible(ownerUser, otherUsersBook)).thenReturn(false);
 
         when(shelfRepository.findByUserIdAndName(eq(owner.getId()), eq(ShelfType.KOBO.getName())))
                 .thenReturn(Optional.of(shelf));

@@ -13,7 +13,7 @@ import {type BookQueryFacetKey} from '../data/book-query-params';
 import {ShelfQueryService} from '../../shelf/data/shelf-query.service';
 import {LibraryService} from '../service/library.service';
 import {BOOK_FIELDS} from './book-browse-fields';
-import {bookBrowseScopeMenuTarget, bookBrowseScopeTitle, type BookBrowseScope} from './book-browse-scope';
+import {bookBrowseScopeBreadcrumbs, bookBrowseScopeMenuTarget, bookBrowseScopeTitle, type BookBrowseScope} from './book-browse-scope';
 
 export function createBookBrowseScopeTitle(scope: () => BookBrowseScope | null): Signal<string> {
   const transloco = inject(TranslocoService);
@@ -53,6 +53,10 @@ export function createBookBrowseLabels(scope: Signal<BookBrowseScope | null>) {
       });
     }),
     title: createBookBrowseScopeTitle(scope),
+    breadcrumbs: computed(() => {
+      activeLang();
+      return bookBrowseScopeBreadcrumbs(scope(), key => transloco.translate(key));
+    }),
     searchHintKey: computed(() => `browse.rail.searchScope.${scope()?.kind ?? 'allBooks'}`),
     actionTarget: computed<LibraryShelfMenuTarget | null>(() => {
       const target = bookBrowseScopeMenuTarget(

@@ -1,4 +1,4 @@
-import {Component, computed, DestroyRef, effect, inject, Input, output, signal} from '@angular/core';
+import {Component, computed, effect, inject, Input, output, signal} from '@angular/core';
 import {Book, BookMetadata, ComicMetadata, MetadataClearFlags, MetadataUpdateWrapper} from '../../../../book/model/book.model';
 import {MessageService} from '@openng/optimus-ui/api';
 import {CdkDragDrop, CdkDropList, CdkDrag, moveItemInArray} from '@angular/cdk/drag-drop';
@@ -49,7 +49,6 @@ export class MetadataPickerComponent {
   private readonly messageService = inject(MessageService);
   private readonly bookMetadataManageService = inject(BookMetadataManageService);
   protected urlHelper = inject(UrlHelperService);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly formBuilder = inject(MetadataFormBuilder);
   private readonly metadataUtils = inject(MetadataUtilsService);
@@ -116,6 +115,13 @@ export class MetadataPickerComponent {
   readonly metadataProviderFields = computed(() => getProviderFields(ALL_METADATA_FIELDS, this.enabledProviderFields()));
 
   constructor() {
+    effect(() => {
+      const settings = this.appSettingsService.appSettings();
+      if (settings?.metadataProviderSpecificFields) {
+        this.enabledProviderFields.set(settings.metadataProviderSpecificFields);
+      }
+    });
+
     this.metadataForm = this.formBuilder.buildForm(true, ALL_METADATA_FIELDS);
     this.initFieldArrays();
   }
@@ -131,13 +137,6 @@ export class MetadataPickerComponent {
     this.comicArrayFields = COMIC_ARRAY_METADATA_FIELDS;
     this.comicTextareaFields = COMIC_TEXTAREA_METADATA_FIELDS;
   }
-
-  private readonly syncProviderFieldsEffect = effect(() => {
-    const settings = this.appSettingsService.appSettings();
-    if (settings?.metadataProviderSpecificFields) {
-      this.enabledProviderFields.set(settings.metadataProviderSpecificFields);
-    }
-  });
 
   private patchMetadataToForm(metadata: BookMetadata): void {
     const patchData: Record<string, unknown> = {};

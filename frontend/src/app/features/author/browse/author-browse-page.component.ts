@@ -12,6 +12,7 @@ import {BrowseCardSizeMenuItemsComponent} from '../../../shared/browse/card-size
 import {BrowseGridItemDef, BrowseGridSkeletonDef} from '../../../shared/browse/grid/grid.directives';
 import {BrowseSortControlComponent} from '../../../shared/browse/sort-control.component';
 import {createBrowseUrlState} from '../../../shared/browse/url-state';
+import {HeaderToolbarComponent} from '../../../shared/layout/page-header/header-toolbar.component';
 import {LocalStorageService} from '../../../shared/service/local-storage.service';
 import {UrlHelperService} from '../../../shared/service/url-helper.service';
 import {AppButtonComponent} from '../../../shared/ui/button/app-button.component';
@@ -42,7 +43,6 @@ const AUTHOR_BROWSE_MESSAGES: BrowsePageMessages = {
   filteredEmpty: 'browse.author.filteredEmpty',
   loadError: 'browse.author.loadError',
   pageError: 'browse.author.pageError',
-  searchPlaceholder: 'browse.rail.searchAuthors',
 };
 
 @Component({
@@ -61,6 +61,7 @@ const AUTHOR_BROWSE_MESSAGES: BrowsePageMessages = {
     BrowseGridSkeletonDef,
     BrowseSortControlComponent,
     BrowseCardSizeMenuItemsComponent,
+    HeaderToolbarComponent,
     AuthorCardComponent,
     AuthorCardSkeletonComponent,
     AuthorBrowseBulkBarComponent,

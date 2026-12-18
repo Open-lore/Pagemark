@@ -22,7 +22,6 @@ import {QueryClient} from '@tanstack/angular-query';
 import {AuthorQueryService} from '../../../../author/data/author-query.service';
 import {Router} from '@angular/router';
 import {BookNavigationService} from '../../../../book/service/book-navigation.service';
-import {BookMetadataHostService} from '../../../../../shared/service/book-metadata-host.service';
 import {MetadataViewerComponent} from './metadata-viewer.component';
 
 interface CurrentUser {
@@ -49,10 +48,6 @@ describe('MetadataViewerComponent', () => {
   const providers = signal(METADATA_PROVIDER_LIST);
   const currentUser = signal<CurrentUser | null>(null);
   const appSettings = signal<AppSettings | null>(null);
-  const navigationState = signal(false);
-  const canNavigatePrevious = signal(false);
-  const canNavigateNext = signal(false);
-  const currentPosition = signal<{ current: number; total: number } | null>(null);
 
   const readBook = vi.fn();
   const togglePhysicalFlag = vi.fn(() => of(void 0));
@@ -80,10 +75,6 @@ describe('MetadataViewerComponent', () => {
   const refreshMetadataTask = vi.fn(() => of(void 0));
 
   const findLibraryById = vi.fn(() => ({allowedFormats: ['PDF', 'EPUB']}));
-  const switchBook = vi.fn();
-  const updateCurrentBook = vi.fn();
-  const previousBookId = vi.fn();
-  const nextBookId = vi.fn();
   const routerNavigate = vi.fn(() => Promise.resolve(true));
 
   let lastConfirmation: ConfirmationLike | null = null;
@@ -157,10 +148,6 @@ describe('MetadataViewerComponent', () => {
     providers.set(METADATA_PROVIDER_LIST);
     currentUser.set(null);
     appSettings.set(null);
-    navigationState.set(false);
-    canNavigatePrevious.set(false);
-    canNavigateNext.set(false);
-    currentPosition.set(null);
 
     readBook.mockClear();
     togglePhysicalFlag.mockClear();
@@ -188,10 +175,6 @@ describe('MetadataViewerComponent', () => {
     refreshMetadataTask.mockClear();
 
     findLibraryById.mockClear();
-    switchBook.mockClear();
-    updateCurrentBook.mockClear();
-    previousBookId.mockClear();
-    nextBookId.mockClear();
     routerNavigate.mockClear();
 
     confirm.mockClear();
@@ -243,17 +226,9 @@ describe('MetadataViewerComponent', () => {
         {
           provide: BookNavigationService,
           useValue: {
-            navigationState,
-            canNavigatePrevious,
-            canNavigateNext,
-            currentPosition,
-            previousBookId,
-            nextBookId,
-            updateCurrentBook,
             readBook,
           },
         },
-        {provide: BookMetadataHostService, useValue: {switchBook}},
       ],
     });
   });
@@ -405,24 +380,8 @@ describe('MetadataViewerComponent', () => {
     }));
   });
 
-  it('navigates and formats helper branches for read states, file metadata, and location helpers', () => {
+  it('formats helper branches for read states, file metadata, and location helpers', () => {
     const component = createComponent();
-    const viewer = component as unknown as {
-      metadataCenterViewMode: 'route' | 'dialog';
-    };
-
-    previousBookId.mockReturnValue(12);
-    nextBookId.mockReturnValue(27);
-
-    viewer.metadataCenterViewMode = 'route';
-    component.navigatePrevious();
-    expect(updateCurrentBook).toHaveBeenCalledWith(12);
-    expect(routerNavigate).toHaveBeenCalledWith(['/book', 12], {queryParams: {tab: 'view'}});
-
-    viewer.metadataCenterViewMode = 'dialog';
-    component.navigateNext();
-    expect(updateCurrentBook).toHaveBeenLastCalledWith(27);
-    expect(switchBook).toHaveBeenCalledWith(27);
 
     const audiobookBook = createBook({primaryFile: createFile(1, {bookType: 'AUDIOBOOK'})});
     component.selectedReadStatus = ReadStatus.READING;

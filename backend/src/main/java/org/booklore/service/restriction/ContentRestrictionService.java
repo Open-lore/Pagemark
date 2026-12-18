@@ -1,5 +1,7 @@
 package org.booklore.service.restriction;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.exception.ApiError;
@@ -14,7 +16,10 @@ import org.booklore.repository.UserContentRestrictionRepository;
 import org.booklore.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -26,19 +31,30 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ContentRestrictionService {
 
+    private final Cache<Long, List<ContentRestriction>> restrictionsCache = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofSeconds(10))
+            .maximumSize(64)
+            .build();
+
     private final UserContentRestrictionRepository restrictionRepository;
     private final UserRepository userRepository;
 
-    public List<ContentRestriction> getUserRestrictions(Long userId) {
-        return restrictionRepository.findByUserId(userId).stream()
-                .map(this::toDto)
-                .toList();
+    private void invalidateCacheAfterTransaction(Long userId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                restrictionsCache.invalidate(userId);
+            }
+        });
     }
 
-    public ContentRestriction getRestriction(Long restrictionId) {
-        return restrictionRepository.findById(restrictionId)
-                .map(this::toDto)
-                .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Content restriction not found"));
+    public List<ContentRestriction> getUserRestrictions(Long userId) {
+        return restrictionsCache.get(
+                userId,
+                (id) -> restrictionRepository.findByUserId(id).stream()
+                        .map(this::toDto)
+                        .toList()
+        );
     }
 
     @Transactional
@@ -58,6 +74,8 @@ public class ContentRestrictionService {
                 .value(restriction.getValue())
                 .build();
 
+        invalidateCacheAfterTransaction(userId);
+
         return toDto(restrictionRepository.save(entity));
     }
 
@@ -67,6 +85,7 @@ public class ContentRestrictionService {
                 .orElseThrow(() -> ApiError.USER_NOT_FOUND.createException(userId));
 
         restrictionRepository.deleteByUserId(userId);
+        restrictionsCache.invalidate(userId);
 
         List<UserContentRestrictionEntity> entities = restrictions.stream()
                 .map(r -> UserContentRestrictionEntity.builder()
@@ -76,6 +95,8 @@ public class ContentRestrictionService {
                         .value(r.getValue())
                         .build())
                 .toList();
+
+        invalidateCacheAfterTransaction(userId);
 
         return restrictionRepository.saveAll(entities).stream()
                 .map(this::toDto)
@@ -87,16 +108,26 @@ public class ContentRestrictionService {
         if (!restrictionRepository.existsById(restrictionId)) {
             throw ApiError.GENERIC_NOT_FOUND.createException("Content restriction not found");
         }
+
+        var restriction = restrictionRepository.getReferenceById(restrictionId);
+        invalidateCacheAfterTransaction(restriction.getUser().getId());
+
         restrictionRepository.deleteById(restrictionId);
     }
 
     @Transactional
     public void deleteAllUserRestrictions(Long userId) {
         restrictionRepository.deleteByUserId(userId);
+
+        invalidateCacheAfterTransaction(userId);
+    }
+
+    public boolean isAccessible(BookEntity book, Long userId) {
+        return !applyRestrictions(List.of(book), userId).isEmpty();
     }
 
     public List<BookEntity> applyRestrictions(List<BookEntity> books, Long userId) {
-        List<UserContentRestrictionEntity> restrictions = restrictionRepository.findByUserId(userId);
+        List<ContentRestriction> restrictions = getUserRestrictions(userId);
 
         if (restrictions.isEmpty()) {
             return books;
@@ -121,7 +152,7 @@ public class ContentRestrictionService {
                 .toList();
     }
 
-    private Set<String> getValuesForTypeAndMode(List<UserContentRestrictionEntity> restrictions,
+    private Set<String> getValuesForTypeAndMode(List<ContentRestriction> restrictions,
                                                  ContentRestrictionType type,
                                                  ContentRestrictionMode mode) {
         return restrictions.stream()
@@ -130,7 +161,7 @@ public class ContentRestrictionService {
                 .collect(Collectors.toSet());
     }
 
-    private Integer getMaxAgeRating(List<UserContentRestrictionEntity> restrictions) {
+    private Integer getMaxAgeRating(List<ContentRestriction> restrictions) {
         return restrictions.stream()
                 .filter(r -> r.getRestrictionType() == ContentRestrictionType.AGE_RATING)
                 .filter(r -> r.getMode() == ContentRestrictionMode.EXCLUDE)

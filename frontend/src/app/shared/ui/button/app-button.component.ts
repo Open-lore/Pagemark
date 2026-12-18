@@ -42,8 +42,9 @@ import { buttonVariants, type ButtonSize, type ButtonTone, type ButtonVariant } 
         <ng-content />
       </span>
       @if (label()) {
-        <span class="leading-none">{{ label() }}</span>
+        <span class="min-w-0 overflow-x-clip leading-none text-ellipsis">{{ label() }}</span>
       }
+      <ng-content select="[appButtonSuffix]" />
     </button>
   `,
 })

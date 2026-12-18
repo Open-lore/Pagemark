@@ -58,7 +58,7 @@ describe('BrowseSortControlComponent', () => {
     fixture.componentInstance.sortTerms.subscribe(change => changes.push(change));
     await fixture.whenStable();
 
-    buttonByText('Title +1').click();
+    buttonByLabel('Sort by Title').click();
     await fixture.whenStable();
 
     const titleItem = menuItemByText('Title');
@@ -77,17 +77,6 @@ describe('BrowseSortControlComponent', () => {
     const button = optionalButtonByLabel(label);
     if (!button) throw new Error(`Could not find button labelled "${label}"`);
     return button;
-  }
-
-  function buttonByText(text: string): HTMLButtonElement {
-    const button = buttonByTextOrNull(text);
-    if (!button) throw new Error(`Could not find button with text "${text}"`);
-    return button;
-  }
-
-  function buttonByTextOrNull(text: string): HTMLButtonElement | null {
-    const buttons = Array.from(host().querySelectorAll('button'));
-    return buttons.find(candidate => candidate.textContent.trim() === text) ?? null;
   }
 
   function menuItemByText(text: string): HTMLElement {

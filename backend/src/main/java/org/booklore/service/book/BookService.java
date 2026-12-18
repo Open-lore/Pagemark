@@ -260,15 +260,6 @@ public class BookService {
         return resolveImageResource(fileService.getCoverFile(bookId), bookId);
     }
 
-    public Resource getBookCover(long bookId) {
-        return getBookCoverIfPresent(bookId).orElse(null);
-    }
-
-    public Resource getBookCover(String coverHash) {
-        BookEntity bookEntity = bookRepository.findByBookCoverHash(coverHash).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(coverHash));
-        return getBookCover(bookEntity.getId());
-    }
-
     public Optional<Resource> getAudiobookThumbnailIfPresent(long bookId) {
         return resolveImageResource(fileService.getAudiobookThumbnailFile(bookId), bookId);
     }

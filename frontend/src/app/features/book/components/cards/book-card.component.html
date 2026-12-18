@@ -89,7 +89,7 @@
 
   @if (showMeta()) {
     <div class="px-0.5 pt-2" data-testid="meta">
-      <div [class]="metaTitleClass" [attr.title]="title()">{{ title() }}</div>
+      <div [class]="metaTitleClass">{{ title() }}</div>
       <div [class]="metaSecondaryClass + ' mt-px'">{{ subtitle() }}</div>
       @if (!isSeries() && detailLine() !== null) {
         <div [class]="metaSecondaryClass">{{ detailLine() }}</div>
@@ -102,6 +102,7 @@
       [class]="linkClass"
       [attr.href]="detailHref()"
       [attr.aria-label]="title()"
+      [attr.title]="title()"
       (click)="openDetails($event)"
     ></a>
   } @else {
@@ -110,6 +111,7 @@
       [class]="linkClass"
       [attr.aria-pressed]="selected()"
       [attr.aria-label]="'book.selectBook' | transloco: {title: title()}"
+      [attr.title]="title()"
       data-testid="select-overlay"
       (click)="onSelectOverlay($event)"
     ></button>

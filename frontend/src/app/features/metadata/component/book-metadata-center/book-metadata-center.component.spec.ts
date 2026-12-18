@@ -2,14 +2,14 @@ import {signal, type WritableSignal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
 import {queryOptions} from '@tanstack/angular-query';
-import {BehaviorSubject, Subject} from 'rxjs';
+import {BehaviorSubject} from 'rxjs';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {createQueryClientHarness} from '../../../../core/testing/query-testing';
 import {AppSettings, type MetadataPersistenceSettings} from '../../../../shared/model/app-settings.model';
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
-import {BookMetadataHostService} from '../../../../shared/service/book-metadata-host.service';
 import {Book} from '../../../book/model/book.model';
+import {BookDialogHelperService} from '../../../book/service/book-dialog-helper.service';
 import {BookService} from '../../../book/service/book.service';
 import {UserService} from '../../../settings/user-management/user.service';
 import {BookMetadataCenterComponent} from './book-metadata-center.component';
@@ -51,8 +51,8 @@ describe('BookMetadataCenterComponent', () => {
         },
         {provide: UserService, useValue: {currentUser: currentUserSignal}},
         {provide: AppSettingsService, useValue: {appSettings: appSettingsSignal}},
-        {provide: BookMetadataHostService, useValue: {bookSwitches$: new Subject<number>()}},
         {provide: TranslocoService, useValue: {translate: (key: string) => key}},
+        {provide: BookDialogHelperService, useValue: {}},
       ],
     });
   });

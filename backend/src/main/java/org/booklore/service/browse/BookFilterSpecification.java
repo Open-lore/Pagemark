@@ -514,6 +514,10 @@ public class BookFilterSpecification {
         return buildRatingRangeSpec(rangeIds, "applebooksRating");
     }
 
+    public static Specification<BookEntity> withDoubanRatings(List<String> rangeIds) {
+        return buildRatingRangeSpec(rangeIds, "doubanRating");
+    }
+
     private static Specification<BookEntity> buildRatingRangeSpec(
             List<String> values, String fieldName) {
         return (root, query, cb) -> {

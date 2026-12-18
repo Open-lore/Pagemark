@@ -16,6 +16,7 @@ import {bookBrowseScope, bookBrowseScopeHiddenFacetKeys} from './book-browse-sco
     <app-browse-filter-page
       [page]="filters"
       [title]="labels.title()"
+      [breadcrumbs]="labels.breadcrumbs()"
       [searchHint]="labels.searchHintKey()"
       showLabelKey="browse.filterPage.show" />
   `,

@@ -158,7 +158,7 @@ export const METADATA_FIELD_GROUPS = [
     {name: 'hardcoverReviewCount', lockName: 'hardcoverReviewCountLocked', kind: 'number', labelKey: 'book.fields.hardcoverReviewCount', provider: 'Hardcover', providerRole: 'reviewCount'},
     {name: 'comicvineId', lockName: 'comicvineIdLocked', kind: 'string', labelKey: 'book.fields.comicvineId', provider: 'Comicvine', providerRole: 'id'},
     {name: 'doubanId', lockName: 'doubanIdLocked', kind: 'string', labelKey: 'book.fields.doubanId', provider: 'Douban', providerRole: 'id'},
-    {name: 'doubanRating', lockName: 'doubanRatingLocked', kind: 'number', labelKey: 'book.fields.doubanRating', provider: 'Douban', providerRole: 'rating'},
+    {name: 'doubanRating', lockName: 'doubanRatingLocked', kind: 'number', labelKey: 'book.fields.doubanRating', facet: 'douban_rating', provider: 'Douban', providerRole: 'rating'},
     {name: 'doubanReviewCount', lockName: 'doubanReviewCountLocked', kind: 'number', labelKey: 'book.fields.doubanReviewCount', provider: 'Douban', providerRole: 'reviewCount'},
     {name: 'lubimyczytacId', lockName: 'lubimyczytacIdLocked', kind: 'string', labelKey: 'book.fields.lubimyczytacId', provider: 'Lubimyczytac', providerRole: 'id'},
     {name: 'lubimyczytacRating', lockName: 'lubimyczytacRatingLocked', kind: 'number', labelKey: 'book.fields.lubimyczytacRating', facet: 'lubimyczytac_rating', provider: 'Lubimyczytac', providerRole: 'rating'},

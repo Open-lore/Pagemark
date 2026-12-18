@@ -116,6 +116,15 @@ public class BookFileTransactionalHandler {
             return;
         }
 
+        BookFileType incomingFileType = BookFileExtension.fromFileName(fileName)
+                .map(BookFileExtension::getType)
+                .orElse(null);
+        List<BookFileType> allowedFormats = libraryEntity.getAllowedFormats();
+        if (allowedFormats != null && !allowedFormats.isEmpty() && !allowedFormats.contains(incomingFileType)) {
+            log.info("Skipping new Book file: library does not allow '{}'.", incomingFileType);
+            return;
+        }
+
         var mode = libraryEntity.getOrganizationMode() != null
                 ? libraryEntity.getOrganizationMode() : LibraryOrganizationMode.AUTO_DETECT;
 
@@ -195,6 +204,12 @@ public class BookFileTransactionalHandler {
                     folderName, match.book().bookId());
             notificationService.sendMessageToPermissions(Topic.LOG,
                     LogNotification.info("Finished processing folder audiobook: " + folderPath), Set.of(ADMIN, MANAGE_LIBRARY));
+            return;
+        }
+
+        List<BookFileType> allowedFormats = libraryEntity.getAllowedFormats();
+        if (allowedFormats != null && !allowedFormats.isEmpty() && !allowedFormats.contains(BookFileType.AUDIOBOOK)) {
+            log.info("Skipping new Audiobook: library does not allow audiobooks.");
             return;
         }
 

@@ -60,31 +60,8 @@
           </div>
         </div>
 
-        @if (navigationState()) {
-          <div class="navigation-buttons-mobile">
-            <p-button
-              icon="pi pi-chevron-left"
-              [disabled]="!canNavigatePrevious()"
-              (onClick)="navigatePrevious()"
-              rounded
-              outlined
-              severity="info"
-              [pTooltip]="t('goToPreviousBook')"
-              tooltipPosition="bottom" />
-            <span class="navigation-position">
-              {{ navigationPosition() }}
-            </span>
-            <p-button
-              icon="pi pi-chevron-right"
-              iconPos="right"
-              [disabled]="!canNavigateNext()"
-              (onClick)="navigateNext()"
-              severity="info"
-              rounded
-              outlined
-              [pTooltip]="t('goToNextBook')"
-              tooltipPosition="bottom" />
-          </div>
+        @if (position(); as position) {
+          <app-optimus-book-stepper class="navigation-buttons-mobile" [position]="position" (previousBookClicked)="previousBookClicked.emit()" (nextBookClicked)="nextBookClicked.emit()" />
         }
       </div>
 
@@ -193,47 +170,74 @@
           }
 
           <div class="tags-section">
-            @if (book?.metadata?.categories?.length) {
+            @let genres = book.metadata?.categories ?? [];
+            @if (genres.length) {
               <div class="tag-row">
                 <span class="tag-label">{{ t('genresLabel') }}</span>
-                <div class="tag-scroll">
-                  <div class="tag-container">
-                    @for (category of book.metadata!.categories; track category) {
-                      <a role="button" tabindex="0" (click)="goToCategory(category)" (keydown.enter)="goToCategory(category)" class="tag-clickable">
-                        <app-tag color="red" size="xs">{{ category }}</app-tag>
-                      </a>
-                    }
-                  </div>
+                <div class="tag-container">
+                  @for (category of genresExpanded() ? genres : genres.slice(0, tagLimit); track category) {
+                    <a role="button" tabindex="0" (click)="goToCategory(category)" (keydown.enter)="goToCategory(category)" class="tag-clickable">
+                      <app-tag color="red" size="xs"><span class="whitespace-normal">{{ category }}</span></app-tag>
+                    </a>
+                  }
+                  @if (genres.length > tagLimit) {
+                    <app-button
+                      class="flex h-[22px] shrink-0"
+                      variant="ghost"
+                      size="sm"
+                      styleClass="h-[22px] px-2 pointer-coarse:h-[22px] pointer-coarse:before:absolute pointer-coarse:before:-inset-1.5 pointer-coarse:before:content-['']"
+                      [label]="genresExpanded() ? t('showLess') : t('showMoreCount', {count: genres.length - tagLimit})"
+                      [ariaExpanded]="genresExpanded()"
+                      (clicked)="genresExpanded.update(expanded => !expanded)" />
+                  }
                 </div>
               </div>
             }
 
-            @if (book?.metadata?.moods?.length) {
+            @let moods = book.metadata?.moods ?? [];
+            @if (moods.length) {
               <div class="tag-row">
                 <span class="tag-label">{{ t('moodsLabel') }}</span>
-                <div class="tag-scroll">
-                  <div class="tag-container">
-                    @for (mood of book.metadata!.moods; track mood) {
-                      <a role="button" tabindex="0" (click)="goToMood(mood)" (keydown.enter)="goToMood(mood)" class="tag-clickable">
-                        <app-tag color="indigo" size="xs">{{ mood }}</app-tag>
-                      </a>
-                    }
-                  </div>
+                <div class="tag-container">
+                  @for (mood of moodsExpanded() ? moods : moods.slice(0, tagLimit); track mood) {
+                    <a role="button" tabindex="0" (click)="goToMood(mood)" (keydown.enter)="goToMood(mood)" class="tag-clickable">
+                      <app-tag color="indigo" size="xs"><span class="whitespace-normal">{{ mood }}</span></app-tag>
+                    </a>
+                  }
+                  @if (moods.length > tagLimit) {
+                    <app-button
+                      class="flex h-[22px] shrink-0"
+                      variant="ghost"
+                      size="sm"
+                      styleClass="h-[22px] px-2 pointer-coarse:h-[22px] pointer-coarse:before:absolute pointer-coarse:before:-inset-1.5 pointer-coarse:before:content-['']"
+                      [label]="moodsExpanded() ? t('showLess') : t('showMoreCount', {count: moods.length - tagLimit})"
+                      [ariaExpanded]="moodsExpanded()"
+                      (clicked)="moodsExpanded.update(expanded => !expanded)" />
+                  }
                 </div>
               </div>
             }
 
-            @if (book?.metadata?.tags?.length) {
+            @let tags = book.metadata?.tags ?? [];
+            @if (tags.length) {
               <div class="tag-row">
                 <span class="tag-label">{{ t('tagsLabel') }}</span>
-                <div class="tag-scroll">
-                  <div class="tag-container">
-                    @for (tag of book.metadata!.tags; track tag) {
-                      <a role="button" tabindex="0" (click)="goToTag(tag)" (keydown.enter)="goToTag(tag)" class="tag-clickable">
-                        <app-tag color="green" size="xs">{{ tag }}</app-tag>
-                      </a>
-                    }
-                  </div>
+                <div class="tag-container">
+                  @for (tag of tagsExpanded() ? tags : tags.slice(0, tagLimit); track tag) {
+                    <a role="button" tabindex="0" (click)="goToTag(tag)" (keydown.enter)="goToTag(tag)" class="tag-clickable">
+                      <app-tag color="green" size="xs"><span class="whitespace-normal">{{ tag }}</span></app-tag>
+                    </a>
+                  }
+                  @if (tags.length > tagLimit) {
+                    <app-button
+                      class="flex h-[22px] shrink-0"
+                      variant="ghost"
+                      size="sm"
+                      styleClass="h-[22px] px-2 pointer-coarse:h-[22px] pointer-coarse:before:absolute pointer-coarse:before:-inset-1.5 pointer-coarse:before:content-['']"
+                      [label]="tagsExpanded() ? t('showLess') : t('showMoreCount', {count: tags.length - tagLimit})"
+                      [ariaExpanded]="tagsExpanded()"
+                      (clicked)="tagsExpanded.update(expanded => !expanded)" />
+                  }
                 </div>
               </div>
             }
@@ -519,29 +523,8 @@
         @if (userService.currentUser(); as currentUser) {
           <div class="action-buttons-container">
             <div class="action-buttons">
-              @if (navigationState()) {
-                <div class="action-group navigation-group">
-                  <p-button
-                    icon="pi pi-chevron-left"
-                    [disabled]="!canNavigatePrevious()"
-                    (onClick)="navigatePrevious()"
-                    outlined
-                    severity="secondary"
-                    [pTooltip]="t('goToPreviousBook')"
-                    tooltipPosition="bottom" />
-                  <span class="navigation-position">
-                    {{ navigationPosition() }}
-                  </span>
-                  <p-button
-                    icon="pi pi-chevron-right"
-                    iconPos="right"
-                    [disabled]="!canNavigateNext()"
-                    (onClick)="navigateNext()"
-                    severity="secondary"
-                    outlined
-                    [pTooltip]="t('goToNextBook')"
-                    tooltipPosition="bottom" />
-                </div>
+              @if (position(); as position) {
+                <app-optimus-book-stepper class="action-group navigation-group" [position]="position" (previousBookClicked)="previousBookClicked.emit()" (nextBookClicked)="nextBookClicked.emit()" />
               }
               @if (hasDigitalFile(book)) {
                 <div class="action-group primary-actions">
@@ -588,14 +571,14 @@
         <i class="pi pi-align-left"></i>
         <span>{{ t('synopsisTitle') }}</span>
       </div>
-      <div class="description-body">
-        <div #descriptionContent [class.description-content-collapsed]="!isExpanded" class="description-content">
+      <div class="description-body expandable">
+        <div [class.line-clamp-2]="!isExpanded" class="expandable-content">
           <div class="description-html" [innerHTML]="sanitizeDescription(book.metadata!.description)"></div>
         </div>
-        @if (isExpanded || isOverflowing) {
-          <button type="button" class="expand-toggle" (click)="toggleExpand()">
+        @if (book.metadata?.description) {
+          <button type="button" class="expandable-toggle mt-1.5 cursor-pointer text-xs font-medium text-primary-text hover:underline"
+            [attr.aria-expanded]="isExpanded" (click)="isExpanded = !isExpanded">
             {{ isExpanded ? t('showLess') : t('showMore') }}
-            <i class="pi" [class]="isExpanded ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
           </button>
         }
       </div>
@@ -830,7 +813,7 @@
 
     <app-metadata-tabs
       [book]="book"
-      (openBook)="navigateToBook($event)"
+      (openBook)="openBook.emit($event)"
       (downloadBook)="onDownloadBook($event)"
       (downloadFile)="onDownloadFile($event)"
       (downloadAllFiles)="onDownloadAllFiles($event)"

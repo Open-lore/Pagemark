@@ -48,24 +48,26 @@ export class GlobalPreferencesComponent implements OnInit {
     smartCroppingEnabled: false
   };
 
-  private readonly syncSettingsEffect = effect(() => {
-    const settings = this.appSettingsService.appSettings();
-    if (!settings) {
-      return;
-    }
-
-    if (settings.maxFileUploadSizeInMb) {
-      this.maxFileUploadSizeInMb = settings.maxFileUploadSizeInMb;
-    }
-    if (settings.coverCroppingSettings) {
-      this.coverCroppingSettings = {...settings.coverCroppingSettings};
-    }
-    this.toggles.autoBookSearch = settings.autoBookSearch ?? false;
-    this.toggles.similarBookRecommendation = settings.similarBookRecommendation ?? false;
-  });
-
   maxFileUploadSizeInMb?: number;
   regenerateCoverMenuItems: MenuItem[] = [];
+
+  constructor() {
+    effect(() => {
+      const settings = this.appSettingsService.appSettings();
+      if (!settings) {
+        return;
+      }
+
+      if (settings.maxFileUploadSizeInMb) {
+        this.maxFileUploadSizeInMb = settings.maxFileUploadSizeInMb;
+      }
+      if (settings.coverCroppingSettings) {
+        this.coverCroppingSettings = {...settings.coverCroppingSettings};
+      }
+      this.toggles.autoBookSearch = settings.autoBookSearch ?? false;
+      this.toggles.similarBookRecommendation = settings.similarBookRecommendation ?? false;
+    });
+  }
 
   ngOnInit(): void {
     this.regenerateCoverMenuItems = [

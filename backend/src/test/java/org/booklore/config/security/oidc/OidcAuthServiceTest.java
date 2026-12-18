@@ -18,6 +18,8 @@ import org.booklore.service.user.UserProvisioningService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -342,10 +344,14 @@ class OidcAuthServiceTest {
         verify(auditService).log(any(), eq("User"), eq(1L), contains("linked to OIDC"));
     }
 
-    @Test
-    void findOrProvisionUser_localUserNotLinkedWhenLinkingDisabled() {
+    @ParameterizedTest
+    @ValueSource(booleans= {
+            true,
+            false
+    })
+    void findOrProvisionUser_localUserNotLinkedWhenLinkingDisabled(boolean autoProvision) {
         var settings = enabledSettings();
-        withAutoProvision(settings, false, false);
+        withAutoProvision(settings, autoProvision, false);
         var tokenResponse = tokenResponse("access-token", "id-token");
         var claims = new JWTClaimsSet.Builder().subject("sub-123").build();
         var userClaims = userClaims("jdoe", "sub-123");
@@ -364,7 +370,9 @@ class OidcAuthServiceTest {
 
         assertThatThrownBy(() -> oidcAuthService.exchangeCodeForTokens(CODE, CODE_VERIFIER, REDIRECT_URI, NONCE, mockRequest()))
                 .isInstanceOf(APIException.class)
-                .hasMessageContaining("not provisioned");
+                .hasMessageContaining("cannot be provisioned");
+
+        verify(userRepository, never()).save(any());
     }
 
     @Test
@@ -420,7 +428,7 @@ class OidcAuthServiceTest {
 
         assertThatThrownBy(() -> oidcAuthService.exchangeCodeForTokens(CODE, CODE_VERIFIER, REDIRECT_URI, NONCE, mockRequest()))
                 .isInstanceOf(APIException.class)
-                .hasMessageContaining("not provisioned");
+                .hasMessageContaining("cannot be provisioned");
     }
 
     // --- syncExistingUser (indirect) ---

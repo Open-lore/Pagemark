@@ -46,12 +46,19 @@
     <p-tabpanels class="tabpanels-responsive">
       <p-tabpanel [value]="BookMetadataTab.View">
         <app-metadata-viewer
-          [book]="book()" />
+          [book]="book()"
+          [position]="libraryPosition()"
+          (previousBookClicked)="stepLibrary(-1)"
+          (nextBookClicked)="stepLibrary(1)"
+          (openBook)="showBook($event)" />
       </p-tabpanel>
       @if (canOpenTab(BookMetadataTab.Edit)) {
         <p-tabpanel [value]="BookMetadataTab.Edit">
           <app-metadata-editor
-            [book]="book()" />
+            [book]="book()"
+            [position]="libraryPosition()"
+            (previousBookClicked)="stepLibrary(-1)"
+            (nextBookClicked)="stepLibrary(1)" />
         </p-tabpanel>
       }
       @if (canOpenTab(BookMetadataTab.Match)) {

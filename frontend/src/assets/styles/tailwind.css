@@ -107,6 +107,33 @@
   animation-timeline: scroll(self inline);
 }
 
+@keyframes expandable-overflowing {
+  from,
+  to {
+    visibility: visible;
+    position: static;
+  }
+}
+
+@utility expandable {
+  timeline-scope: --expandable;
+}
+
+@utility expandable-content {
+  scroll-timeline: --expandable;
+}
+
+@utility expandable-toggle {
+  @supports (timeline-scope: none) {
+    &[aria-expanded="false"] {
+      visibility: hidden;
+      position: absolute;
+      animation: expandable-overflowing both;
+      animation-timeline: --expandable;
+    }
+  }
+}
+
 @font-face {
   font-family: "Inter";
   font-style: normal;

@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.mapper.KoboReadingStateMapper;
+import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.kobo.*;
 import org.booklore.model.dto.settings.KoboSettings;
 import org.booklore.model.entity.*;
@@ -17,6 +18,7 @@ import org.booklore.repository.ShelfRepository;
 import org.booklore.repository.UserBookFileProgressRepository;
 import org.booklore.repository.UserBookProgressRepository;
 import org.booklore.service.appsettings.AppSettingService;
+import org.booklore.service.book.BookAccessService;
 import org.booklore.service.book.BookQueryService;
 import org.booklore.service.opds.MagicShelfBookService;
 import org.booklore.util.kobo.KoboUrlBuilder;
@@ -40,6 +42,7 @@ public class KoboEntitlementService {
     private static final int MAX_MAGIC_SHELF_BOOKS_FOR_KOBO = 250;
     private static final Pattern NON_ALPHANUMERIC_LOWERCASE_PATTERN = Pattern.compile("[^a-z0-9]");
     private final KoboUrlBuilder koboUrlBuilder;
+    private final BookAccessService bookAccessService;
     private final BookQueryService bookQueryService;
     private final AppSettingService appSettingService;
     private final KoboCompatibilityService koboCompatibilityService;
@@ -317,10 +320,11 @@ public class KoboEntitlementService {
                 .build();
     }
 
-    public KoboBookMetadata getMetadataForBook(long bookId, String token) {
+    public KoboBookMetadata getMetadataForBook(BookLoreUser user, long bookId, String token) {
         Optional<BookEntity> book = bookQueryService.findAllWithMetadataByIds(Set.of(bookId))
                 .stream()
                 .filter(koboCompatibilityService::isBookSupportedForKobo)
+                .filter(b -> bookAccessService.isAccessible(user, b))
                 .findFirst();
 
         return book

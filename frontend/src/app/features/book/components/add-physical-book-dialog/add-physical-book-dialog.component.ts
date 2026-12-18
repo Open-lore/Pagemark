@@ -62,21 +62,24 @@ export class AddPhysicalBookDialogComponent {
   readonly isLoading = signal(false);
   readonly isFetchingMetadata = signal(false);
   readonly metadataLookupMessage = signal<'metadataNotFound' | 'metadataLookupFailed' | null>(null);
-  private readonly initializeSelectedLibraryEffect = effect(() => {
-    const libraries = this.libraries;
-    if (libraries.length === 0) {
-      return;
-    }
 
-    if (this.dialogConfig.data?.libraryId) {
-      this.selectedLibraryId = this.dialogConfig.data.libraryId;
-      return;
-    }
+  constructor() {
+    effect(() => {
+      const libraries = this.libraries;
+      if (libraries.length === 0) {
+        return;
+      }
 
-    if (this.selectedLibraryId == null && this.libraries[0].id !== undefined) {
-      this.selectedLibraryId = this.libraries[0].id;
-    }
-  });
+      if (this.dialogConfig.data?.libraryId) {
+        this.selectedLibraryId = this.dialogConfig.data.libraryId;
+        return;
+      }
+
+      if (this.selectedLibraryId == null && this.libraries[0].id !== undefined) {
+        this.selectedLibraryId = this.libraries[0].id;
+      }
+    });
+  }
 
   get libraries(): Library[] {
     return this.libraryService.libraries();

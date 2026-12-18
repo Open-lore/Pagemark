@@ -38,6 +38,7 @@ import {BrowseSortControlComponent} from '../../../shared/browse/sort-control.co
 import {type BrowseViewMode} from '../../../shared/browse/url-state';
 import {BrowseCardSizeMenuItemsComponent} from '../../../shared/browse/card-size-menu-items.component';
 import {type LibraryShelfMenuTarget} from '../../../shared/layout/navigation/library-shelf-menu-target.model';
+import {HeaderToolbarComponent} from '../../../shared/layout/page-header/header-toolbar.component';
 import {LibraryShelfMenuItemsComponent} from '../components/library-shelf-menu/library-shelf-menu-items.component';
 
 @Component({
@@ -57,6 +58,7 @@ import {LibraryShelfMenuItemsComponent} from '../components/library-shelf-menu/l
     LibraryShelfMenuItemsComponent,
     BrowseCardSizeMenuItemsComponent,
     BrowseSortControlComponent,
+    HeaderToolbarComponent,
     LucideEllipsis,
     LucideFunnel,
   ],

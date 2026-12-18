@@ -1,4 +1,4 @@
-import { AfterViewChecked, Component, computed, effect, ElementRef, inject, linkedSignal, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, linkedSignal, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from '@openng/optimus-ui/tabs';
 import { ProgressSpinner } from '@openng/optimus-ui/progressspinner';
@@ -46,7 +46,7 @@ import { BookMenuComponent } from '../../../book/components/book-menu/book-menu.
     BookMenuComponent
   ]
 })
-export class AuthorDetailComponent implements OnInit, AfterViewChecked {
+export class AuthorDetailComponent implements OnInit {
   private readonly urlHelper = inject(UrlHelperService);
   private readonly authorQueries = inject(AuthorQueryService);
 
@@ -59,7 +59,6 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
   protected userService = inject(UserService);
   private readonly pageTitle = inject(PageTitleService);
 
-  readonly descriptionContentRef = viewChild<ElementRef<HTMLElement>>('descriptionContent');
   private readonly tabPanels = viewChild<TabPanels, ElementRef<HTMLElement>>(TabPanels, {read: ElementRef});
   private readonly authorHeader = viewChild<ElementRef<HTMLElement>>('authorHeader');
   private readonly gridContent = viewChild<ElementRef<HTMLElement>>('gridContent');
@@ -70,7 +69,6 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
   protected readonly authorQuery = injectQuery(() => this.authorQueries.detail(this.authorId));
   tab = 'books';
   isExpanded = false;
-  isOverflowing = false;
   readonly photoTimestamp = signal(Date.now());
   readonly hasPhoto = linkedSignal({source: this.photoTimestamp, computation: () => true});
   protected readonly authorQuickMatch = injectAuthorQuickMatch();
@@ -105,29 +103,6 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
     fillItemWidth: true,
   });
 
-  private readonly trackGridOffset = effect(onCleanup => {
-    const scroller = this.tabPanels()?.nativeElement;
-    const header = this.authorHeader()?.nativeElement;
-    const grid = this.gridContent()?.nativeElement;
-    if (!scroller || !header || !grid) {
-      return;
-    }
-    const observer = new ResizeObserver(() => this.gridOffset.set(Math.round(
-      grid.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
-    )));
-    observer.observe(header);
-    onCleanup(() => observer.disconnect());
-  });
-
-  private readonly loadPagesInView = effect(() => {
-    const virtualItems = this.virtualGrid.virtualizer.getVirtualItems();
-    const first = virtualItems.at(0);
-    const last = virtualItems.at(-1);
-    if (first && last) {
-      untracked(() => this.results.onRenderedRange({start: first.index, end: last.index}));
-    }
-  });
-
   get photoUrl(): string {
     const author = this.authorQuery.data();
     if (!author) return '';
@@ -140,6 +115,29 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
   }
 
   constructor() {
+    effect(onCleanup => {
+      const scroller = this.tabPanels()?.nativeElement;
+      const header = this.authorHeader()?.nativeElement;
+      const grid = this.gridContent()?.nativeElement;
+      if (!scroller || !header || !grid) {
+        return;
+      }
+      const observer = new ResizeObserver(() => this.gridOffset.set(Math.round(
+        grid.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+      )));
+      observer.observe(header);
+      onCleanup(() => observer.disconnect());
+    });
+
+    effect(() => {
+      const virtualItems = this.virtualGrid.virtualizer.getVirtualItems();
+      const first = virtualItems.at(0);
+      const last = virtualItems.at(-1);
+      if (first && last) {
+        untracked(() => this.results.onRenderedRange({start: first.index, end: last.index}));
+      }
+    });
+
     effect(() => {
       const author = this.authorQuery.data();
       if (author) {
@@ -155,20 +153,6 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
     }
   }
 
-  ngAfterViewChecked(): void {
-    const descriptionContent = this.descriptionContentRef();
-    this.updateDescriptionOverflow(descriptionContent?.nativeElement);
-  }
-
-  updateDescriptionOverflow(element?: Pick<HTMLElement, 'scrollHeight' | 'clientHeight'>): void {
-    if (!this.isExpanded && element) {
-      this.isOverflowing = element.scrollHeight > element.clientHeight;
-    }
-  }
-
-  toggleExpand(): void {
-    this.isExpanded = !this.isExpanded;
-  }
 
   onPhotoError(): void {
     this.hasPhoto.set(false);

@@ -271,15 +271,6 @@ public class BookQueryService {
             }
             m.setBookReviews(null);
 
-            // Strip unused ratings
-            m.setDoubanRating(null);
-            m.setDoubanReviewCount(null);
-            m.setAudibleRating(null);
-            m.setAudibleReviewCount(null);
-            m.setLubimyczytacRating(null);
-            m.setApplebooksRating(null);
-            m.setApplebooksReviewCount(null);
-
             // Strip empty metadata collections
             if (m.getMoods() != null && m.getMoods().isEmpty()) m.setMoods(null);
             if (m.getTags() != null && m.getTags().isEmpty()) m.setTags(null);

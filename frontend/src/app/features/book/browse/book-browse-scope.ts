@@ -3,6 +3,7 @@ import {Router, type CanActivateChildFn, type ParamMap} from '@angular/router';
 
 import {browseFacetEntries} from '../../../shared/browse/facets';
 import {type LibraryShelfMenuTarget} from '../../../shared/layout/navigation/library-shelf-menu-target.model';
+import {type PageHeaderBreadcrumb} from '../../../shared/layout/page-header/page-header.service';
 import {type EntityViewPreferenceContext} from '../../settings/user-management/entity-view-preferences';
 import {type BookQueryFacetKey, type FacetValueMap, isBookQueryFacetKey} from '../data/book-query-params';
 
@@ -89,6 +90,13 @@ export function bookBrowseScopeTitle(
     case undefined:
       return translate('book.browser.labels.allBooks');
   }
+}
+
+export function bookBrowseScopeBreadcrumbs(
+  scope: BookBrowseScope | null,
+  translate: (key: string) => string,
+): PageHeaderBreadcrumb[] {
+  return scope?.kind === 'dashboardRow' ? [{label: translate('dashboard.main.pageTitle'), commands: ['/dashboard']}] : [];
 }
 
 export type BookBrowsePreferenceContext = EntityViewPreferenceContext | 'global' | 'none';

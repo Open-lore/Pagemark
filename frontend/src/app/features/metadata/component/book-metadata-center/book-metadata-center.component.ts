@@ -9,7 +9,6 @@ import {AppSettingsService} from '../../../../shared/service/app-settings.servic
 import {Tab, TabList, TabPanel, TabPanels, Tabs,} from '@openng/optimus-ui/tabs';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {Button} from '@openng/optimus-ui/button';
-import {BookMetadataHostService} from '../../../../shared/service/book-metadata-host.service';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 import {MetadataViewerComponent} from './metadata-viewer/metadata-viewer.component';
 import {MetadataEditorComponent} from './metadata-editor/metadata-editor.component';
@@ -17,6 +16,7 @@ import {MetadataSearcherComponent} from './metadata-searcher/metadata-searcher.c
 import {SidecarViewerComponent} from './sidecar-viewer/sidecar-viewer.component';
 import {injectQuery} from '@tanstack/angular-query';
 import {PageTitleService} from '../../../../shared/service/page-title.service';
+import {BookNavigationService} from '../../../book/service/book-navigation.service';
 
 enum BookMetadataTab {
   View = 'view',
@@ -50,10 +50,10 @@ export class BookMetadataCenterComponent implements OnInit {
   private readonly bookService = inject(BookService);
   private readonly userService = inject(UserService);
   private readonly appSettingsService = inject(AppSettingsService);
-  private readonly metadataHostService = inject(BookMetadataHostService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pageTitle = inject(PageTitleService);
   private readonly t = inject(TranslocoService);
+  private readonly bookNavigation = inject(BookNavigationService);
   readonly config = inject(DynamicDialogConfig, {optional: true});
   readonly ref = inject(DynamicDialogRef, {optional: true});
   BookMetadataTab = BookMetadataTab;
@@ -75,6 +75,11 @@ export class BookMetadataCenterComponent implements OnInit {
     return this.bookService.bookDetailQueryOptions(bookId, true);
   });
   readonly book = computed(() => this.bookQuery.data() ?? null);
+  protected readonly libraryPosition = computed(() => {
+    const bookIds = this.bookNavigation.contextBookIds();
+    const index = bookIds.indexOf(this.currentBookId() ?? -1);
+    return index === -1 ? null : {current: index + 1, total: bookIds.length};
+  });
   private _tab: BookMetadataTab = BookMetadataTab.View;
   readonly canEditMetadata = computed(() => {
     const user = this.userService.currentUser();
@@ -127,14 +132,6 @@ export class BookMetadataCenterComponent implements OnInit {
         .subscribe(bookId => this.currentBookId.set(bookId));
     }
 
-    this.metadataHostService.bookSwitches$
-      .pipe(
-        filter((bookId): bookId is number => !!bookId),
-        distinctUntilChanged(),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(bookId => this.currentBookId.set(bookId));
-
     this.route.queryParamMap
       .pipe(
         map(params => params.get('tab')),
@@ -158,6 +155,26 @@ export class BookMetadataCenterComponent implements OnInit {
         }
       });
 
+  }
+
+  protected stepLibrary(offset: number): void {
+    const position = this.libraryPosition();
+    if (!position) {
+      return;
+    }
+    const index = position.current - 1 + offset;
+    const bookIds = this.bookNavigation.contextBookIds();
+    if (index >= 0 && index < bookIds.length) {
+      this.showBook(bookIds[index]);
+    }
+  }
+
+  protected showBook(bookId: number): void {
+    if (this.config) {
+      this.currentBookId.set(bookId);
+      return;
+    }
+    void this.router.navigate(['/book', bookId], {queryParamsHandling: 'preserve'});
   }
 
   protected canOpenTab(tab: BookMetadataTab): boolean {

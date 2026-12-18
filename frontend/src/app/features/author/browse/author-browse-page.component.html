@@ -6,36 +6,38 @@
   [messages]="messages"
   [searchHint]="labels.searchHintKey">
   <ng-template appBrowsePageToolbar>
-    <app-browse-sort-control
-      [sortOptions]="page.sortOptions()"
-      [sortTerms]="page.sortTerms()"
-      [sortField]="sortField"
-      (sortTermsChange)="page.setSortTerms($event)"
-      (shuffleRequested)="page.shuffle()" />
+    <app-header-toolbar>
+      <app-browse-sort-control
+        [sortOptions]="page.sortOptions()"
+        [sortTerms]="page.sortTerms()"
+        [sortField]="sortField"
+        (sortTermsChange)="page.setSortTerms($event)"
+        (shuffleRequested)="page.shuffle()" />
 
-    <app-button
-      variant="soft"
-      [label]="'browse.filter' | transloco"
-      [ariaExpanded]="page.rail.visible()"
-      (clicked)="page.rail.toggle()">
-      <svg lucideFunnel [attr.fill]="page.rail.visible() ? 'currentColor' : 'none'" aria-hidden="true"></svg>
-    </app-button>
+      <app-button
+        variant="soft"
+        [label]="'browse.filter' | transloco"
+        [ariaExpanded]="page.rail.visible()"
+        (clicked)="page.rail.toggle()">
+        <svg lucideFunnel [attr.fill]="page.rail.visible() ? 'currentColor' : 'none'" aria-hidden="true"></svg>
+      </app-button>
 
-    <app-button
-      class="sm:hidden"
-      variant="soft"
-      [label]="'common.select' | transloco"
-      (clicked)="page.toggleMobileSelect()" />
+      <app-button
+        class="sm:hidden"
+        variant="soft"
+        [label]="'common.select' | transloco"
+        (clicked)="page.toggleMobileSelect()" />
 
-    <span class="hidden h-6 w-px bg-border sm:block" aria-hidden="true"></span>
-    <app-button
-      class="ml-auto sm:ml-0"
-      variant="ghost"
-      iconOnly
-      [ariaLabel]="'browse.moreActions' | transloco"
-      [appMenuTriggerFor]="moreMenu">
-      <svg lucideEllipsis aria-hidden="true"></svg>
-    </app-button>
+      <app-button
+        appHeaderToolbarMore
+        variant="ghost"
+        iconOnly
+        [ariaLabel]="'browse.moreActions' | transloco"
+        [appMenuTriggerFor]="moreMenu">
+        <svg lucideEllipsis aria-hidden="true"></svg>
+      </app-button>
+    </app-header-toolbar>
+
     <app-menu #moreMenu [ariaLabel]="'browse.moreActions' | transloco">
       <app-menu-section>{{ 'browse.toolbar.viewMode' | transloco }}</app-menu-section>
       <app-browse-card-size-menu-items

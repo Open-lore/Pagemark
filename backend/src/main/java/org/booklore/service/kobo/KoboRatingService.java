@@ -10,6 +10,7 @@ import org.booklore.model.entity.BookLoreUserEntity;
 import org.booklore.model.entity.UserBookProgressEntity;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.UserBookProgressRepository;
+import org.booklore.service.book.BookAccessService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,24 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class KoboRatingService {
+    private final BookAccessService bookAccessService;
     private final BookRepository bookRepository;
     private final UserBookProgressRepository userBookProgressRepository;
-
-    private boolean userHasAccess(BookLoreUser user, BookEntity book) {
-        if (user.getPermissions().isAdmin()) {
-            return true;
-        }
-
-        if (user.getAssignedLibraries() == null) {
-            return false;
-        }
-
-        Long libraryId = book.getLibrary().getId();
-
-        return user.getAssignedLibraries().stream()
-                .map(Library::getId)
-                .anyMatch(libraryId::equals);
-    }
 
     private UserBookProgressEntity getUserBookProgress(BookLoreUser user, BookEntity book) {
         return userBookProgressRepository
@@ -61,7 +47,7 @@ public class KoboRatingService {
         BookEntity book = bookRepository.findById(bookId)
                 .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
 
-        if (!userHasAccess(user, book)) {
+        if (!this.bookAccessService.isAccessible(user, book)) {
             // If the user is not allowed to access the book, it doesn't exist to them.
             log.info("User {} does not have access to rate book {}", user.getId(), bookId);
             throw ApiError.BOOK_NOT_FOUND.createException(bookId);

@@ -22,7 +22,7 @@ import {AppSettingsService} from '../../../../shared/service/app-settings.servic
 import {BookMetadata} from '../../../book/model/book.model';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {METADATA_PROVIDER_FIELDS} from '../../../../shared/metadata';
-import {Checkbox} from '@openng/optimus-ui/checkbox';
+import {AppCheckboxComponent} from '../../../../shared/ui/checkbox/app-checkbox.component';
 import {NgClass} from '@angular/common';
 import {Paginator} from '@openng/optimus-ui/paginator';
 import {ActivatedRoute} from '@angular/router';
@@ -57,7 +57,7 @@ export interface BookdropFileUI {
     BookdropFileMetadataPickerComponent,
     Tooltip,
     Divider,
-    Checkbox,
+    AppCheckboxComponent,
     NgClass,
     Paginator,
     InputGroup,
@@ -97,6 +97,8 @@ export class BookdropFileReviewComponent implements OnInit {
 
   selectAllAcrossPages = false;
   excludedFiles = new Set<number>();
+  private lastSelectedIndex: number | null = null;
+  private selectionShiftKey = false;
 
   ngOnInit(): void {
     this.pageTitle.setPageTitle(this.t.translate('bookdrop.fileReview.title'));
@@ -199,6 +201,7 @@ export class BookdropFileReviewComponent implements OnInit {
           });
           this.totalRecords = response.page.totalElements;
           this.currentPage = page;
+          this.lastSelectedIndex = null;
           this.loading.set(false);
           this.syncCurrentPageSelection();
         },
@@ -323,6 +326,7 @@ export class BookdropFileReviewComponent implements OnInit {
   }
 
   selectAll(selected: boolean): void {
+    this.lastSelectedIndex = null;
     if (selected) {
       this.selectAllAcrossPages = true;
       this.excludedFiles.clear();
@@ -336,20 +340,31 @@ export class BookdropFileReviewComponent implements OnInit {
     }
   }
 
-  toggleFileSelection(fileId: number, selected: boolean): void {
-    if (this.selectAllAcrossPages) {
-      if (!selected) {
-        this.excludedFiles.add(fileId);
-      } else {
-        this.excludedFiles.delete(fileId);
-      }
-      const cachedFile = this.fileUiCache[fileId];
-      if (cachedFile) cachedFile.selected = selected;
-    } else {
-      const cachedFile = this.fileUiCache[fileId];
-      if (cachedFile) cachedFile.selected = selected;
+  rememberSelectionClick(event: MouseEvent): void {
+    this.selectionShiftKey = event.shiftKey;
+  }
+
+  toggleFileSelection(file: BookdropFileUI, index: number, selected: boolean): void {
+    const shiftKey = this.selectionShiftKey;
+    this.selectionShiftKey = false;
+
+    if (shiftKey && this.lastSelectedIndex !== null) {
+      const start = Math.min(this.lastSelectedIndex, index);
+      const end = Math.max(this.lastSelectedIndex, index);
+      this.bookdropFileUis.slice(start, end + 1).forEach(item => this.setFileSelected(item, selected));
+      return;
     }
-    this.syncCurrentPageSelection();
+
+    this.setFileSelected(file, selected);
+    this.lastSelectedIndex = index;
+  }
+
+  private setFileSelected(file: BookdropFileUI, selected: boolean): void {
+    if (this.selectAllAcrossPages) {
+      if (selected) this.excludedFiles.delete(file.file.id);
+      else this.excludedFiles.add(file.file.id);
+    }
+    file.selected = selected;
   }
 
   confirmReset(): void {

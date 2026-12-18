@@ -132,14 +132,16 @@ export class AuthenticationSettingsComponent {
       groups: ''
     }
   };
-  get allLibraries() { return this.libraryService.libraries(); }
+  constructor() {
+    effect(() => {
+      const settings = this.appSettingsService.appSettings();
+      if (settings) {
+        this.loadSettings(settings);
+      }
+    });
+  }
 
-  private readonly loadSettingsEffect = effect(() => {
-    const settings = this.appSettingsService.appSettings();
-    if (settings) {
-      this.loadSettings(settings);
-    }
-  });
+  get allLibraries() { return this.libraryService.libraries(); }
 
   loadSettings(settings: AppSettings): void {
     this.oidcEnabled = settings.oidcEnabled;

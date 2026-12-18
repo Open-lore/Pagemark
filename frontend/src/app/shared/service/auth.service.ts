@@ -5,7 +5,6 @@ import { catchError, map, shareReplay } from 'rxjs/operators';
 import { RxStompService } from '../websocket/rx-stomp.service';
 import { API_CONFIG } from '../../core/config/api-config';
 import { createRxStompConfig } from '../websocket/rx-stomp.config';
-import { Router } from '@angular/router';
 import { PostLoginInitializerService } from '../../core/services/post-login-initializer.service';
 
 interface AccessTokenResponse {
@@ -25,7 +24,6 @@ export class StaleRefreshResponseError extends Error {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
-  private readonly router = inject(Router);
   private readonly postLoginInitializer = inject(PostLoginInitializerService);
 
   private readonly apiUrl = `${API_CONFIG.BASE_URL}/api/v1/auth`;

@@ -3,13 +3,18 @@
   [class]="sortGroupClass"
   [attr.aria-label]="'browse.toolbar.sort' | transloco">
   <app-button
+    class="min-w-0"
     variant="soft"
     [styleClass]="sortFieldButtonClass()"
-    [label]="(activeField().labelKey | transloco) + (multiSortActive() ? ' ' + multiSortShortcut() : '')"
+    [label]="activeField().labelKey | transloco"
     [ariaLabel]="'browse.toolbar.sortAria' | transloco: {
       field: activeField().labelKey | transloco
     }"
-    [appMenuTriggerFor]="sortMenu" />
+    [appMenuTriggerFor]="sortMenu">
+    @if (multiSortActive()) {
+      <span appButtonSuffix class="-ml-1 shrink-0">{{ multiSortShortcut() }}</span>
+    }
+  </app-button>
   @if (activeSortHasSecondaryAction()) {
   <app-button
     variant="soft"

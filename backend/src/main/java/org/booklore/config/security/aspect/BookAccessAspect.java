@@ -11,6 +11,7 @@ import org.booklore.exception.ApiError;
 import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.repository.BookRepository;
+import org.booklore.service.book.BookAccessService;
 import org.booklore.service.restriction.ContentRestrictionService;
 import org.springframework.stereotype.Component;
 import java.lang.reflect.Method;
@@ -26,7 +27,7 @@ public class BookAccessAspect {
     private static final Pattern NUMERIC_PATTERN = Pattern.compile("\\d+");
     private final AuthenticationService authenticationService;
     private final BookRepository bookRepository;
-    private final ContentRestrictionService contentRestrictionService;
+    private final BookAccessService bookAccessService;
 
     @Before("@annotation(org.booklore.config.security.annotation.CheckBookAccess)")
     public void checkBookAccess(JoinPoint joinPoint) {
@@ -43,26 +44,9 @@ public class BookAccessAspect {
             throw ApiError.GENERIC_BAD_REQUEST.createException("Missing or invalid book ID in method parameters.");
         }
 
-        BookEntity bookEntity = bookRepository.findByIdWithMetadata(bookId).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
-
         BookLoreUser user = authenticationService.getAuthenticatedUser();
 
-        if (user == null) {
-            throw ApiError.FORBIDDEN.createException("Authentication required.");
-        }
-
-        if (user.getPermissions().isAdmin()) {
-            return;
-        }
-
-        boolean hasLibraryAccess = user.getAssignedLibraries().stream().anyMatch(library -> library.getId().equals(bookEntity.getLibrary().getId()));
-
-        if (!hasLibraryAccess) {
-            throw ApiError.FORBIDDEN.createException("You are not authorized to access this book.");
-        }
-
-        List<BookEntity> filteredBooks = contentRestrictionService.applyRestrictions(List.of(bookEntity), user.getId());
-        if (filteredBooks.isEmpty()) {
+        if (!bookAccessService.isAccessible(user, bookId)) {
             throw ApiError.FORBIDDEN.createException("You are not authorized to access this book.");
         }
     }

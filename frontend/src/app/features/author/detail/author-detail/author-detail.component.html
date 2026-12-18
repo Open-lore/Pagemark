@@ -72,21 +72,15 @@
                 </div>
 
                 @if (author.description) {
-                  <div class="description-box">
-                    <div #descriptionContent
-                      [class.line-clamp-5]="!isExpanded"
-                      class="description-container">
+                  <div class="description-box expandable">
+                    <div [class.line-clamp-5]="!isExpanded"
+                      class="expandable-content">
                       <div class="readonly-editor">{{ author.description }}</div>
                     </div>
-                    @if (isExpanded || isOverflowing) {
-                      <p-button
-                        [label]="isExpanded ? t('showLess') : t('showMore')"
-                        [icon]="isExpanded ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
-                        iconPos="right"
-                        size="small"
-                        text
-                        (click)="toggleExpand()" />
-                    }
+                    <button type="button" class="expandable-toggle mt-1.5 cursor-pointer text-xs font-medium text-primary-text hover:underline"
+                      [attr.aria-expanded]="isExpanded" (click)="isExpanded = !isExpanded">
+                      {{ isExpanded ? t('showLess') : t('showMore') }}
+                    </button>
                   </div>
                 }
               </div>

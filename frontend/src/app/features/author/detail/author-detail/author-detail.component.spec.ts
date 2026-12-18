@@ -199,23 +199,4 @@ describe('AuthorDetailComponent', () => {
     getCurrentUser.mockReturnValue({permissions: {admin: true, canEditMetadata: false}});
     expect(component.canEditMetadata).toBe(true);
   });
-
-  it('detects description overflow from element dimensions only while collapsed', () => {
-    const component = createComponent();
-
-    component.updateDescriptionOverflow({
-      scrollHeight: 120,
-      clientHeight: 60,
-    });
-
-    expect(component.isOverflowing).toBe(true);
-
-    component.isExpanded = true;
-    component.updateDescriptionOverflow({
-      scrollHeight: 20,
-      clientHeight: 80,
-    });
-
-    expect(component.isOverflowing).toBe(true);
-  });
 });

@@ -65,11 +65,11 @@
                 [pTooltip]="t('importMetadataTooltip')"
                 tooltipPosition="top" />
               <p-inputgroup-addon [pTooltip]="t('includeCoversTooltip')" tooltipPosition="top">
-                <p-checkbox
+                <app-checkbox
+                  size="sm"
                   inputId="includecovers"
                   [disabled]="!hasSelectedFiles"
-                  [binary]="true"
-                  [(ngModel)]="includeCoversOnCopy" />
+                  [(checked)]="includeCoversOnCopy" />
                 <label for="includecovers"><i class="pi pi-image icon-padding-left"></i></label>
               </p-inputgroup-addon>
             </p-inputgroup>
@@ -141,10 +141,12 @@
 
           <div class="file-item">
             <div class="file-row" [class]="file.showDetails ? ' expanded' : ''">
-              <p-checkbox
-                [binary]="true"
-                [(ngModel)]="file.selected"
-                (ngModelChange)="toggleFileSelection(file.file.id, $event)" />
+              <app-checkbox
+                size="sm"
+                [checked]="file.selected"
+                [ariaLabel]="file.file.fileName"
+                (click)="rememberSelectionClick($event)"
+                (checkedChange)="toggleFileSelection(file, $index, $event)" />
 
               @if (file.metadataForm.get('thumbnailUrl')?.value) {
                 <img

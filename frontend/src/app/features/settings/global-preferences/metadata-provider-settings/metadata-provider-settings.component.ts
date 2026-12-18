@@ -117,12 +117,14 @@ export class MetadataProviderSettingsComponent {
   ranobedbPreferRomaji: boolean = false;
   googleApiKey: string = '';
 
-  private readonly syncSettingsEffect = effect(() => {
-    const settings = this.appSettingsService.appSettings();
-    if (settings) {
-      this.applySettings(settings);
-    }
-  });
+  constructor() {
+    effect(() => {
+      const settings = this.appSettingsService.appSettings();
+      if (settings) {
+        this.applySettings(settings);
+      }
+    });
+  }
 
   private applySettings(settings: NonNullable<ReturnType<typeof this.appSettingsService.appSettings>>): void {
     const metadataProviderSettings = settings.metadataProviderSettings;

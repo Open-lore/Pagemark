@@ -21,6 +21,7 @@ import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {LucideEllipsis} from '@lucide/angular';
 
 import {AppPageHeaderComponent} from '../../../shared/layout/page-header/app.page-header.component';
+import {HeaderToolbarComponent} from '../../../shared/layout/page-header/header-toolbar.component';
 import {type PageHeader} from '../../../shared/layout/page-header/page-header.service';
 import {PageTitleService} from '../../../shared/service/page-title.service';
 import {AppButtonComponent} from '../../../shared/ui/button/app-button.component';
@@ -84,6 +85,7 @@ type LibraryChoice = number | 'all';
     AppTabContentDirective,
     AppTabPanelDirective,
     AppTabsDirective,
+    HeaderToolbarComponent,
     CdkDrag,
     CdkDragHandle,
     CdkDropList,

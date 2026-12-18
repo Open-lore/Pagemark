@@ -39,31 +39,34 @@ export class LibraryMetadataSettingsComponent {
   sidecarImporting: Record<number, boolean> = {};
   isLocalStorage = true;
   private cachedDefaultOptions: Record<number, MetadataRefreshOptions> = {};
-  private readonly syncLibraryOptionsEffect = effect(() => {
-    this.libraries.forEach(library => {
-      if (library.id && !this.libraryMetadataOptions[library.id]) {
-        const libraryOptions = this.getLibrarySpecificOptions(library.id);
-        if (libraryOptions) {
-          this.libraryMetadataOptions[library.id] = libraryOptions;
+
+  constructor() {
+    effect(() => {
+      this.libraries.forEach(library => {
+        if (library.id && !this.libraryMetadataOptions[library.id]) {
+          const libraryOptions = this.getLibrarySpecificOptions(library.id);
+          if (libraryOptions) {
+            this.libraryMetadataOptions[library.id] = libraryOptions;
+          }
         }
+      });
+    });
+
+    effect(() => {
+      const appSettings = this.appSettingsService.appSettings();
+      if (appSettings) {
+        this.isLocalStorage = appSettings.diskType === 'LOCAL';
+        this.defaultMetadataOptions = appSettings.defaultMetadataRefreshOptions;
+        this.cachedDefaultOptions = {};
+        this.initializeLibraryOptions(appSettings);
+        this.updateLibraryOptionsFromSettings();
       }
     });
-  });
+  }
 
   get libraries(): Library[] {
     return this.libraryService.libraries();
   }
-
-  private readonly syncAppSettingsEffect = effect(() => {
-    const appSettings = this.appSettingsService.appSettings();
-    if (appSettings) {
-      this.isLocalStorage = appSettings.diskType === 'LOCAL';
-      this.defaultMetadataOptions = appSettings.defaultMetadataRefreshOptions;
-      this.cachedDefaultOptions = {};
-      this.initializeLibraryOptions(appSettings);
-      this.updateLibraryOptionsFromSettings();
-    }
-  });
 
   onPanelChange(event: unknown) {
     this.activePanel = typeof event === 'number' ? event : null;

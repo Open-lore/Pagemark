@@ -420,7 +420,7 @@
       "count": 3
     },
     "typescript/no-unnecessary-condition": {
-      "count": 11
+      "count": 9
     },
     "typescript/no-unsafe-assignment": {
       "count": 6
@@ -557,7 +557,7 @@
       "count": 16
     },
     "typescript/no-unnecessary-condition": {
-      "count": 9
+      "count": 8
     },
     "typescript/no-unsafe-assignment": {
       "count": 58
@@ -1461,11 +1461,6 @@
   "src/app/shared/layout/navigation/nav-catalog.ts": {
     "typescript/no-unnecessary-type-parameters": {
       "count": 1
-    }
-  },
-  "src/app/shared/layout/page-header/app.page-header-breadcrumbs.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 2
     }
   },
   "src/app/shared/layout/page-header/app.page-header.component.ts": {

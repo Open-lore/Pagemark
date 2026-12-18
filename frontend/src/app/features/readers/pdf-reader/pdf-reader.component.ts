@@ -152,7 +152,6 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   private embedPdfSaveResolve?: (buffer: ArrayBuffer | null) => void;
   private embedPdfSaveTimer?: ReturnType<typeof setTimeout>;
   private embedPdfSavePromise?: Promise<boolean>;
-  private embedPdfInitTime = 0;
   private pendingPdfBuffer?: ArrayBuffer;
   private initTimeout?: ReturnType<typeof setTimeout>;
   private isInitializingBookViewer = false;
@@ -977,9 +976,6 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   private async initDocViewerIframe() {
     if (this.embedPdfIframe) return;
 
-    const t0 = performance.now();
-    this.embedPdfInitTime = t0;
-
     try {
       let pdfBuffer: ArrayBuffer;
 
@@ -1206,7 +1202,6 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
     }
 
     this.pendingPdfBuffer = undefined;
-    this.embedPdfInitTime = 0;
   }
 
   // --- Common viewer methods ---

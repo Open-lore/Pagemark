@@ -1,4 +1,4 @@
-import {AfterViewChecked, Component, computed, DestroyRef, ElementRef, inject, Input, OnInit, signal, ViewChild} from '@angular/core';
+import {Component, computed, DestroyRef, inject, Input, input, OnInit, output, signal} from '@angular/core';
 import {Button} from '@openng/optimus-ui/button';
 import {DecimalPipe} from '@angular/common';
 import {BookService} from '../../../../book/service/book.service';
@@ -39,9 +39,9 @@ import {
   findBookMatchScoreBand,
 } from '../../../../book/data/book-values';
 import {BookNavigationService, isPeekableBookType, type ReadOptions} from '../../../../book/service/book-navigation.service';
-import {BookMetadataHostService} from '../../../../../shared/service/book-metadata-host.service';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {LanguageResolverService} from '../../../../../shared/service/language-resolver.service';
+import {OptimusBookStepperComponent} from '../optimus-book-stepper/optimus-book-stepper.component';
 import {DeleteBookFileEvent, DeleteSupplementaryFileEvent, DetachBookFileEvent, DownloadAdditionalFileEvent, DownloadAllFilesEvent, DownloadEvent, MetadataTabsComponent} from './metadata-tabs/metadata-tabs.component';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {QueryClient} from '@tanstack/angular-query';
@@ -50,6 +50,7 @@ import {Dialog} from '@openng/optimus-ui/dialog';
 import {Checkbox} from '@openng/optimus-ui/checkbox';
 import DOMPurify from 'dompurify';
 import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
+import {AppButtonComponent} from '../../../../../shared/ui/button/app-button.component';
 import {METADATA_PROVIDER_SCORE_FIELDS} from '../../../../../shared/metadata/metadata-fields';
 import type {MetadataProviderId} from '../../../../../shared/metadata/metadata-providers';
 
@@ -75,9 +76,9 @@ const PAGE_COUNT_RANGES = [
   standalone: true,
   templateUrl: './metadata-viewer.component.html',
   styleUrl: './metadata-viewer.component.scss',
-  imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent]
+  imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
 })
-export class MetadataViewerComponent implements OnInit, AfterViewChecked {
+export class MetadataViewerComponent implements OnInit {
   private readonly bookService = inject(BookService);
   private readonly t = inject(TranslocoService);
   private readonly libraryService = inject(LibraryService);
@@ -98,7 +99,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private readonly dialogRef = inject(DynamicDialogRef, { optional: true });
   private readonly catalog = inject(MetadataCatalogService);
   private readonly bookNavigationService = inject(BookNavigationService);
-  private readonly metadataHostService = inject(BookMetadataHostService);
   private readonly currentBook = signal<Book | null>(null);
 
   @Input()
@@ -466,9 +466,11 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
 
     return items;
   });
-  @ViewChild('descriptionContent') descriptionContentRef?: ElementRef<HTMLElement>;
   isExpanded = false;
-  isOverflowing = false;
+  protected readonly tagLimit = 6;
+  protected readonly genresExpanded = signal(false);
+  protected readonly moodsExpanded = signal(false);
+  protected readonly tagsExpanded = signal(false);
   isComicSectionExpanded = true;
   showFilePath = false;
   isAutoFetching = false;
@@ -486,15 +488,10 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     value: ReadStatus[status],
     labelKey: BOOK_READ_STATUS_LABEL_KEYS[status],
   }));
-  readonly navigationState = this.bookNavigationService.navigationState;
-  readonly canNavigatePrevious = this.bookNavigationService.canNavigatePrevious;
-  readonly canNavigateNext = this.bookNavigationService.canNavigateNext;
-  readonly navigationPosition = computed(() => {
-    const position = this.bookNavigationService.currentPosition();
-    return position
-      ? this.t.translate('metadata.viewer.navigationPosition', { current: position.current, total: position.total })
-      : '';
-  });
+  readonly position = input<{current: number; total: number} | null>(null);
+  readonly previousBookClicked = output<void>();
+  readonly nextBookClicked = output<void>();
+  readonly openBook = output<number>();
 
   ngOnInit(): void {
     const user = this.userService.currentUser();
@@ -503,16 +500,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     }
   }
 
-  ngAfterViewChecked(): void {
-    if (!this.isExpanded && this.descriptionContentRef) {
-      const el = this.descriptionContentRef.nativeElement;
-      this.isOverflowing = el.scrollHeight > el.clientHeight;
-    }
-  }
-
-  toggleExpand(): void {
-    this.isExpanded = !this.isExpanded;
-  }
 
   sanitizeDescription(html: string | null | undefined): string {
     return html ? DOMPurify.sanitize(html) : '';
@@ -1202,31 +1189,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
 
   protected readonly ResetProgressTypes = ResetProgressTypes;
   protected readonly ReadStatus = ReadStatus;
-
-  navigatePrevious(): void {
-    const prevBookId = this.bookNavigationService.previousBookId();
-    if (prevBookId) {
-      this.navigateToBook(prevBookId);
-    }
-  }
-
-  navigateNext(): void {
-    const nextBookId = this.bookNavigationService.nextBookId();
-    if (nextBookId) {
-      this.navigateToBook(nextBookId);
-    }
-  }
-
-  protected navigateToBook(bookId: number): void {
-    this.bookNavigationService.updateCurrentBook(bookId);
-    if (this.metadataCenterViewMode === 'route') {
-      this.router.navigate(['/book', bookId], {
-        queryParams: {tab: 'view'}
-      });
-    } else {
-      this.metadataHostService.switchBook(bookId);
-    }
-  }
 
   hasDigitalFile(book: Book): boolean {
     return !!book?.primaryFile;

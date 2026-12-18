@@ -51,25 +51,27 @@ export class EpubReaderPreferencesComponent {
     return base;
   });
 
-    private readonly loadFontsEffect = effect(() => {
-    const fonts = this.customFontService.fonts();
-    if (fonts.length === 0 && this.customFontService.isFontsLoading()) return;
+  constructor() {
+    effect(() => {
+      const fonts = this.customFontService.fonts();
+      if (fonts.length === 0 && this.customFontService.isFontsLoading()) return;
 
-    untracked(() => {
-      this.customFontService.loadAllFonts(fonts).catch((err: unknown) => {
-        console.error('Failed to load custom fonts:', err);
+      untracked(() => {
+        this.customFontService.loadAllFonts(fonts).catch((err: unknown) => {
+          console.error('Failed to load custom fonts:', err);
+        });
       });
-    });
 
-    const fontFamily = this.userSettings()?.ebookReaderSetting?.fontFamily;
-    if (fontFamily && fontFamily.startsWith('custom:')) {
-      const fontId = parseInt(fontFamily.split(':')[1], 10);
-      const fontStillExists = fonts.some(font => font.id === fontId);
-      if (!fontStillExists) {
-        queueMicrotask(() => this.resetToDefaultFont());
+      const fontFamily = this.userSettings()?.ebookReaderSetting?.fontFamily;
+      if (fontFamily && fontFamily.startsWith('custom:')) {
+        const fontId = parseInt(fontFamily.split(':')[1], 10);
+        const fontStillExists = fonts.some(font => font.id === fontId);
+        if (!fontStillExists) {
+          queueMicrotask(() => this.resetToDefaultFont());
+        }
       }
-    }
-  });
+    });
+  }
 
   private resetToDefaultFont(): void {
     console.log('Selected custom font was deleted, resetting to default font');

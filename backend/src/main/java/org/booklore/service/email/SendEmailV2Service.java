@@ -16,6 +16,7 @@ import org.booklore.repository.EmailProviderV2Repository;
 import org.booklore.repository.EmailRecipientV2Repository;
 import org.booklore.repository.UserEmailProviderPreferenceRepository;
 import org.booklore.service.NotificationService;
+import org.booklore.service.book.BookAccessService;
 import org.booklore.util.FileUtils;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
@@ -41,6 +42,7 @@ public class SendEmailV2Service {
     private final EmailProviderV2Repository emailProviderRepository;
     private final UserEmailProviderPreferenceRepository preferenceRepository;
     private final BookRepository bookRepository;
+    private final BookAccessService bookAccessService;
     private final EmailRecipientV2Repository emailRecipientRepository;
     private final NotificationService notificationService;
     private final AuthenticationService authenticationService;
@@ -50,6 +52,13 @@ public class SendEmailV2Service {
     public void emailBookQuick(Long bookId) {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
         BookEntity book = bookRepository.findByIdWithBookFiles(bookId).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
+
+        if (!bookAccessService.isAccessible(user, book)) {
+            // If the book is not accessible, treat it as not found to reduce the
+            // information exposed.
+            throw ApiError.BOOK_NOT_FOUND.createException(bookId);
+        }
+
         EmailProviderV2Entity defaultEmailProvider = getDefaultEmailProvider();
         EmailRecipientV2Entity defaultEmailRecipient = emailRecipientRepository.findDefaultEmailRecipientByUserId(user.getId()).orElseThrow(ApiError.DEFAULT_EMAIL_RECIPIENT_NOT_FOUND::createException);
         BookFileEntity bookFile = book.getPrimaryBookFile();
@@ -58,12 +67,20 @@ public class SendEmailV2Service {
 
     public void emailBook(SendBookByEmailRequest request) {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
+        BookEntity book = bookRepository.findByIdWithBookFiles(request.getBookId()).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(request.getBookId()));
+
+        if (!bookAccessService.isAccessible(user, book)) {
+            // If the book is not accessible, treat it as not found to reduce the
+            // information exposed.
+            throw ApiError.BOOK_NOT_FOUND.createException(request.getBookId());
+        }
+
         EmailProviderV2Entity emailProvider = emailProviderRepository.findByIdAndUserId(request.getProviderId(), user.getId())
                 .orElseGet(() ->
                         emailProviderRepository.findSharedProviderById(request.getProviderId())
                                 .orElseThrow(() -> ApiError.EMAIL_PROVIDER_NOT_FOUND.createException(request.getProviderId()))
                 );
-        BookEntity book = bookRepository.findByIdWithBookFiles(request.getBookId()).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(request.getBookId()));
+
         EmailRecipientV2Entity emailRecipient = emailRecipientRepository.findByIdAndUserId(request.getRecipientId(), user.getId()).orElseThrow(() -> ApiError.EMAIL_RECIPIENT_NOT_FOUND.createException(request.getRecipientId()));
         BookFileEntity bookFile = resolveBookFile(book, request.getBookFileId());
         sendEmailInVirtualThread(emailProvider, emailRecipient.getEmail(), book, bookFile);

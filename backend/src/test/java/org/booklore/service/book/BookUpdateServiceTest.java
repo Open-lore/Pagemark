@@ -11,19 +11,21 @@ import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.ReadStatus;
 import org.booklore.repository.*;
 import org.booklore.service.progress.ReadingProgressService;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(MockitoExtension.class)
 class BookUpdateServiceTest {
-
+    @Mock
+    private BookAccessService bookAccessService;
     @Mock
     private BookRepository bookRepository;
     @Mock
@@ -51,25 +53,6 @@ class BookUpdateServiceTest {
 
     @InjectMocks
     private BookUpdateService bookUpdateService;
-
-    @BeforeEach
-    void setUp() {
-        MockitoAnnotations.openMocks(this);
-        bookUpdateService = new BookUpdateService(
-                bookRepository,
-                pdfViewerPreferencesRepository,
-                cbxViewerPreferencesRepository,
-                newPdfViewerPreferencesRepository,
-                shelfRepository,
-                bookMapper,
-                userRepository,
-                userBookProgressRepository,
-                authenticationService,
-                bookQueryService,
-                readingProgressService,
-                ebookViewerPreferenceRepository
-        );
-    }
 
     @Test
     void updateBookViewerSetting_pdf_shouldUpdatePdfPrefs() {
@@ -196,14 +179,12 @@ class BookUpdateServiceTest {
     void updateReadStatus_shouldThrowIfNoBulkPermission() {
         BookLoreUser user = mock(BookLoreUser.class);
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(user.getId()).thenReturn(1L);
 
         BookLoreUser.UserPermissions permissions = mock(BookLoreUser.UserPermissions.class);
         when(user.getPermissions()).thenReturn(permissions);
         when(permissions.isCanBulkResetBookReadStatus()).thenReturn(false);
 
         List<Long> bookIds = Arrays.asList(1L, 2L, 3L);
-        when(bookRepository.countByIdIn(bookIds)).thenReturn(3L);
 
         assertThrows(APIException.class, () -> bookUpdateService.updateReadStatus(bookIds, "READ"));
     }
@@ -214,17 +195,10 @@ class BookUpdateServiceTest {
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(user.getId()).thenReturn(1L);
 
-        BookLoreUser.UserPermissions permissions = mock(BookLoreUser.UserPermissions.class);
-        when(user.getPermissions()).thenReturn(permissions);
-        when(permissions.isCanBulkResetBookReadStatus()).thenReturn(false);
-
         List<Long> bookIds = Collections.singletonList(1L);
         when(bookRepository.countByIdIn(bookIds)).thenReturn(1L);
         Set<Long> existing = new HashSet<>(bookIds);
         when(userBookProgressRepository.findExistingProgressBookIds(1L, new HashSet<>(bookIds))).thenReturn(existing);
-
-        BookLoreUserEntity userEntity = new BookLoreUserEntity();
-        when(userRepository.findById(1L)).thenReturn(Optional.of(userEntity));
 
         assertDoesNotThrow(() -> bookUpdateService.updateReadStatus(bookIds, "READ"));
     }
@@ -273,6 +247,8 @@ class BookUpdateServiceTest {
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(user.getId()).thenReturn(1L);
 
+        when(bookAccessService.isAccessible(eq(user), any())).thenReturn(true);
+
         BookLoreUserEntity userEntity = new BookLoreUserEntity();
         ShelfEntity shelf1 = new ShelfEntity();
         shelf1.setId(10L);
@@ -288,9 +264,6 @@ class BookUpdateServiceTest {
         BookEntity bookEntity1 = spy(new BookEntity());
         bookEntity1.setId(1L);
         bookEntity1.setShelves(new HashSet<>());
-        LibraryPathEntity libraryPath1 = new LibraryPathEntity();
-        libraryPath1.setPath("/mock/path/1");
-        doReturn(libraryPath1).when(bookEntity1).getLibraryPath();
         BookFileEntity bookFileEntity1 = new BookFileEntity();
         bookFileEntity1.setBook(bookEntity1);
         bookFileEntity1.setFileSubPath("sub1");
@@ -300,9 +273,6 @@ class BookUpdateServiceTest {
         BookEntity bookEntity2 = spy(new BookEntity());
         bookEntity2.setId(2L);
         bookEntity2.setShelves(new HashSet<>());
-        LibraryPathEntity libraryPath2 = new LibraryPathEntity();
-        libraryPath2.setPath("/mock/path/2");
-        doReturn(libraryPath2).when(bookEntity2).getLibraryPath();
         BookFileEntity bookFileEntity2 = new BookFileEntity();
         bookFileEntity2.setBook(bookEntity2);
         bookFileEntity2.setFileSubPath("sub2");
@@ -325,7 +295,7 @@ class BookUpdateServiceTest {
     }
 
     @Test
-    void assignShelvesToBooks_shouldThrowIfUnauthorized() {
+    void assignShelvesToBooks_shouldThrowIfUnauthorizedShelf() {
         BookLoreUser user = mock(BookLoreUser.class);
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(user.getId()).thenReturn(1L);
@@ -341,5 +311,62 @@ class BookUpdateServiceTest {
         Set<Long> unassignIds = new HashSet<>();
 
         assertThrows(APIException.class, () -> bookUpdateService.assignShelvesToBooks(bookIds, assignIds, unassignIds));
+    }
+
+    @Test
+    void assignShelvesToBooks_shouldIgnoreUnauthorizedBooks() {
+        BookLoreUser user = mock(BookLoreUser.class);
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(user.getId()).thenReturn(1L);
+
+        BookLoreUserEntity userEntity = new BookLoreUserEntity();
+        ShelfEntity shelf1 = new ShelfEntity();
+        shelf1.setId(10L);
+        ShelfEntity shelf2 = new ShelfEntity();
+        shelf2.setId(20L);
+        userEntity.setShelves(new HashSet<>(Arrays.asList(shelf1, shelf2)));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(userEntity));
+
+        Set<Long> bookIds = new HashSet<>(Arrays.asList(1L, 2L));
+        Set<Long> assignIds = new HashSet<>(Collections.singletonList(10L));
+        Set<Long> unassignIds = new HashSet<>(Collections.singletonList(20L));
+
+        BookEntity bookEntity1 = spy(new BookEntity());
+        bookEntity1.setId(1L);
+        bookEntity1.setShelves(new HashSet<>(Set.of(shelf2)));
+        BookFileEntity bookFileEntity1 = new BookFileEntity();
+        bookFileEntity1.setBook(bookEntity1);
+        bookFileEntity1.setFileSubPath("sub1");
+        bookFileEntity1.setFileName("file1.pdf");
+        bookEntity1.setBookFiles(Set.of(bookFileEntity1));
+
+        BookEntity bookEntity2 = spy(new BookEntity());
+        bookEntity2.setId(2L);
+        bookEntity2.setShelves(new HashSet<>());
+        BookFileEntity bookFileEntity2 = new BookFileEntity();
+        bookFileEntity2.setBook(bookEntity2);
+        bookFileEntity2.setFileSubPath("sub2");
+        bookFileEntity2.setFileName("file2.pdf");
+        bookEntity2.setBookFiles(Set.of(bookFileEntity2));
+
+        when(bookQueryService.findAllWithMetadataByIds(bookIds)).thenReturn(Arrays.asList(bookEntity1, bookEntity2));
+        ShelfEntity assignShelf = new ShelfEntity();
+        assignShelf.setId(10L);
+        when(shelfRepository.findAllById(assignIds)).thenReturn(Collections.singletonList(assignShelf));
+        Book mockBook = mock(Book.class);
+        when(bookMapper.toBook(any())).thenReturn(mockBook);
+
+        when(readingProgressService.fetchUserProgress(eq(1L), anySet())).thenReturn(Collections.emptyMap());
+        when(readingProgressService.fetchUserFileProgress(eq(1L), anySet())).thenReturn(Collections.emptyMap());
+
+
+        when(bookAccessService.isAccessible(user, bookEntity1)).thenReturn(true);
+        when(bookAccessService.isAccessible(user, bookEntity2)).thenReturn(false);
+
+
+        List<Book> result = bookUpdateService.assignShelvesToBooks(bookIds, assignIds, unassignIds);
+        verify(bookRepository).saveAll(List.of(bookEntity1));
+        assertEquals(1, result.size());
+        assertEquals(Set.of(shelf1), bookEntity1.getShelves());
     }
 }
