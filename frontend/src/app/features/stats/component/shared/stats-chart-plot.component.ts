@@ -50,6 +50,6 @@ export class StatsChartPlotComponent<T, X extends ChartValue, Y extends ChartVal
     ...this.options(),
     ariaDescription: this.card.description(),
     style: 'height:100%',
-    className: 'rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+    className: 'h-full rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
   }));
 }
