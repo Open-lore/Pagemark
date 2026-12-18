@@ -1,10 +1,12 @@
 package org.booklore.service.bookdrop;
 
 import org.booklore.config.AppProperties;
+import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.mapper.BookMapper;
 import org.booklore.mapper.BookdropFileMapper;
 import org.booklore.model.FileProcessResult;
 import org.booklore.model.dto.Book;
+import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.BookMetadata;
 import org.booklore.model.dto.BookdropFile;
 import org.booklore.model.dto.BookdropFileNotification;
@@ -47,6 +49,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -91,6 +94,8 @@ class BookDropServiceTest {
     private FileMovingHelper fileMovingHelper;
     @Mock
     private ApplicationEventPublisher eventPublisher;
+    @Mock
+    private AuthenticationService authenticationService;
 
     @InjectMocks
     private BookDropService bookDropService;
@@ -219,6 +224,9 @@ class BookDropServiceTest {
 
     @Test
     void finalizeImport_ShouldPauseAndResumeMonitoring() {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
         BookdropFinalizeRequest request = new BookdropFinalizeRequest();
         request.setSelectAll(false);
         request.setFiles(List.of());
@@ -234,6 +242,9 @@ class BookDropServiceTest {
     @Test
     @Disabled
     void finalizeImport_WhenSelectAllTrue_ShouldProcessAllFiles() throws Exception {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
         BookdropFinalizeRequest request = new BookdropFinalizeRequest();
         request.setSelectAll(true);
         request.setDefaultLibraryId(1L);
@@ -285,6 +296,9 @@ class BookDropServiceTest {
 
     @Test
     void finalizeImport_WhenLibraryNotFound_ShouldFail() throws Exception {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
         BookdropFinalizeRequest request = new BookdropFinalizeRequest();
         request.setSelectAll(true);
         request.setDefaultLibraryId(999L);
@@ -341,6 +355,46 @@ class BookDropServiceTest {
     }
 
     @Test
+    void finalizeImport_whenSelectAllTrue_emptyExcludedIds_shouldCallFindAllIds() {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
+        BookdropFinalizeRequest request = new BookdropFinalizeRequest();
+        request.setSelectAll(true);
+        request.setExcludedIds(Collections.emptyList());
+        request.setDefaultLibraryId(1L);
+        request.setDefaultPathId(1L);
+
+        when(bookdropFileRepository.findAllIds()).thenReturn(List.of(1L, 2L));
+        when(bookdropFileRepository.findAllById(anyList())).thenReturn(Collections.emptyList()); // Mock chunk processing
+
+        bookDropService.finalizeImport(request);
+
+        verify(bookdropFileRepository).findAllIds();
+        verify(bookdropFileRepository, never()).findAllExcludingIdsFlat(anyList());
+    }
+
+    @Test
+    void finalizeImport_whenSelectAllTrue_withExcludedIds_shouldCallFindAllExcludingIdsFlat() {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
+        BookdropFinalizeRequest request = new BookdropFinalizeRequest();
+        request.setSelectAll(true);
+        request.setExcludedIds(List.of(3L));
+        request.setDefaultLibraryId(1L);
+        request.setDefaultPathId(1L);
+
+        when(bookdropFileRepository.findAllExcludingIdsFlat(anyList())).thenReturn(List.of(1L, 2L));
+        when(bookdropFileRepository.findAllById(anyList())).thenReturn(Collections.emptyList()); // Mock chunk processing
+
+        bookDropService.finalizeImport(request);
+
+        verify(bookdropFileRepository).findAllExcludingIdsFlat(List.of(3L));
+        verify(bookdropFileRepository, never()).findAllIds();
+    }
+
+    @Test
     void discardSelectedFiles_WhenSelectAllFalse_ShouldDeleteOnlySelected() {
         List<Long> selectedIds = List.of(1L);
         when(bookdropFileRepository.findAllById(selectedIds)).thenReturn(List.of(bookdropFileEntity));
@@ -379,6 +433,9 @@ class BookDropServiceTest {
 
     @Test
     void finalizeImport_WhenSourceFileDoesNotExist_ShouldDeleteFromDB() throws Exception {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
         BookdropFinalizeRequest request = new BookdropFinalizeRequest();
         request.setSelectAll(true);
         request.setDefaultLibraryId(1L);
@@ -418,6 +475,9 @@ class BookDropServiceTest {
 
     @Test
     void finalizeImport_WhenIOExceptionDuringMove_ShouldHandleGracefully() throws Exception {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
         BookdropFinalizeRequest request = new BookdropFinalizeRequest();
         request.setSelectAll(true);
         request.setDefaultLibraryId(1L);
@@ -449,6 +509,9 @@ class BookDropServiceTest {
 
     @Test
     void finalizeImport_WhenProcessingSucceeds_ShouldDeleteSourceFileFromBookdrop() throws Exception {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
         BookdropFinalizeRequest request = new BookdropFinalizeRequest();
         request.setSelectAll(true);
         request.setDefaultLibraryId(1L);
@@ -511,6 +574,9 @@ class BookDropServiceTest {
 
     @Test
     void finalizeImport_WhenProcessingFails_ShouldPreserveSourceFileInBookdrop() throws Exception {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
         BookdropFinalizeRequest.BookdropFinalizeFile finalizeFile = new BookdropFinalizeRequest.BookdropFinalizeFile();
         finalizeFile.setFileId(1L);
         finalizeFile.setLibraryId(1L);
@@ -557,6 +623,9 @@ class BookDropServiceTest {
 
     @Test
     void finalizeImport_WhenMetadataRefreshFails_ShouldPreserveSourceFileInBookdrop() throws Exception {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
         Path sourceFile = tempDir.resolve("metadata-failure-test-book.pdf");
         Files.createFile(sourceFile);
         assertTrue(Files.exists(sourceFile), "Source file should exist");
@@ -614,6 +683,9 @@ class BookDropServiceTest {
 
     @Test
     void finalizeImport_usesEagerPathsQueryForMoveFile() throws Exception {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
         BookdropFinalizeRequest request = new BookdropFinalizeRequest();
         request.setSelectAll(true);
         request.setDefaultLibraryId(1L);
@@ -641,6 +713,9 @@ class BookDropServiceTest {
 
     @Test
     void finalizeImport_usesEagerPathsQueryForReregistration() throws Exception {
+        BookLoreUser user = BookLoreUser.builder().build();
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
         BookdropFinalizeRequest request = new BookdropFinalizeRequest();
         request.setSelectAll(true);
         request.setDefaultLibraryId(1L);
