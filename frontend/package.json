@@ -38,7 +38,7 @@
     "@embedpdf/snippet": "2.15.1",
     "@jsverse/transloco": "^8.4.0",
     "@lucide/angular": "^1.89.0",
-    "@noble/hashes": "^2.4.0",
+    "@noble/hashes": "^2.5.0",
     "@openng/icons": "^1.0.0",
     "@openng/optimus-ui": "^2.2.1",
     "@openng/optimus-ui-themes": "^2.2.1",
