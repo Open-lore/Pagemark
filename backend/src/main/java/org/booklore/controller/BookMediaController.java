@@ -17,6 +17,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaTypeFactory;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
@@ -127,6 +128,7 @@ public class BookMediaController {
     @Operation(summary = "Get bookdrop cover", description = "Retrieve the cover image for a specific bookdrop file.")
     @ApiResponse(responseCode = "200", description = "Bookdrop cover returned successfully")
     @GetMapping("/bookdrop/{bookdropId}/cover")
+    @PreAuthorize("@securityUtil.canAccessBookdrop() or @securityUtil.isAdmin()")
     public ResponseEntity<Resource> getBookdropCover(@Parameter(description = "ID of the bookdrop file") @PathVariable long bookdropId) {
         Resource file = bookDropService.getBookdropCover(bookdropId);
         String contentDisposition = "inline; filename=\"cover.jpg\"; filename*=UTF-8''cover.jpg";
