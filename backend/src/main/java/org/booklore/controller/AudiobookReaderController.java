@@ -94,6 +94,7 @@ public class AudiobookReaderController {
         headers.setContentType(MediaType.parseMediaType(mimeType));
         headers.setContentLength(coverData.length);
         headers.setCacheControl("public, max-age=86400");
+        headers.add("Content-Security-Policy", "default-src 'none'");
 
         return new ResponseEntity<>(coverData, headers, HttpStatus.OK);
     }

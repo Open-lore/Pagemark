@@ -82,6 +82,7 @@ public class BookMediaController {
                         resource -> ResponseEntity.ok()
                                 .contentType(getMediaType(resource))
                                 .cacheControl(IMAGE_CACHE)
+                                .header("Content-Security-Policy", "default-src 'none'")
                                 .body(resource)
                 )
                 .orElseGet(() -> ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build());
