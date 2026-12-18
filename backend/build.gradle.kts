@@ -168,6 +168,8 @@ dependencies {
     // --- XML Support (JAXB) ---
     implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.6")
     runtimeOnly("org.glassfish.jaxb:jaxb-runtime:4.0.10")
+    runtimeOnly("org.glassfish.jaxb:jaxb-core:4.0.10")
+    runtimeOnly("org.glassfish.jaxb:txw2:4.0.10")
 
     // --- Template Engine ---
     implementation("org.freemarker:freemarker:2.3.35")
