@@ -45,25 +45,30 @@ export class AppPageHeaderComponent {
   readonly isStuck = this.stuck.asReadonly();
 
   readonly pageHeader = input<PageHeader | null>(null);
+  readonly inlineControls = input(false, {transform: booleanAttribute});
+  readonly titleInTrail = input(false, {transform: booleanAttribute});
   readonly stuckHairline = input(true, {transform: booleanAttribute});
   readonly tabChange = output<string>();
 
   readonly leadMedia = contentChild<TemplateRef<unknown>>('pageHeaderLead');
   readonly meta = contentChild<TemplateRef<unknown>>('pageHeaderMeta');
   readonly breadcrumbs = computed(() => this.pageHeader()?.breadcrumbs ?? []);
+  readonly trailTitle = computed(() => (this.titleInTrail() ? this.pageHeader()?.title : undefined));
+  readonly hasTrail = computed(() => this.breadcrumbs().length > 0 || !!this.trailTitle());
   readonly hasTitleBlock = computed(
-    () => !!this.pageHeader()?.title || !!this.leadMedia() || !!this.meta(),
+    () => !this.titleInTrail() && (!!this.pageHeader()?.title || !!this.leadMedia() || !!this.meta()),
   );
   readonly leadVariant = computed<'none' | 'trail' | 'title' | 'stacked'>(() => {
-    const trail = this.breadcrumbs().length > 0;
+    const trail = this.hasTrail();
     const title = this.hasTitleBlock();
     if (trail && title) return 'stacked';
     if (trail) return 'trail';
     if (title) return 'title';
     return 'none';
   });
-  readonly leadInBar = computed(() => this.leadVariant() !== 'none' && !this.isMobile());
-  readonly leadAboveBar = computed(() => this.leadVariant() !== 'none' && this.isMobile());
+  private readonly splitLead = computed(() => this.isMobile() && !this.inlineControls());
+  readonly leadInBar = computed(() => this.leadVariant() !== 'none' && !this.splitLead());
+  readonly leadAboveBar = computed(() => this.leadVariant() !== 'none' && this.splitLead());
   readonly trailOwnRow = computed(() => this.leadInBar() && this.leadVariant() === 'stacked');
   readonly hasTabs = computed(() => (this.pageHeader()?.tabs?.length ?? 0) > 0);
   readonly barCollapsible = computed(() => !this.leadInBar() && !this.hasTabs());
@@ -71,42 +76,43 @@ export class AppPageHeaderComponent {
 
   readonly leadAboveClass = computed(() =>
     cn(
+      'pt-4',
       this.leadVariant() === 'trail' && 'flex items-center',
       this.leadVariant() === 'stacked' && 'flex flex-col gap-0.5',
-      this.leadVariant() === 'title' ? 'pt-5' : 'pt-3',
     ),
   );
   readonly leadPrincipalClass = computed(() =>
     cn(
       'grow-[999] basis-0',
-      this.leadVariant() === 'trail' ? 'flex items-center min-w-[14rem]' : 'min-w-[20rem]',
+      this.leadVariant() === 'trail' && 'flex min-h-9 items-center',
+      this.inlineControls() ? 'min-w-0' : this.leadVariant() === 'trail' ? 'min-w-[14rem]' : 'min-w-[20rem]',
     ),
   );
   readonly rowClass = computed(() => {
     const collapseWhenEmpty = this.leadInBar() ? null : 'has-[>.app-page-header-controls:empty]:hidden';
-    if (this.isMobile()) return cn('flex min-w-0 items-center py-2.5', collapseWhenEmpty);
-    const pbForTabs = this.hasTabs() ? 'pb-2' : null;
-    switch (this.leadVariant()) {
-      case 'trail':
-        return cn('flex flex-wrap items-center gap-x-6 gap-y-2 py-5', pbForTabs, collapseWhenEmpty);
-      case 'stacked':
-        return cn('flex flex-wrap items-start gap-x-6 gap-y-4 pt-0.5 pb-5', pbForTabs, collapseWhenEmpty);
-      default:
-        return cn('flex flex-wrap items-center gap-x-6 gap-y-4 pt-5', pbForTabs ?? 'pb-5', collapseWhenEmpty);
-    }
+    const hairline =
+      !this.hasTabs() && this.stuck() && this.stuckHairline() &&
+      'shadow-[0_1px_0_0_color-mix(in_srgb,var(--color-border)_70%,transparent)]';
+    if (this.splitLead()) return cn('flex min-w-0 items-center py-2.5', collapseWhenEmpty, hairline);
+    return cn(
+      'flex flex-wrap gap-x-6 gap-y-4',
+      this.trailOwnRow() ? 'items-start pt-0.5' : 'items-center pt-5 mobile-shell:pt-4',
+      this.hasTabs() ? 'pb-2' : 'pb-5 mobile-shell:pb-4',
+      collapseWhenEmpty,
+      hairline,
+    );
   });
   readonly stickyRegionClass = computed(() =>
     cn(
-      'app-page-header-sticky-region sticky z-30 bg-page -mx-4 px-4 md:-mx-8 md:px-8',
+      'app-page-header-sticky-region top-0 z-30 bg-page -mx-4 px-4 mobile-shell:top-[var(--mobile-topbar-height)] md:-mx-8 md:px-8',
+      !this.inlineControls() && 'sticky',
+      this.leadAboveBar() && this.leadVariant() === 'trail' && '-mt-2',
       !this.hasTabs() && '-mb-4 md:-mb-6',
-      !this.hasTabs() && this.stuck() && this.stuckHairline() &&
-        'shadow-[0_1px_0_0_color-mix(in_srgb,var(--color-border)_70%,transparent)]',
-      this.isMobile() ? 'top-[var(--mobile-topbar-height)]' : 'top-0',
       this.barCollapsible() && 'has-[.app-page-header-controls:empty]:hidden',
     ),
   );
 
-  private readonly leadAboveRef = viewChild<ElementRef<HTMLElement>>('leadAbove');
+  private readonly leadRef = viewChild<ElementRef<HTMLElement>>('lead');
   private readonly stickyRegionRef = viewChild<ElementRef<HTMLElement>>('stickyRegion');
   private readonly stuckSentinelRef = viewChild<ElementRef<HTMLElement>>('stuckSentinel');
 
@@ -119,7 +125,7 @@ export class AppPageHeaderComponent {
 
     afterRenderEffect(() => {
       this.isMobile();
-      const lead = this.leadAboveRef()?.nativeElement;
+      const lead = this.leadRef()?.nativeElement;
       const sentinel = this.stuckSentinelRef()?.nativeElement;
       leadObserver?.disconnect();
       stuckObserver?.disconnect();
@@ -163,13 +169,14 @@ export class AppPageHeaderComponent {
     let sizeObserver: ResizeObserver | null = null;
     afterRenderEffect(() => {
       this.isMobile();
+      const pinned = !this.inlineControls();
       const region = this.stickyRegionRef()?.nativeElement;
       sizeObserver?.disconnect();
       if (!region || typeof ResizeObserver === 'undefined') return;
       const target = region.closest<HTMLElement>('.app-page') ?? region;
       const publish = () => {
         const top = parseFloat(getComputedStyle(region).top) || 0;
-        target.style.setProperty('--page-stuck-offset', `${top + region.offsetHeight}px`);
+        target.style.setProperty('--page-stuck-offset', `${top + (pinned ? region.offsetHeight : 0)}px`);
       };
       sizeObserver = new ResizeObserver(publish);
       sizeObserver.observe(region, {box: 'border-box'});

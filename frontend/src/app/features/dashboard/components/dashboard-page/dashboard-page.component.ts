@@ -9,6 +9,7 @@ import {UserService} from '../../../settings/user-management/user.service';
 import {BrowseCardSizeMenuItemsComponent} from '../../../../shared/browse/card-size-menu-items.component';
 import {ArtworkRevealGroupDirective} from '../../../../shared/components/cover/artwork-reveal-group.directive';
 import {AppPageHeaderComponent} from '../../../../shared/layout/page-header/app.page-header.component';
+import {HeaderToolbarComponent} from '../../../../shared/layout/page-header/header-toolbar.component';
 import {type PageHeader} from '../../../../shared/layout/page-header/page-header.service';
 import {LayoutService} from '../../../../shared/layout/layout.service';
 import {CoverScalePreferenceService} from '../../../../shared/service/cover-scale-preference.service';
@@ -35,6 +36,7 @@ import {DashboardRowListComponent} from '../dashboard-row-list/dashboard-row-lis
     AppMenuSeparatorComponent,
     AppMenuTriggerDirective,
     AppPageHeaderComponent,
+    HeaderToolbarComponent,
     ArtworkRevealGroupDirective,
     BookMenuComponent,
     BrowseCardSizeMenuItemsComponent,
@@ -44,17 +46,20 @@ import {DashboardRowListComponent} from '../dashboard-row-list/dashboard-row-lis
     TranslocoPipe,
   ],
   template: `
-    <div appArtworkRevealGroup class="app-page">
-      <app-page-header [pageHeader]="pageHeader()">
+    <div appArtworkRevealGroup class="app-page app-page-full">
+      <app-page-header [pageHeader]="pageHeader()" inlineControls>
         @if (desktop()) {
           <ng-container>
-            <app-button
-              variant="ghost"
-              iconOnly
-              [ariaLabel]="'browse.moreActions' | transloco"
-              [appMenuTriggerFor]="moreMenu">
-              <svg lucideEllipsis aria-hidden="true"></svg>
-            </app-button>
+            <app-header-toolbar>
+              <app-button
+                appHeaderToolbarMore
+                variant="ghost"
+                iconOnly
+                [ariaLabel]="'browse.moreActions' | transloco"
+                [appMenuTriggerFor]="moreMenu">
+                <svg lucideEllipsis aria-hidden="true"></svg>
+              </app-button>
+            </app-header-toolbar>
             <app-menu #moreMenu [ariaLabel]="'browse.moreActions' | transloco">
               <app-browse-card-size-menu-items
                 [smallerDisabled]="coverScale.scaleFactor() <= coverScale.MIN_SCALE"

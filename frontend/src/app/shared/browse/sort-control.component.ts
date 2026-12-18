@@ -45,11 +45,11 @@ export class BrowseSortControlComponent<Key extends string> {
   readonly shuffleRequested = output();
   readonly sortDefaultSaved = output<readonly BrowseSortTerm<Key>[]>();
 
-  protected readonly sortGroupClass = connectedGroupClass;
-  protected readonly sortFieldButtonClass = computed(() => connectedItemClass({
+  protected readonly sortGroupClass = `${connectedGroupClass} min-w-0`;
+  protected readonly sortFieldButtonClass = computed(() => `${connectedItemClass({
     first: true,
     last: !this.activeSortHasSecondaryAction(),
-  }));
+  })} max-w-full`);
   protected readonly sortDirectionButtonClass = connectedItemClass({first: false, last: true});
 
   protected readonly commonOptions = computed(() =>

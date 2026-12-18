@@ -1,5 +1,5 @@
 <div [class]="layoutClasses().page">
-  <app-page-header [pageHeader]="header()" [stuckHairline]="false">
+  <app-page-header [pageHeader]="header()" [titleInTrail]="breadcrumbs().length > 0" [stuckHairline]="false">
     @if (page().mobileSelectMode()) {
       <app-browse-select-mode-controls
         [count]="page().selection.count()"

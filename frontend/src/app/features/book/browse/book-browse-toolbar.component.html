@@ -1,49 +1,51 @@
-<app-radio-group
-  class="hidden sm:block"
-  variant="segmented"
-  size="md"
-  [ariaLabel]="'browse.toolbar.viewMode' | transloco"
-  [options]="[
-    {value: 'grid', label: ('book.viewMode.grid' | transloco), icon: gridIcon},
-    {value: 'table', label: ('book.viewMode.table' | transloco), icon: tableIcon}
-  ]"
-  [value]="viewMode()"
-  (valueChange)="onViewModeValue($event)" />
+<app-header-toolbar>
+  <app-radio-group
+    class="hidden sm:block"
+    variant="segmented"
+    size="md"
+    [ariaLabel]="'browse.toolbar.viewMode' | transloco"
+    [options]="[
+      {value: 'grid', label: ('book.viewMode.grid' | transloco), icon: gridIcon},
+      {value: 'table', label: ('book.viewMode.table' | transloco), icon: tableIcon}
+    ]"
+    [value]="viewMode()"
+    (valueChange)="onViewModeValue($event)" />
 
-<app-browse-sort-control
-  [sortOptions]="sortOptions()"
-  [(sortTerms)]="sortTerms"
-  [sortField]="sortField"
-  [saveDefaultFor]="saveDefaultFor()"
-  (shuffleRequested)="shuffleRequested.emit()"
-  (sortDefaultSaved)="sortDefaultSaved.emit($event)" />
+  <app-browse-sort-control
+    [sortOptions]="sortOptions()"
+    [(sortTerms)]="sortTerms"
+    [sortField]="sortField"
+    [saveDefaultFor]="saveDefaultFor()"
+    (shuffleRequested)="shuffleRequested.emit()"
+    (sortDefaultSaved)="sortDefaultSaved.emit($event)" />
 
-<app-button
-  variant="soft"
-  [label]="'browse.filter' | transloco"
-  [ariaExpanded]="filtersOpen()"
-  (clicked)="filtersToggle.emit()">
-  <svg
-    lucideFunnel
-    [attr.fill]="filtersOpen() ? 'currentColor' : 'none'"
-    aria-hidden="true"></svg>
-</app-button>
+  <app-button
+    variant="soft"
+    [label]="'browse.filter' | transloco"
+    [ariaExpanded]="filtersOpen()"
+    (clicked)="filtersToggle.emit()">
+    <svg
+      lucideFunnel
+      [attr.fill]="filtersOpen() ? 'currentColor' : 'none'"
+      aria-hidden="true"></svg>
+  </app-button>
 
-<app-button
-  class="sm:hidden"
-  variant="soft"
-  [label]="'common.select' | transloco"
-  (clicked)="mobileSelectToggle.emit()" />
+  <app-button
+    class="sm:hidden"
+    variant="soft"
+    [label]="'common.select' | transloco"
+    (clicked)="mobileSelectToggle.emit()" />
 
-<span class="hidden h-6 w-px bg-border sm:block" aria-hidden="true"></span>
-<app-button
-  class="ml-auto sm:ml-0"
-  variant="ghost"
-  iconOnly
-  [ariaLabel]="'browse.moreActions' | transloco"
-  [appMenuTriggerFor]="moreMenu">
-  <svg lucideEllipsis aria-hidden="true"></svg>
-</app-button>
+  <app-button
+    appHeaderToolbarMore
+    variant="ghost"
+    iconOnly
+    [ariaLabel]="'browse.moreActions' | transloco"
+    [appMenuTriggerFor]="moreMenu">
+    <svg lucideEllipsis aria-hidden="true"></svg>
+  </app-button>
+</app-header-toolbar>
+
 <app-menu #moreMenu [ariaLabel]="'browse.moreActions' | transloco">
   <app-menu-section class="hidden sm:block">{{ 'browse.toolbar.viewMode' | transloco }}</app-menu-section>
   @if (viewMode() === 'grid') {

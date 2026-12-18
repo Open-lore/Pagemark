@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest';
 
 import {
   bookBrowseScope,
+  bookBrowseScopeBreadcrumbs,
   bookBrowseScopeHiddenFacetKeys,
 } from './book-browse-scope';
 
@@ -32,5 +33,16 @@ describe('bookBrowseScopeHiddenFacetKeys', () => {
       titleKey: 'row',
       facets: {read_status: {include: [], exclude: ['READ']}, file_type: {include: ['EPUB'], exclude: []}},
     })).toEqual(new Set(['read_status', 'file_type']));
+  });
+});
+
+describe('bookBrowseScopeBreadcrumbs', () => {
+  it('points a dashboard row back to the dashboard and leaves other scopes without a trail', () => {
+    const translate = (key: string) => `t:${key}`;
+
+    expect(bookBrowseScopeBreadcrumbs({kind: 'dashboardRow', titleKey: 'row', facets: {}}, translate))
+      .toEqual([{label: 't:dashboard.main.pageTitle', commands: ['/dashboard']}]);
+    expect(bookBrowseScopeBreadcrumbs(bookBrowseScope(convertToParamMap({libraryId: '3'}), {}), translate)).toEqual([]);
+    expect(bookBrowseScopeBreadcrumbs(null, translate)).toEqual([]);
   });
 });

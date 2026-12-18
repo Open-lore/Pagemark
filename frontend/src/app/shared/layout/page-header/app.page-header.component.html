@@ -1,10 +1,14 @@
 <ng-template #trailTpl>
-  <app-page-header-breadcrumbs [breadcrumbs]="breadcrumbs()" [mobile]="isMobile()" [dropCurrent]="leadVariant() === 'stacked'" />
+  <app-page-header-breadcrumbs
+    [breadcrumbs]="breadcrumbs()"
+    [current]="trailTitle()"
+    [count]="pageHeader()?.count"
+    [mobile]="isMobile()" />
 </ng-template>
 
 <ng-template #titleBlockTpl>
   @if (hasTitleBlock() && pageHeader(); as currentHeader) {
-    <div class="flex min-w-0 items-center gap-3">
+    <div class="flex min-h-9 min-w-0 items-center gap-3">
       @if (leadMedia(); as lead) {
         <div class="shrink-0"><ng-container [ngTemplateOutlet]="lead" /></div>
       }
@@ -32,7 +36,7 @@
 </ng-template>
 
 <ng-template #identity>
-  @if (breadcrumbs().length) {
+  @if (hasTrail()) {
     <ng-container [ngTemplateOutlet]="trailTpl" />
   }
   <ng-container [ngTemplateOutlet]="titleBlockTpl" />
@@ -40,21 +44,23 @@
 
 @if (pageHeader(); as currentHeader) {
   @if (leadAboveBar()) {
-    <div #leadAbove [class]="leadAboveClass()">
+    <div #lead [class]="leadAboveClass()">
       <ng-container [ngTemplateOutlet]="identity" />
     </div>
   }
 
-  <div #stuckSentinel aria-hidden="true" class="h-0 -mb-4 md:-mb-6"></div>
+  @if (!inlineControls()) {
+    <div #stuckSentinel aria-hidden="true" class="h-0 -mb-4 md:-mb-6"></div>
+  }
   <div #stickyRegion [class]="stickyRegionClass()">
     @if (trailOwnRow()) {
-      <div class="pt-5">
+      <div class="pt-5 mobile-shell:pt-4">
         <ng-container [ngTemplateOutlet]="trailTpl" />
       </div>
     }
     <div [class]="rowClass()">
       @if (leadInBar()) {
-        <div [class]="leadPrincipalClass()">
+        <div #lead [class]="leadPrincipalClass()">
           @if (trailOwnRow()) {
             <ng-container [ngTemplateOutlet]="titleBlockTpl" />
           } @else {
