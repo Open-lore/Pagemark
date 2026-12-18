@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing';
 import {HttpTestingController, TestRequest} from '@angular/common/http/testing';
-import {BehaviorSubject, map} from 'rxjs';
+import {BehaviorSubject, map, of} from 'rxjs';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {TranslocoService} from '@jsverse/transloco';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
@@ -37,9 +37,9 @@ describe('MetadataManagerComponent', () => {
         BookMetadataManageService,
         {provide: AuthService, useValue: createAuthServiceStub()},
         {provide: PageTitleService, useValue: {setPageTitle}},
-        {provide: TranslocoService, useValue: {translate}},
+        {provide: TranslocoService, useValue: {translate, langChanges$: of('en'), getActiveLang: () => 'en'}},
         {provide: MessageService, useValue: {add}},
-        {provide: ActivatedRoute, useValue: {queryParamMap: queryParams$.pipe(map(convertToParamMap))}},
+        {provide: ActivatedRoute, useValue: {queryParamMap: queryParams$.pipe(map(convertToParamMap)), snapshot: {queryParamMap: convertToParamMap({})}}},
         {provide: Router, useValue: {navigate}},
       ]
     });
@@ -139,7 +139,6 @@ describe('MetadataManagerComponent', () => {
 
   it('leaves a newly opened tab alone when an earlier delete finishes', async () => {
     const component = createComponent();
-    component.ngOnInit();
     expectFacetPage(0).flush(facetResponse([['Alice', 3]], false));
     await settle(component);
     component.setRowSelected({value: 'Alice', count: 3}, true);
@@ -159,40 +158,30 @@ describe('MetadataManagerComponent', () => {
     expect(component.selectedItems()).toEqual([{value: 'Zebra', count: 1}]);
   });
 
-  it('tracks valid and invalid tabs from query params and updates the page title', () => {
+  it('follows the tab in the query params, falling back to authors, and titles the page', () => {
     queryParams$.next({tab: 'tags'});
 
     const component = createComponent();
-    component.ngOnInit();
+    TestBed.tick();
 
-    expect(component.activeTab()).toBe('tags');
+    expect(component.tab.active()).toBe('tags');
     expect(setPageTitle).toHaveBeenCalledWith('translated:metadata.manager.title: translated:metadata.manager.tabs.tag');
 
     queryParams$.next({tab: 'invalid'});
 
-    expect(component.activeTab()).toBe('authors');
-    expect(navigate).toHaveBeenCalledWith([], {
-      relativeTo: expect.anything(),
-      queryParams: {tab: 'authors'},
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    expect(component.tab.active()).toBe('authors');
   });
 
-  it('navigates when a tab is selected', () => {
+  it('replaces the tab query param when a tab is selected', () => {
     const component = createComponent();
-    component.ngOnInit();
-    navigate.mockClear();
-    setPageTitle.mockClear();
 
-    component.selectTab('categories');
+    component.tab.select('categories');
 
-    expect(component.activeTab()).toBe('categories');
-    expect(setPageTitle).toHaveBeenCalledWith('translated:metadata.manager.title: translated:metadata.manager.tabs.genre');
     expect(navigate).toHaveBeenCalledWith([], {
       relativeTo: expect.anything(),
       queryParams: {tab: 'categories'},
       queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   });
 });
