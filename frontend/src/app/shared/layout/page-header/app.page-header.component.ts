@@ -14,6 +14,7 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
+import {CdkScrollable} from '@angular/cdk/scrolling';
 import {NgTemplateOutlet} from '@angular/common';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {cn} from '../../ui/cn';
@@ -39,6 +40,7 @@ export class AppPageHeaderComponent {
   private readonly layoutService = inject(LayoutService);
   private readonly pageHeaderService = inject(PageHeaderService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly scroller = inject(CdkScrollable, {optional: true})?.getElementRef().nativeElement;
 
   readonly isMobile = computed(() => !this.layoutService.isDesktop());
   private readonly stuck = signal(false);
@@ -189,5 +191,11 @@ export class AppPageHeaderComponent {
     const header = this.pageHeader();
     if (!header || tabId === undefined || tabId === header.selectedTabId) return;
     this.tabChange.emit(tabId);
+    if (this.scroller) {
+      this.scroller.scrollTop = 0;
+    }
+    if (typeof window !== 'undefined' && window.scrollY > 0) {
+      window.scrollTo(0, 0);
+    }
   }
 }

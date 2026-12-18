@@ -16,7 +16,6 @@ import {
   viewChildren,
 } from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {ActivatedRoute, Router} from '@angular/router';
 import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {LucideEllipsis} from '@lucide/angular';
 
@@ -33,6 +32,7 @@ import {AppMenuTriggerDirective} from '../../../shared/ui/menu/app-menu-trigger.
 import {AppSelectComponent} from '../../../shared/ui/select/app-select.component';
 import {type SelectOption} from '../../../shared/ui/select/app-select.options';
 import {AppTabContentDirective, AppTabPanelDirective, AppTabsDirective} from '../../../shared/ui/tabs/app-tabs.directives';
+import {injectQueryTab} from '../../../shared/ui/tabs/query-tab';
 import {EMPTY_FACET_SELECTION} from '../../book/data/book-query-params';
 import {LibraryService} from '../../book/service/library.service';
 import {UserService} from '../../settings/user-management/user.service';
@@ -103,8 +103,6 @@ export class StatsPageComponent implements StatsContext {
   private readonly applicationRef = inject(ApplicationRef);
   private readonly injector = inject(Injector);
   private readonly liveAnnouncer = inject(LiveAnnouncer);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly currentUser = inject(UserService).currentUser;
   private readonly libraries = inject(LibraryService).libraries;
@@ -112,9 +110,6 @@ export class StatsPageComponent implements StatsContext {
   private readonly configTrigger = viewChild.required<unknown, ElementRef<HTMLElement>>('configTrigger', {read: ElementRef});
   private readonly activeLang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
-  });
-  private readonly queryParamMap = toSignal(this.route.queryParamMap, {
-    initialValue: this.route.snapshot.queryParamMap,
   });
 
   protected readonly permittedTabs = computed<readonly StatsPageId[]>(() => {
@@ -127,13 +122,9 @@ export class StatsPageComponent implements StatsContext {
 
   protected readonly hasTabs = computed(() => this.permittedTabs().length > 1);
 
-  protected readonly pageId = computed<StatsPageId>(() => {
-    const permitted = this.permittedTabs();
-    const requested = this.queryParamMap().get('tab');
-    return permitted.find((tab) => tab === requested) ?? permitted.at(0) ?? 'library';
-  });
+  protected readonly tab = injectQueryTab(this.permittedTabs, 'library');
 
-  protected readonly config = computed(() => STATS_PAGES[this.pageId()]);
+  protected readonly config = computed(() => STATS_PAGES[this.tab.active()]);
 
   private readonly timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   protected readonly selectedLibrary = signal<LibraryChoice>('all');
@@ -164,7 +155,7 @@ export class StatsPageComponent implements StatsContext {
     }),
   };
 
-  protected readonly grid = computed(() => this.grids[this.pageId()]);
+  protected readonly grid = computed(() => this.grids[this.tab.active()]);
 
   protected readonly isEditing = signal(false);
 
@@ -185,7 +176,7 @@ export class StatsPageComponent implements StatsContext {
           id,
           label: this.transloco.translate(STATS_PAGES[id].tabLabelKey),
         })),
-        selectedTabId: this.pageId(),
+        selectedTabId: this.tab.active(),
       };
     }
     const user = this.currentUser();
@@ -199,15 +190,6 @@ export class StatsPageComponent implements StatsContext {
     effect(() => {
       this.activeLang();
       pageTitle.setPageTitle(this.transloco.translate(this.config().documentTitleKey));
-    });
-  }
-
-  protected selectTab(tabId: string): void {
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: {tab: tabId},
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
     });
   }
 
