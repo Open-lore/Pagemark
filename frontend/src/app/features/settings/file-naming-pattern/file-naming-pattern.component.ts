@@ -45,15 +45,17 @@ export class FileNamingPatternComponent {
   private readonly hasUserEditedDefaultPattern = signal(false);
   readonly defaultPattern = signal('');
 
-  private readonly syncDefaultPatternEffect = effect(() => {
-    const uploadPattern = this.appSettingsService.appSettings()?.uploadPattern ?? '';
-    if (this.hasUserEditedDefaultPattern()) {
-      return;
-    }
+  constructor() {
+    effect(() => {
+      const uploadPattern = this.appSettingsService.appSettings()?.uploadPattern ?? '';
+      if (this.hasUserEditedDefaultPattern()) {
+        return;
+      }
 
-    this.defaultPattern.set(uploadPattern);
-    this.defaultErrorMessage = this.getDefaultPatternError(uploadPattern);
-  });
+      this.defaultPattern.set(uploadPattern);
+      this.defaultErrorMessage = this.getDefaultPatternError(uploadPattern);
+    });
+  }
 
   get libraries(): Library[] {
     return this.libraryService.libraries();

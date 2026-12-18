@@ -2,7 +2,6 @@ import {inject, Service} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {firstValueFrom, Observable} from 'rxjs';
 import {API_CONFIG} from '../config/api-config';
-import {AppSettingsService} from '../../shared/service/app-settings.service';
 import {DigestService} from './digest.service';
 
 interface OidcPkceState {
@@ -22,7 +21,6 @@ interface OidcTokenResponse {
 export class OidcService {
 
   private readonly http = inject(HttpClient);
-  private readonly appSettingsService = inject(AppSettingsService);
   private readonly digest = inject(DigestService);
 
   generatePkce() {

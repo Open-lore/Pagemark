@@ -68,20 +68,23 @@ export class ShelfAssignerComponent {
     return this.sortShelves(filteredShelves);
   });
   private hasInitializedSelectedShelves = false;
-  private readonly initializeSelectedShelvesEffect = effect(() => {
-    if (this.isMultiBooks || this.hasInitializedSelectedShelves || !this.book.shelves?.length) {
-      return;
-    }
 
-    const selectedShelves = this.shelves().filter(shelf =>
-      this.book.shelves?.some(bookShelf => bookShelf.id === shelf.id)
-    );
+  constructor() {
+    effect(() => {
+      if (this.isMultiBooks || this.hasInitializedSelectedShelves || !this.book.shelves?.length) {
+        return;
+      }
 
-    if (selectedShelves.length > 0 || this.shelfService.shelves().length > 0) {
-      this.selectedShelves = selectedShelves;
-      this.hasInitializedSelectedShelves = true;
-    }
-  });
+      const selectedShelves = this.shelves().filter(shelf =>
+        this.book.shelves?.some(bookShelf => bookShelf.id === shelf.id)
+      );
+
+      if (selectedShelves.length > 0 || this.shelfService.shelves().length > 0) {
+        this.selectedShelves = selectedShelves;
+        this.hasInitializedSelectedShelves = true;
+      }
+    });
+  }
 
   updateBooksShelves(): void {
     const idsToAssign = new Set<number | undefined>(this.selectedShelves.map(shelf => shelf.id));

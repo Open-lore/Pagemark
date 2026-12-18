@@ -41,15 +41,17 @@ export class MetadataSettingsComponent {
 
   private hasHydrated = false;
 
-  private readonly syncSettingsEffect = effect(() => {
-    const settings = this.appSettingsService.appSettings();
-    if (!settings || this.hasHydrated) {
-      return;
-    }
+  constructor() {
+    effect(() => {
+      const settings = this.appSettingsService.appSettings();
+      if (!settings || this.hasHydrated) {
+        return;
+      }
 
-    this.initializeSettings(settings);
-    this.hasHydrated = true;
-  });
+      this.initializeSettings(settings);
+      this.hasHydrated = true;
+    });
+  }
 
   onMetadataDownloadOnBookdropToggle(checked: boolean): void {
     this.form.controls.metadataDownloadOnBookdrop.setValue(checked, {emitEvent: false});

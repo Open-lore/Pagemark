@@ -103,29 +103,6 @@ export class AuthorDetailComponent implements OnInit {
     fillItemWidth: true,
   });
 
-  private readonly trackGridOffset = effect(onCleanup => {
-    const scroller = this.tabPanels()?.nativeElement;
-    const header = this.authorHeader()?.nativeElement;
-    const grid = this.gridContent()?.nativeElement;
-    if (!scroller || !header || !grid) {
-      return;
-    }
-    const observer = new ResizeObserver(() => this.gridOffset.set(Math.round(
-      grid.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
-    )));
-    observer.observe(header);
-    onCleanup(() => observer.disconnect());
-  });
-
-  private readonly loadPagesInView = effect(() => {
-    const virtualItems = this.virtualGrid.virtualizer.getVirtualItems();
-    const first = virtualItems.at(0);
-    const last = virtualItems.at(-1);
-    if (first && last) {
-      untracked(() => this.results.onRenderedRange({start: first.index, end: last.index}));
-    }
-  });
-
   get photoUrl(): string {
     const author = this.authorQuery.data();
     if (!author) return '';
@@ -138,6 +115,29 @@ export class AuthorDetailComponent implements OnInit {
   }
 
   constructor() {
+    effect(onCleanup => {
+      const scroller = this.tabPanels()?.nativeElement;
+      const header = this.authorHeader()?.nativeElement;
+      const grid = this.gridContent()?.nativeElement;
+      if (!scroller || !header || !grid) {
+        return;
+      }
+      const observer = new ResizeObserver(() => this.gridOffset.set(Math.round(
+        grid.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+      )));
+      observer.observe(header);
+      onCleanup(() => observer.disconnect());
+    });
+
+    effect(() => {
+      const virtualItems = this.virtualGrid.virtualizer.getVirtualItems();
+      const first = virtualItems.at(0);
+      const last = virtualItems.at(-1);
+      if (first && last) {
+        untracked(() => this.results.onRenderedRange({start: first.index, end: last.index}));
+      }
+    });
+
     effect(() => {
       const author = this.authorQuery.data();
       if (author) {

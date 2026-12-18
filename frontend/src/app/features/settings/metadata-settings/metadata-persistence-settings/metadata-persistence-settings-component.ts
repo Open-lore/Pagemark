@@ -44,21 +44,23 @@ export class MetadataPersistenceSettingsComponent {
     }),
   });
 
-  private readonly syncSettingsEffect = effect(() => {
-    const settings = this.appSettingsService.appSettings();
-    if (!settings) {
-      return;
-    }
+  constructor() {
+    effect(() => {
+      const settings = this.appSettingsService.appSettings();
+      if (!settings) {
+        return;
+      }
 
-    this.isNetworkStorage = settings.diskType !== 'LOCAL';
-    this.updateNetworkStorageState();
+      this.isNetworkStorage = settings.diskType !== 'LOCAL';
+      this.updateNetworkStorageState();
 
-    if (this.form.dirty) {
-      return;
-    }
+      if (this.form.dirty) {
+        return;
+      }
 
-    this.initializeSettings(settings);
-  });
+      this.initializeSettings(settings);
+    });
+  }
 
   get metadataPersistence(): MetadataPersistenceSettings {
     return this.form.getRawValue();

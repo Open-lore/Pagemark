@@ -331,10 +331,6 @@ export class AppMenuComponent {
     return parent ? parent.rootPanel() : this;
   }
 
-  private sheetPane(): HTMLElement | null {
-    return this.overlayIsSheet && this.overlayRef?.hasAttached() ? this.overlayRef.overlayElement : null;
-  }
-
   private ownItems(): readonly AppMenuAriaItemDirective[] {
     return this.items().filter((item) => item.parent === this.menu);
   }
@@ -389,7 +385,8 @@ export class AppMenuComponent {
   }
 
   private attachToSheetPane(): void {
-    const pane = this.rootPanel().sheetPane();
+    const root = this.rootPanel();
+    const pane = root.overlayIsSheet && root.overlayRef?.hasAttached() ? root.overlayRef.overlayElement : null;
     if (!pane) return;
     const el = this.host.nativeElement;
     this.pushReturnParent = el.parentNode;

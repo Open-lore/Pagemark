@@ -45,12 +45,14 @@ export class MetadataMatchWeightsComponent {
   isSaving = false;
   isRecalculating = false;
 
-  private readonly syncSettingsEffect = effect(() => {
-    const settings = this.appSettingsService.appSettings();
-    if (settings?.metadataMatchWeights) {
-      this.patchPristineControls(settings.metadataMatchWeights);
-    }
-  });
+  constructor() {
+    effect(() => {
+      const settings = this.appSettingsService.appSettings();
+      if (settings?.metadataMatchWeights) {
+        this.patchPristineControls(settings.metadataMatchWeights);
+      }
+    });
+  }
 
   private buildForm(): FormGroup {
     return this.fb.group(Object.fromEntries(

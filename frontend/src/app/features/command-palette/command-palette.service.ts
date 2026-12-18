@@ -1,5 +1,4 @@
 import { computed, inject, Service, signal } from '@angular/core';
-import { MessageService } from '@openng/optimus-ui/api';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
@@ -53,7 +52,6 @@ export class CommandPaletteService {
   private readonly bookDialogHelperService = inject(BookDialogHelperService);
   private readonly customSvgService = inject(CustomSvgService);
   private readonly urlHelper = inject(UrlHelperService);
-  private readonly messageService = inject(MessageService);
 
   private readonly _isOpen = signal(false);
   readonly isOpen = this._isOpen.asReadonly();

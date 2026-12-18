@@ -93,8 +93,7 @@ export class SettingsComponent implements OnInit {
   }
 
   constructor() {
-    const pageTitle = inject(PageTitleService);
-    pageTitle.setPageTitle('Settings');
+    this.pageTitle.setPageTitle('Settings');
 
     effect(() => {
       const active = this._activeTab();

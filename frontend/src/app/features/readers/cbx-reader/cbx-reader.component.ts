@@ -189,7 +189,6 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
   private slideshowTimer: ReturnType<typeof setInterval> | null = null;
 
   // Double-tap zoom
-  private readonly lastTapTime = 0;
   /** Infinite scroll: fit mode to restore on the next double-tap. */
   private originalFitMode: CbxFitMode | null = null;
   /** Paginated: transient zoom at the tap point. */
