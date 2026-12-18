@@ -1,86 +1,16 @@
 @use "../../../../../assets/layout/styles/layout/variables";
 
-.main-card {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  height: 100%;
-  overflow: hidden;
-  background: var(--color-page);
-
-  @media #{variables.$mobile-shell-media-query} {
-    padding: var(--space-4);
-  }
-}
-
-.header {
-  padding: 1.3125rem;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--p-content-border-color);
-  gap: 0.875rem;
-
-  @media #{variables.$mobile-shell-media-query} {
-    padding: 0.875rem;
-  }
-}
-
-.header-content {
-  h2 {
-    font-size: 1.0938rem;
-    font-weight: 600;
-    padding-bottom: 0.2188rem;
-    display: flex;
-    align-items: center;
-    gap: 0.4375rem;
-  }
-
-  p {
-    font-size: var(--app-text-sm);
-    color: var(--color-text-secondary);
-
-    strong {
-      color: var(--color-primary);
-    }
-  }
-
-  @media #{variables.$mobile-shell-media-query} {
-    flex-shrink: 1;
-
-    p {
-      display: none;
-    }
-  }
-}
-
-.header-actions {
-  @media #{variables.$mobile-shell-media-query} {
-    display: flex;
-  }
-}
-
-.external-link-icon {
-  color: rgb(2 132 199);
-  cursor: pointer;
-  font-size: 0.7875rem;
-}
-
 .card-body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  overflow: auto;
 }
 
 .loading-overlay {
-  position: absolute;
-  inset: 0;
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 50;
 }
 
 .loading-content {
@@ -103,13 +33,13 @@
 }
 
 .controls-section {
-  padding: 0.875rem;
+  padding: 0.875rem 0;
   margin: 0;
   border-bottom: 1px solid var(--p-content-border-color);
 }
 
 .saving-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: rgb(0 0 0 / 50%);
   display: flex;
@@ -242,12 +172,14 @@ p-inputgroup.disabled {
 }
 
 .content-area {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   padding: 0 0 1px;
 }
 
 .empty-state {
-  height: 100%;
+  flex: 1;
   width: 100%;
   display: flex;
   align-items: center;
@@ -267,7 +199,7 @@ p-inputgroup.disabled {
   align-items: center;
   gap: 0.875rem;
   border-bottom: 1px solid var(--color-border);
-  padding: 0.875rem;
+  padding: 0.875rem 0;
   flex-wrap: wrap;
 }
 
@@ -356,7 +288,7 @@ div.cover-image {
 }
 
 .footer, .footer-mobile {
-  padding: 0.875rem;
+  padding: 0.875rem 0;
   display: flex;
   align-items: center;
   justify-content: space-between;

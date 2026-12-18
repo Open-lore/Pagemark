@@ -1,5 +1,6 @@
 {
   "common": {
+    "viewDocumentation": "View documentation",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -1925,8 +1926,6 @@
     },
     "fileReview": {
       "title": "Review Bookdrop Files",
-      "viewDocumentationTooltip": "View documentation",
-      "description": "These files were uploaded to the <strong>Bookdrop Folder</strong>. Review their fetched metadata, assign a library and subpath, and finalize where they belong in your collection.",
       "rescan": "Rescan",
       "rescanTooltip": "Manually trigger a rescan of the Bookdrop folder",
       "loadingMessage": "Loading Bookdrop files. Please wait...",

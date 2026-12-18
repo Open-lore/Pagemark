@@ -1,31 +1,27 @@
 <ng-container *transloco="let t; prefix: 'bookdrop.fileReview'">
-<div class="main-card">
-  <div class="header">
-    <div class="header-content">
-      <h2>
-        {{ t('title') }}
-        <a href="https://grimmory.org/docs/bookdrop" target="_blank" rel="noopener noreferrer">
-          <i
-            class="pi pi-external-link external-link-icon"
-            [pTooltip]="t('viewDocumentationTooltip')"
-            tooltipPosition="top"></i>
-        </a>
-      </h2>
-      <p [innerHTML]="t('description')"></p>
-    </div>
-
-    <div class="header-actions">
-      <p-button
+<div class="app-page app-page-fill">
+  <app-page-header [pageHeader]="pageHeader()">
+    <app-header-toolbar>
+      <app-button
         [label]="t('rescan')"
-        size="small"
-        icon="pi pi-refresh"
-        severity="primary"
-        outlined
-        (click)="rescanBookdrop()"
-        [pTooltip]="t('rescanTooltip')"
-        tooltipPosition="top" />
-    </div>
-  </div>
+        [appTooltip]="t('rescanTooltip')"
+        appTooltipPosition="bottom"
+        (clicked)="rescanBookdrop()">
+        <svg lucideRefreshCw aria-hidden="true"></svg>
+      </app-button>
+      <a
+        appControlTransition
+        [class]="docsLinkClass"
+        href="https://grimmory.org/docs/bookdrop"
+        target="_blank"
+        rel="noopener noreferrer"
+        [attr.aria-label]="'common.viewDocumentation' | transloco"
+        [appTooltip]="'common.viewDocumentation' | transloco"
+        appTooltipPosition="bottom">
+        <svg lucideExternalLink class="size-[1em] shrink-0" aria-hidden="true"></svg>
+      </a>
+    </app-header-toolbar>
+  </app-page-header>
   <div class="card-body">
   @if (loading()) {
 
@@ -259,84 +255,86 @@
   </div>
 
   @if (!loading()) {
-    <p-divider />
+    <div class="app-page-footer">
+      <p-divider />
 
-    <div class="footer">
+      <div class="footer">
 
-      <div class="footer-left">
-        @if (bookdropFileUis.length > 0) {
-          <p-inputgroup class="selectall">
-            <p-inputgroup-addon>
-              <span class="selected-count-label" [pTooltip]="t('selectedCountTooltip')" tooltipPosition="top">{{ selectedCount }}</span>
-            </p-inputgroup-addon>
+        <div class="footer-left">
+          @if (bookdropFileUis.length > 0) {
+            <p-inputgroup class="selectall">
+              <p-inputgroup-addon>
+                <span class="selected-count-label" [pTooltip]="t('selectedCountTooltip')" tooltipPosition="top">{{ selectedCount }}</span>
+              </p-inputgroup-addon>
+              <p-button
+                [label]="t('selectAll')"
+                icon="pi pi-check-square"
+                severity="info"
+                (click)="selectAll(true)"
+                outlined
+                [pTooltip]="t('selectAllTooltip')"
+                tooltipPosition="top" />
+            </p-inputgroup>
+
             <p-button
-              [label]="t('selectAll')"
-              icon="pi pi-check-square"
-              severity="info"
-              (click)="selectAll(true)"
+              [label]="t('clear')"
+              icon="pi pi-times-circle"
+              severity="warn"
+              [disabled]="!hasSelectedFiles"
+              (click)="selectAll(false)"
               outlined
-              [pTooltip]="t('selectAllTooltip')"
+              [pTooltip]="t('clearTooltip')"
               tooltipPosition="top" />
-          </p-inputgroup>
+          } @else {
+            <div class="spacer"></div>
+          }
+        </div>
 
+        @if (totalRecords > pageSize) {
+          <div class="footer-center">
+            <p-paginator
+              [rows]="pageSize"
+              [totalRecords]="totalRecords"
+              [first]="currentPage * pageSize"
+              (onPageChange)="loadPage($event.page ?? 0)"
+              [showJumpToPageDropdown]="true"
+              [showPageLinks]="false"
+              [showFirstLastIcon]="false"
+              currentPageReportTemplate="Page {currentPage} of {totalPages}" />
+          </div>
+        }
+
+        <div class="footer-right">
           <p-button
-            [label]="t('clear')"
-            icon="pi pi-times-circle"
+            [label]="t('reset')"
+            icon="pi pi-refresh"
             severity="warn"
             [disabled]="!hasSelectedFiles"
-            (click)="selectAll(false)"
             outlined
-            [pTooltip]="t('clearTooltip')"
+            (click)="confirmReset()"
+            [pTooltip]="t('resetTooltip')"
             tooltipPosition="top" />
-        } @else {
-          <div class="spacer"></div>
-        }
-      </div>
-
-      @if (totalRecords > pageSize) {
-        <div class="footer-center">
-          <p-paginator
-            [rows]="pageSize"
-            [totalRecords]="totalRecords"
-            [first]="currentPage * pageSize"
-            (onPageChange)="loadPage($event.page ?? 0)"
-            [showJumpToPageDropdown]="true"
-            [showPageLinks]="false"
-            [showFirstLastIcon]="false"
-            currentPageReportTemplate="Page {currentPage} of {totalPages}" />
+          <p-button
+            [label]="t('delete')"
+            icon="pi pi-times"
+            severity="danger"
+            [disabled]="!hasSelectedFiles"
+            outlined
+            (click)="confirmDelete()"
+            [pTooltip]="t('deleteTooltip')"
+            tooltipPosition="top" />
+          <p-button
+            [label]="t('finalize')"
+            [icon]="saving ? 'pi pi-spin pi-spinner' : 'pi pi-save'"
+            severity="success"
+            outlined
+            [disabled]="!canFinalize || saving"
+            (click)="confirmFinalize()"
+            [pTooltip]="t('finalizeTooltip')"
+            tooltipPosition="top" />
         </div>
-      }
 
-      <div class="footer-right">
-        <p-button
-          [label]="t('reset')"
-          icon="pi pi-refresh"
-          severity="warn"
-          [disabled]="!hasSelectedFiles"
-          outlined
-          (click)="confirmReset()"
-          [pTooltip]="t('resetTooltip')"
-          tooltipPosition="top" />
-        <p-button
-          [label]="t('delete')"
-          icon="pi pi-times"
-          severity="danger"
-          [disabled]="!hasSelectedFiles"
-          outlined
-          (click)="confirmDelete()"
-          [pTooltip]="t('deleteTooltip')"
-          tooltipPosition="top" />
-        <p-button
-          [label]="t('finalize')"
-          [icon]="saving ? 'pi pi-spin pi-spinner' : 'pi pi-save'"
-          severity="success"
-          outlined
-          [disabled]="!canFinalize || saving"
-          (click)="confirmFinalize()"
-          [pTooltip]="t('finalizeTooltip')"
-          tooltipPosition="top" />
       </div>
-
     </div>
   }
 </div>
