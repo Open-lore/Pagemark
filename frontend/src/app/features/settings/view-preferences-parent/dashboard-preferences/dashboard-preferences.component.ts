@@ -95,9 +95,11 @@ export class DashboardPreferencesComponent {
     },
   }));
 
-  private readonly syncConfigEffect = effect(() => {
-    this.config = this.savedConfig();
-  });
+  constructor() {
+    effect(() => {
+      this.config = this.savedConfig();
+    });
+  }
 
   entityFieldOf(type: ScrollerType) {
     return dashboardRowType(type)?.entity?.field ?? null;

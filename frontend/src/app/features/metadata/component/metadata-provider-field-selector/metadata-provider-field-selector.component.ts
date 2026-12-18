@@ -34,12 +34,14 @@ export class MetadataProviderFieldSelectorComponent {
       .filter(group => group.fields.length > 0);
   });
 
-  private readonly syncSettingsEffect = effect(() => {
-    const settings = this.appSettingsService.appSettings();
-    if (settings?.metadataProviderSpecificFields) {
-      this.selectedFields = this.toFieldArray(settings.metadataProviderSpecificFields);
-    }
-  });
+  constructor() {
+    effect(() => {
+      const settings = this.appSettingsService.appSettings();
+      if (settings?.metadataProviderSpecificFields) {
+        this.selectedFields = this.toFieldArray(settings.metadataProviderSpecificFields);
+      }
+    });
+  }
 
   toggleField(field: string, checked: boolean) {
     this.selectedFields = checked

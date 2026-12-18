@@ -81,32 +81,34 @@ export class OpdsSettings implements OnInit {
 
   private hasLoadedUsers = false;
 
-  private readonly syncPermissionEffect = effect(() => {
-    const user = this.userService.currentUser();
-    this.hasPermission = !!(user?.permissions.canAccessOpds || user?.permissions.admin);
-    if (!this.hasPermission) {
-      this.loading.set(false);
-      this.users.set([]);
-      this.hasLoadedUsers = false;
-    }
-  });
+  constructor() {
+    effect(() => {
+      const user = this.userService.currentUser();
+      this.hasPermission = !!(user?.permissions.canAccessOpds || user?.permissions.admin);
+      if (!this.hasPermission) {
+        this.loading.set(false);
+        this.users.set([]);
+        this.hasLoadedUsers = false;
+      }
+    });
 
-  private readonly syncSettingsEffect = effect(() => {
-    const user = this.userService.currentUser();
-    const settings = this.appSettingsService.appSettings();
-    const hasPermission = !!(user?.permissions.canAccessOpds || user?.permissions.admin);
+    effect(() => {
+      const user = this.userService.currentUser();
+      const settings = this.appSettingsService.appSettings();
+      const hasPermission = !!(user?.permissions.canAccessOpds || user?.permissions.admin);
 
-    if (!hasPermission) {
-      return;
-    }
+      if (!hasPermission) {
+        return;
+      }
 
-    if (!settings) {
-      this.loading.set(true);
-      return;
-    }
+      if (!settings) {
+        this.loading.set(true);
+        return;
+      }
 
-    this.applyAppSettings(settings);
-  });
+      this.applyAppSettings(settings);
+    });
+  }
 
   ngOnInit(): void {
     this.loading.set(true);

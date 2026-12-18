@@ -49,6 +49,48 @@ export class KoboSyncSettingsComponent implements OnInit {
   showToken = false;
   readonly koboApiBase = `${window.location.origin}/api/kobo`;
 
+  constructor() {
+    effect(() => {
+      const user = this.userService.currentUser();
+      if (!user) return;
+
+      const currHasKoboTokenPermission = (user.permissions.canSyncKobo) ?? false;
+      const currIsAdmin = user.permissions.admin ?? false;
+
+      if (currHasKoboTokenPermission && !this.prevHasKoboTokenPermission) {
+        this.hasKoboTokenPermission = true;
+        this.loadKoboUserSettings();
+      } else {
+        this.hasKoboTokenPermission = currHasKoboTokenPermission;
+      }
+
+      this.isAdmin = currIsAdmin;
+
+      this.prevHasKoboTokenPermission = currHasKoboTokenPermission;
+    });
+
+    effect(() => {
+      const user = this.userService.currentUser();
+      const settings = this.appSettingsService.appSettings();
+      if (!user?.permissions.canSyncKobo || !settings) {
+        return;
+      }
+
+      this.koboSettings.convertToKepub = settings.koboSettings?.convertToKepub ?? true;
+    });
+
+    effect(() => {
+      const user = this.userService.currentUser();
+      const settings = this.appSettingsService.appSettings();
+      if (this.hasHydratedKoboAdmin || !user?.permissions.admin || !settings) {
+        return;
+      }
+
+      this.applyKoboAdminSettings(settings);
+      this.hasHydratedKoboAdmin = true;
+    });
+  }
+
   get koboApiPath(): string {
     const token = this.syncForm.controls.token.value;
     return token ? `${this.koboApiBase}/${token}` : '';
@@ -94,47 +136,7 @@ export class KoboSyncSettingsComponent implements OnInit {
 
   private prevHasKoboTokenPermission = false;
 
-  private readonly syncUserEffect = effect(() => {
-    const user = this.userService.currentUser();
-    if (!user) return;
-
-    const currHasKoboTokenPermission = (user.permissions.canSyncKobo) ?? false;
-    const currIsAdmin = user.permissions.admin ?? false;
-
-    if (currHasKoboTokenPermission && !this.prevHasKoboTokenPermission) {
-      this.hasKoboTokenPermission = true;
-      this.loadKoboUserSettings();
-    } else {
-      this.hasKoboTokenPermission = currHasKoboTokenPermission;
-    }
-
-    this.isAdmin = currIsAdmin;
-
-    this.prevHasKoboTokenPermission = currHasKoboTokenPermission;
-  });
-
   protected hasHydratedKoboAdmin = false;
-
-  private readonly syncKepubSettingEffect = effect(() => {
-    const user = this.userService.currentUser();
-    const settings = this.appSettingsService.appSettings();
-    if (!user?.permissions.canSyncKobo || !settings) {
-      return;
-    }
-
-    this.koboSettings.convertToKepub = settings.koboSettings?.convertToKepub ?? true;
-  });
-
-  private readonly syncAdminSettingsEffect = effect(() => {
-    const user = this.userService.currentUser();
-    const settings = this.appSettingsService.appSettings();
-    if (this.hasHydratedKoboAdmin || !user?.permissions.admin || !settings) {
-      return;
-    }
-
-    this.applyKoboAdminSettings(settings);
-    this.hasHydratedKoboAdmin = true;
-  });
 
   private loadKoboUserSettings() {
     this.koboService.getUser().pipe(

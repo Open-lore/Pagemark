@@ -42,25 +42,6 @@ export class LoginComponent implements OnInit {
   showLocalLogin = true;
   private oidcOnlyAutoRedirect = false;
 
-  private readonly initPublicSettingsEffect = effect(() => {
-    const publicSettings = this.appSettingsService.publicAppSettings();
-    if (!publicSettings) return;
-
-    this.oidcEnabled = publicSettings.oidcEnabled;
-    this.oidcName = publicSettings.oidcProviderDetails?.providerName || 'OIDC';
-
-    if (publicSettings.oidcForceOnlyMode) {
-      this.route.queryParams.pipe(take(1)).subscribe(params => {
-        const isLocalMode = params['local'] === 'true';
-        const hasOidcError = !!params['oidcError'];
-
-        if (!isLocalMode && !hasOidcError) {
-          this.handleAutoRedirect();
-        }
-      });
-    }
-  });
-
   private static readonly OIDC_ERROR_KEYS: Record<string, string> = {
     'state_mismatch': 'auth.login.oidcErrors.stateMismatch',
     'missing_code': 'auth.login.oidcErrors.stateMismatch',
@@ -68,6 +49,27 @@ export class LoginComponent implements OnInit {
   };
 
   private static readonly MAX_REDIRECT_COUNT = 3;
+
+  constructor() {
+    effect(() => {
+      const publicSettings = this.appSettingsService.publicAppSettings();
+      if (!publicSettings) return;
+
+      this.oidcEnabled = publicSettings.oidcEnabled;
+      this.oidcName = publicSettings.oidcProviderDetails?.providerName || 'OIDC';
+
+      if (publicSettings.oidcForceOnlyMode) {
+        this.route.queryParams.pipe(take(1)).subscribe(params => {
+          const isLocalMode = params['local'] === 'true';
+          const hasOidcError = !!params['oidcError'];
+
+          if (!isLocalMode && !hasOidcError) {
+            this.handleAutoRedirect();
+          }
+        });
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.authService.clearSessionOnLoginPage();

@@ -74,12 +74,14 @@ export class BookdropFileMetadataPickerComponent {
 
   readonly metadataFieldsBottom = computed(() => getBottomFields(ALL_METADATA_FIELDS, this.enabledProviderFields()));
 
-  private readonly syncProviderFieldsEffect = effect(() => {
-    const settings = this.appSettingsService.appSettings();
-    if (settings?.metadataProviderSpecificFields) {
-      this.enabledProviderFields.set(settings.metadataProviderSpecificFields);
-    }
-  });
+  constructor() {
+    effect(() => {
+      const settings = this.appSettingsService.appSettings();
+      if (settings?.metadataProviderSpecificFields) {
+        this.enabledProviderFields.set(settings.metadataProviderSpecificFields);
+      }
+    });
+  }
 
   fieldLabel(field: MetadataFieldConfig): string {
     return field.labelKey ? this.t.translate(field.labelKey) : field.label ?? field.controlName;

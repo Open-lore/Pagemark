@@ -46,6 +46,14 @@ export class UserProfileDialogComponent {
   changePasswordForm: FormGroup;
 
   constructor() {
+    effect(() => {
+      const user = this.userService.currentUser();
+      if (user) {
+        this.currentUser = user;
+        this.resetEditForm();
+      }
+    });
+
     this.changePasswordForm = this.fb.group(
       {
         currentPassword: ['', Validators.required],
@@ -55,14 +63,6 @@ export class UserProfileDialogComponent {
       {validators: passwordMatchValidator}
     );
   }
-
-  private readonly userSyncEffect = effect(() => {
-    const user = this.userService.currentUser();
-    if (user) {
-      this.currentUser = user;
-      this.resetEditForm();
-    }
-  });
 
   toggleEdit(): void {
     this.isEditing = !this.isEditing;

@@ -32,16 +32,18 @@ export class PublicReviewsSettingsComponent {
     providers: this.fb.array<ReviewProviderFormGroup>([]),
   });
 
-  private readonly syncSettingsEffect = effect(() => {
-    const settings = this.appSettingsService.appSettings();
-    if (!settings || this.form.dirty) {
-      return;
-    }
+  constructor() {
+    effect(() => {
+      const settings = this.appSettingsService.appSettings();
+      if (!settings || this.form.dirty) {
+        return;
+      }
 
-    this.initializeSettings(settings);
-    this.form.controls.downloadEnabled.enable({emitEvent: false});
-    this.form.controls.autoDownloadEnabled.enable({emitEvent: false});
-  });
+      this.initializeSettings(settings);
+      this.form.controls.downloadEnabled.enable({emitEvent: false});
+      this.form.controls.autoDownloadEnabled.enable({emitEvent: false});
+    });
+  }
 
   onPublicReviewsToggle(checked: boolean): void {
     this.form.controls.downloadEnabled.setValue(checked, {emitEvent: false});

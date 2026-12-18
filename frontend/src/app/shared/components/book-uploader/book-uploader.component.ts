@@ -68,22 +68,25 @@ export class BookUploaderComponent {
     {label: this.t.translate('shared.bookUploader.destinationBookdrop'), value: 'bookdrop'}
   ];
   value = 'library';
-  private readonly selectSingleLibraryEffect = effect(() => {
-    const libraries = this.libraries();
-    if (libraries.length !== 1 || this.selectedLibrary) {
-      return;
-    }
 
-    this.selectedLibrary = libraries[0];
-  });
+  constructor() {
+    effect(() => {
+      const libraries = this.libraries();
+      if (libraries.length !== 1 || this.selectedLibrary) {
+        return;
+      }
 
-  private readonly loadSettingsEffect = effect(() => {
-    const settings = this.appSettingsService.appSettings();
-    if (!settings) return;
-    const maxSizeMb = settings.maxFileUploadSizeInMb ?? 100;
-    this.maxFileSizeBytes = maxSizeMb * 1024 * 1024;
-    this.maxFileSizeDisplay = `${maxSizeMb} MB`;
-  });
+      this.selectedLibrary = libraries[0];
+    });
+
+    effect(() => {
+      const settings = this.appSettingsService.appSettings();
+      if (!settings) return;
+      const maxSizeMb = settings.maxFileUploadSizeInMb ?? 100;
+      this.maxFileSizeBytes = maxSizeMb * 1024 * 1024;
+      this.maxFileSizeDisplay = `${maxSizeMb} MB`;
+    });
+  }
 
   get selectedLibrary(): Library | null {
     return this._selectedLibrary;

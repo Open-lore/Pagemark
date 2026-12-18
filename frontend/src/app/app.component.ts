@@ -30,7 +30,6 @@ import {RxStompState} from '@stomp/rx-stomp';
   imports: [ConfirmDialog, Toast, RouterOutlet, TranslocoDirective, TranslocoPipe, CommandPaletteComponent]
 })
 export class AppComponent implements OnInit, OnDestroy {
-  private readonly appThemeService = inject(AppThemeService); // DO NOT REMOVE: Used to initialize app theme on startup
   private readonly authInit = inject(AuthInitializationService);
   private readonly bookService = inject(BookService);
   private readonly rxStompService = inject(RxStompService);
@@ -50,24 +49,29 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly offline = signal(false);
   private readonly subscriptions: Subscription[] = [];
   private subscriptionsInitialized = false;
-  private readonly syncAuthInitializationEffect = effect(() => {
-    const ready = this.authInit.initialized();
-    this.loading.set(!ready);
 
-    if (ready && !this.subscriptionsInitialized) {
-      this.setupWebSocketSubscriptions();
-      this.libraryHealthService.initWebsocket();
-      this.subscriptionsInitialized = true;
-    }
-  });
+  constructor() {
+    inject(AppThemeService); // DO NOT REMOVE: Used to initialize app theme on startup
 
-  private readonly authenticatedEffect = effect(() => {
-    const authInitialized = this.authInit.initialized();
-    const isAuthenticated = this.authService.isAuthenticated();
-    if (authInitialized && isAuthenticated) {
-      this.libraryHealthService.fetchHealth();
-    }
-  })
+    effect(() => {
+      const ready = this.authInit.initialized();
+      this.loading.set(!ready);
+
+      if (ready && !this.subscriptionsInitialized) {
+        this.setupWebSocketSubscriptions();
+        this.libraryHealthService.initWebsocket();
+        this.subscriptionsInitialized = true;
+      }
+    });
+
+    effect(() => {
+      const authInitialized = this.authInit.initialized();
+      const isAuthenticated = this.authService.isAuthenticated();
+      if (authInitialized && isAuthenticated) {
+        this.libraryHealthService.fetchHealth();
+      }
+    });
+  }
 
   ngOnInit(): void {
     window.addEventListener('online', this.onOnline);
