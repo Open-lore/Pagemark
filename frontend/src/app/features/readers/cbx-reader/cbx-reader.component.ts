@@ -401,7 +401,6 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
     setTimeout(() => this.wakeLockService.enable(), 1000);
 
     this.route.paramMap.pipe(
-      takeUntilDestroyed(this.destroyRef),
       switchMap((params: ParamMap) => {
         this.isLoading.set(true);
         this.trackingEnabled = this.route.snapshot.data['trackingEnabled'] !== false;
@@ -455,7 +454,8 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
             );
           })
         );
-      })
+      }),
+      takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       next: ({ book, bookSettings, myself, pages, dimensions }) => {
         const userSettings = myself.userSettings;
