@@ -50,7 +50,7 @@
               [label]="t('deleteSelected')"
               icon="pi pi-trash"
               [disabled]="!hasSelection()"
-              (onClick)="openDeleteDialog(tab.type)"
+              (onClick)="openDeleteDialog()"
               severity="danger"
               size="small"
               outlined />
@@ -58,7 +58,7 @@
               [label]="t('mergeSplitSelected')"
               icon="pi pi-sitemap"
               [disabled]="!canMerge()"
-              (onClick)="openMergeDialog(tab.type)"
+              (onClick)="openMergeDialog()"
               severity="success"
               size="small"
               outlined />
@@ -115,8 +115,8 @@
                     class="clickable-cell"
                     role="button"
                     tabindex="0"
-                    (click)="onMetadataClick(tab.type, item.value)"
-                    (keydown.enter)="onMetadataClick(tab.type, item.value)">
+                    (click)="onMetadataClick(item.value)"
+                    (keydown.enter)="onMetadataClick(item.value)">
                     {{ item.value }}
                   </span>
                 </td>
@@ -137,7 +137,7 @@
                     [outlined]="true"
                     [rounded]="true"
                     [pTooltip]="t('renameSplitTooltip')"
-                    (onClick)="openRenameDialog(tab.type, item)" />
+                    (onClick)="openRenameDialog(item)" />
                   <p-button
                     icon="pi pi-trash"
                     severity="danger"
@@ -145,7 +145,7 @@
                     [outlined]="true"
                     [rounded]="true"
                     [pTooltip]="t('deleteTooltip')"
-                    (onClick)="openDeleteDialog(tab.type, item)" />
+                    (onClick)="openDeleteDialog(item)" />
                 </td>
               </tr>
             </ng-template>

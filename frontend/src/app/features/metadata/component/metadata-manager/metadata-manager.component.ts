@@ -226,7 +226,7 @@ export class MetadataManagerComponent {
     return this.t.translate('metadata.manager.' + key, {type, search, count: except});
   });
 
-  openMergeDialog(type: BookMetadataValueType) {
+  openMergeDialog() {
     const selection = this.selection();
     if (!this.canMerge()) {
       this.messageService.add({
@@ -237,23 +237,23 @@ export class MetadataManagerComponent {
       return;
     }
 
-    this.currentMergeType = type;
+    this.currentMergeType = this.tab.active();
     this.mergeTarget = selection.kind === 'values'
       ? this.selectedItems()[0].value
       : this.rows().find(row => !selection.excluded.has(row.value))?.value ?? '';
     this.showMergeDialog.set(true);
   }
 
-  openRenameDialog(type: BookMetadataValueType, item: MetadataItem) {
-    this.currentMergeType = type;
+  openRenameDialog(item: MetadataItem) {
+    this.currentMergeType = this.tab.active();
     this.currentRenameItem = item;
     this.renameTarget = item.value;
     this.showRenameDialog.set(true);
   }
 
-  openDeleteDialog(type: BookMetadataValueType, item?: MetadataItem) {
+  openDeleteDialog(item?: MetadataItem) {
     if (item) {
-      this.currentMergeType = type;
+      this.currentMergeType = this.tab.active();
       this.currentDeleteItem = item;
       this.showDeleteDialog.set(true);
     } else {
@@ -265,7 +265,7 @@ export class MetadataManagerComponent {
         });
         return;
       }
-      this.currentMergeType = type;
+      this.currentMergeType = this.tab.active();
       this.currentDeleteItem = null;
       this.showDeleteDialog.set(true);
     }
@@ -518,8 +518,8 @@ export class MetadataManagerComponent {
     this.searchInput.set(value);
   }
 
-  onMetadataClick(type: BookMetadataValueType, value: string): void {
-    this.navigateToFilteredBooks(FACET_KEYS[type], value);
+  onMetadataClick(value: string): void {
+    this.navigateToFilteredBooks(FACET_KEYS[this.tab.active()], value);
   }
 
   navigateToFilteredBooks(filterKey: string, filterValue: string): void {

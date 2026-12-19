@@ -90,7 +90,7 @@ describe('MetadataManagerComponent', () => {
 
     component.setAllSelected(true);
     component.setRowSelected({value: 'Bob', count: 1}, false);
-    component.openDeleteDialog('authors');
+    component.openDeleteDialog();
     component.confirmDelete();
 
     const request = await expectCommand('/api/v1/books/metadata/manage/delete');
@@ -108,7 +108,7 @@ describe('MetadataManagerComponent', () => {
     await settle(component);
     component.setRowSelected({value: 'Bob', count: 2}, true);
 
-    component.openMergeDialog('authors');
+    component.openMergeDialog();
     TestBed.tick();
     const count = http.expectOne(req => req.url.endsWith('/api/v1/books/page'));
     expect(count.request.params.getAll('facet')).toEqual(['author:Alice', 'author:Bob']);
@@ -128,7 +128,7 @@ describe('MetadataManagerComponent', () => {
     const component = createComponent();
     component.setRowSelected({value: 'Alice', count: 3}, true);
     component.setRowSelected({value: 'Bob', count: 2}, true);
-    component.openMergeDialog('authors');
+    component.openMergeDialog();
     component.clearSelection();
 
     component.confirmMerge();
@@ -137,12 +137,24 @@ describe('MetadataManagerComponent', () => {
     expect(add).toHaveBeenCalledWith(expect.objectContaining({severity: 'warn'}));
   });
 
+  it('runs bulk actions on the tab in the query params', async () => {
+    queryParams$.next({tab: 'tags'});
+    const component = createComponent();
+    component.setRowSelected({value: 'Fantasy', count: 2}, true);
+
+    component.openDeleteDialog();
+    component.confirmDelete();
+
+    const request = await expectCommand('/api/v1/books/metadata/manage/delete');
+    expect(request.request.body).toEqual({metadataType: 'tags', valuesToDelete: ['Fantasy']});
+  });
+
   it('leaves a newly opened tab alone when an earlier delete finishes', async () => {
     const component = createComponent();
     expectFacetPage(0).flush(facetResponse([['Alice', 3]], false));
     await settle(component);
     component.setRowSelected({value: 'Alice', count: 3}, true);
-    component.openDeleteDialog('authors');
+    component.openDeleteDialog();
     component.confirmDelete();
     const request = await expectCommand('/api/v1/books/metadata/manage/delete');
 
