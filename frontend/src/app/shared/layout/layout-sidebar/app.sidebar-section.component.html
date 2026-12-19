@@ -1,44 +1,53 @@
 @let currentItem = item();
 
-@if (isExpandable()) {
-  <button
-    type="button"
-    [class]="sectionHeadingButtonClass"
-    [attr.aria-label]="currentItem.label"
-    [attr.aria-expanded]="expanded()"
-    (click)="toggleExpand()"
+@if (currentItem.label; as label) {
+  <div
+    class="mb-1 flex min-w-0 items-center justify-between gap-1 pr-1 group-data-[collapsed]/sidebar:hidden
+      mobile-shell:mt-3.5 mobile-shell:pr-2"
   >
-    <span class="flex min-w-0 flex-1 items-center justify-between gap-2 mobile-shell:gap-3">
-      <span class="truncate">{{ currentItem.label }}</span>
-    </span>
-    <span
-      class="inline-flex shrink-0 items-center justify-center p-0 mobile-shell:-mr-1 mobile-shell:size-7"
-      aria-hidden="true"
+    <h2
+      class="m-0 flex min-w-0 text-app-sm font-medium text-text-secondary mobile-shell:text-app-base
+        mobile-shell:font-semibold"
     >
-      <svg
-        lucideChevronDown
-        class="text-text-muted transition-transform duration-200 group-hover/heading:text-text
-          group-aria-expanded/heading:rotate-180 motion-reduce:transition-none
-          mobile-shell:size-4 mobile-shell:text-text-secondary"
-        aria-hidden="true"
-      ></svg>
-    </span>
-  </button>
-  <div class="mx-1.5 my-2.5 hidden h-px bg-border group-data-[collapsed]/sidebar:block" aria-hidden="true"></div>
-} @else {
-  <div [class]="sectionHeadingClass">
-    <div class="truncate">{{ currentItem.label }}</div>
+      @if (hasItems()) {
+        <button
+          type="button"
+          class="group/heading inline-flex h-6 min-w-0 items-center gap-1 rounded-md px-2 hover:text-text
+            focus-visible:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary
+            pointer-coarse:h-10 mobile-shell:gap-1.5 mobile-shell:px-3"
+          [attr.aria-expanded]="submenuVisible()"
+          (click)="toggleExpand()"
+        >
+          <span class="truncate">{{ label }}</span>
+          <svg
+            lucideChevronDown
+            class="size-3 shrink-0 -rotate-90 text-text-secondary transition-transform duration-200
+              group-hover/heading:text-text group-aria-expanded/heading:rotate-0 motion-reduce:transition-none
+              pointer-coarse:size-4"
+            aria-hidden="true"
+          ></svg>
+        </button>
+      } @else {
+        <span class="flex h-6 min-w-0 items-center px-2 pointer-coarse:h-10 mobile-shell:px-3">
+          <span class="truncate">{{ label }}</span>
+        </span>
+      }
+    </h2>
+    <ng-content select="[sidebarSectionAction]" />
   </div>
 }
+<div
+  class="mx-1.5 my-2.5 hidden h-px bg-border group-not-first/section:group-data-[collapsed]/sidebar:block"
+  aria-hidden="true"
+></div>
 
 <div
   class="grid grid-rows-[0fr] overflow-hidden transition-[grid-template-rows] duration-200 ease-out
-    aria-[hidden=false]:grid-rows-[1fr] group-data-[collapsed]/sidebar:grid-rows-[1fr]
-    motion-reduce:transition-none"
+    aria-[hidden=false]:grid-rows-[1fr] motion-reduce:transition-none"
   [attr.aria-hidden]="!submenuVisible()"
   [attr.inert]="submenuVisible() ? null : ''"
 >
-  <ul class="m-0 min-h-0 list-none overflow-hidden p-0">
+  <ul class="min-h-0 overflow-hidden">
     @for (child of currentItem.items; track child.id) {
       <li appSidebarItemRow [item]="child"></li>
     }

@@ -76,23 +76,13 @@ describe('LayoutService', () => {
     updateUserSetting.mockClear();
   });
 
-  it('toggles sidebarVisible on desktop', () => {
-    vi.spyOn(service, 'isDesktop').mockReturnValue(true);
-
-    expect(service.sidebarVisible()).toBe(true);
-    service.onMenuToggle();
-    expect(service.sidebarVisible()).toBe(false);
-    service.onMenuToggle();
-    expect(service.sidebarVisible()).toBe(true);
-  });
-
-  it('toggles mobileDrawerOpen on mobile', () => {
+  it('opens and closes the mobile drawer', () => {
     vi.spyOn(service, 'isDesktop').mockReturnValue(false);
 
     expect(service.mobileDrawerOpen()).toBe(false);
-    service.onMenuToggle();
+    service.openMobileSidebar();
     expect(service.mobileDrawerOpen()).toBe(true);
-    service.onMenuToggle();
+    service.closeMobileSidebar();
     expect(service.mobileDrawerOpen()).toBe(false);
   });
 
@@ -124,23 +114,6 @@ describe('LayoutService', () => {
 
     expect(service.sidebarCollapsed()).toBe(true);
     expect(localStorageService.set).toHaveBeenCalledWith('sidebarCollapsed', true);
-  });
-
-  it('tracks the desktop sidebar collapse transition', () => {
-    vi.useFakeTimers();
-    try {
-      service.isDesktop.set(true);
-
-      service.toggleSidebarCollapsed();
-
-      expect(service.sidebarTransitioning()).toBe(true);
-
-      vi.advanceTimersByTime(220);
-
-      expect(service.sidebarTransitioning()).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it('hydrates sidebar sort preferences from the current user', () => {

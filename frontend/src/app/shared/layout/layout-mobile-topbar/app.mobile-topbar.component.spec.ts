@@ -12,7 +12,7 @@ describe('AppMobileTopbarComponent', () => {
   let component: AppMobileTopbarComponent;
   let layoutService: {
     closeMobileSidebar: ReturnType<typeof vi.fn>;
-    onMenuToggle: ReturnType<typeof vi.fn>;
+    openMobileSidebar: ReturnType<typeof vi.fn>;
     currentPath: ReturnType<typeof signal>;
   };
   let commandPaletteService: {
@@ -28,7 +28,7 @@ describe('AppMobileTopbarComponent', () => {
   beforeEach(() => {
     layoutService = {
       closeMobileSidebar: vi.fn(),
-      onMenuToggle: vi.fn(),
+      openMobileSidebar: vi.fn(),
       currentPath: signal('/'),
     };
     commandPaletteService = {

@@ -74,9 +74,11 @@ describe('BookdropFileService', () => {
 
     service.handleIncomingFile(summary);
     expect(service.summary()).toEqual(summary);
+    expect(service.pendingCount()).toBe(2);
     expect(service.hasPendingFiles()).toBe(true);
 
     service.handleIncomingFile({...summary, pendingCount: 0});
+    expect(service.pendingCount()).toBe(0);
     expect(service.hasPendingFiles()).toBe(false);
   });
 

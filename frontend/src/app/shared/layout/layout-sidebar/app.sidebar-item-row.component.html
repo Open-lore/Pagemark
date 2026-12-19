@@ -1,79 +1,70 @@
 @let currentItem = item();
 @let count = formattedCount();
 
-<ng-template #rowContent>
-  <span
-    class="flex min-h-8 w-full min-w-0 items-center gap-2 py-1 pr-1 pl-2
-      transition-[padding,width] duration-200 ease-in-out motion-reduce:transition-none
-      group-data-[collapsed]/sidebar:pr-1.5
-      mobile-shell:min-h-11 mobile-shell:gap-3 mobile-shell:px-3 mobile-shell:py-2.5"
-  >
-    <span class="relative inline-flex size-4 shrink-0 items-center justify-center mobile-shell:size-5">
-      @if (currentItem.unhealthy) {
-        <span
-          class="absolute -top-0.5 -left-0.5 inline-block size-2.5 animate-pulse rounded-full bg-danger motion-reduce:animate-none"
-          role="img"
-          [attr.aria-label]="'common.libraryPathInaccessible' | transloco"
-          [appTooltip]="'common.libraryPathInaccessible' | transloco"
-          appTooltipPosition="right"
-        ></span>
-      }
-      <app-icon-display
-        class="inline-flex size-full items-center justify-center overflow-hidden"
-        [icon]="iconSelection()"
-        size="16px"
-        [displayEmpty]="true"
-      />
-    </span>
-    <span
-      class="inline-flex min-w-0 flex-1 items-baseline justify-start gap-2 overflow-hidden
-        whitespace-nowrap text-app-base group-data-[collapsed]/sidebar:sr-only"
-    >
-      <span class="min-w-0 truncate">{{ currentItem.label }}</span>
-      @if (count) {
-        <span class="hidden shrink-0 text-app-sm tabular-nums text-text-secondary mobile-shell:inline">{{ count }}</span>
-      }
-    </span>
-  </span>
+<ng-template #trailingCount>
+  @if (count) {
+    <span class="pr-2 text-app-xs tabular-nums text-text-secondary mobile-shell:hidden">{{ count }}</span>
+  }
 </ng-template>
 
 <div
-  class="group/row grid min-h-8 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center rounded-md
-    hover:bg-surface-hover focus-within:bg-surface-hover has-aria-[current=page]:bg-active-surface!
-    has-[>a:focus-visible]:inset-ring has-[>a:focus-visible]:inset-ring-primary/50
-    has-[>button:focus-visible]:inset-ring has-[>button:focus-visible]:inset-ring-primary/50
-    mobile-shell:min-h-11 mobile-shell:rounded-lg mobile-shell:hover:bg-transparent mobile-shell:focus-within:bg-transparent
-    mobile-shell:has-[>a:focus-visible]:inset-ring-0 mobile-shell:has-[>button:focus-visible]:inset-ring-0
-    mobile-shell:has-[:focus-visible]:outline-2 mobile-shell:has-[:focus-visible]:-outline-offset-2
-    mobile-shell:has-[:focus-visible]:outline-primary"
+  class="group/row grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center rounded-md
+    hover:bg-surface-hover data-[active]:bg-active-surface! has-[>a:focus-visible]:outline-2
+    has-[>a:focus-visible]:-outline-offset-2 has-[>a:focus-visible]:outline-primary
+    mobile-shell:rounded-lg mobile-shell:hover:bg-transparent"
+  [attr.data-active]="isRouteActive() ? '' : null"
   [attr.data-menu-open]="menuOpen() ? '' : null"
 >
-  @if (currentItem.action) {
-    <button
-      type="button"
-      [class]="rowLinkClass"
-      [appTooltip]="currentItem.label"
-      [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
-      appTooltipPosition="right"
-      (click)="runAction($event)"
+  <a
+    [class]="rowLinkClass"
+    [attr.aria-current]="isRouteActive() ? 'page' : null"
+    [attr.title]="linkTitle()"
+    [routerLink]="currentItem.routerLink"
+    [appTooltip]="currentItem.label"
+    [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
+    appTooltipPosition="right"
+    (pointerenter)="updateLinkTitle()"
+  >
+    <span
+      class="flex w-full min-w-0 items-center gap-2 py-1 pr-1 pl-2 transition-[padding,width] duration-200 ease-in-out
+        motion-reduce:transition-none group-data-[collapsed]/sidebar:justify-center group-data-[collapsed]/sidebar:px-0
+        mobile-shell:gap-3 mobile-shell:px-3"
     >
-      <ng-container [ngTemplateOutlet]="rowContent" />
-    </button>
-  } @else if (currentItem.routerLink) {
-    <a
-      [class]="rowLinkClass"
-      [attr.aria-current]="isRouteActive() ? 'page' : null"
-      [routerLink]="currentItem.routerLink"
-      [appTooltip]="currentItem.label"
-      [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
-      appTooltipPosition="right"
-      tabindex="0"
-    >
-      <ng-container [ngTemplateOutlet]="rowContent" />
-    </a>
-  }
+      <span
+        class="relative inline-flex size-4 shrink-0 items-center justify-center text-text-muted
+          group-data-[active]/row:text-inherit group-data-[collapsed]/sidebar:text-inherit
+          pointer-coarse:size-5"
+      >
+        @if (currentItem.unhealthy) {
+          <span
+            class="absolute -top-0.5 -left-0.5 inline-block size-2.5 animate-pulse rounded-full bg-danger
+              motion-reduce:animate-none"
+            role="img"
+            [attr.aria-label]="'common.libraryPathInaccessible' | transloco"
+            [appTooltip]="'common.libraryPathInaccessible' | transloco"
+            appTooltipPosition="right"
+          ></span>
+        }
+        <app-icon-display
+          class="inline-flex size-full items-center justify-center overflow-hidden"
+          [icon]="iconSelection()"
+          size="100%"
+          [displayEmpty]="true"
+        />
+      </span>
+      <span
+        class="inline-flex min-w-0 flex-1 items-baseline gap-2 overflow-hidden whitespace-nowrap
+          text-app-base group-data-[collapsed]/sidebar:sr-only"
+      >
+        <span #labelText class="min-w-0 truncate">{{ currentItem.label }}</span>
+        @if (count) {
+          <span class="hidden shrink-0 text-app-xs tabular-nums text-text-secondary mobile-shell:inline">{{ count }}</span>
+        }
+      </span>
+    </span>
+  </a>
 
-  <span class="flex shrink-0 items-center group-data-[collapsed]/sidebar:hidden">
+  <span class="flex items-center group-data-[collapsed]/sidebar:hidden">
     @if (currentItem.menuTarget; as menuTarget) {
       <app-library-shelf-menu
         #entityMenu
@@ -85,30 +76,29 @@
       @if (entityMenu.available()) {
         <button
           type="button"
-          class="flex h-6 min-w-7 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-2
-            text-app-sm text-text-secondary transition-colors duration-200 hover:bg-transparent hover:text-primary
-            focus-visible:bg-surface-hover focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none
-            motion-reduce:transition-none mobile-shell:mr-1.5
-            mobile-shell:focus-visible:bg-transparent mobile-shell:focus-visible:inset-ring-0"
+          class="group/more relative mr-1 flex h-6 min-w-6 items-center justify-end rounded-md text-app-xs
+            text-text-secondary hover:bg-surface-hover hover:text-text focus-visible:outline-2
+            focus-visible:-outline-offset-2 focus-visible:outline-primary pointer-coarse:after:absolute
+            pointer-coarse:after:-inset-2 mobile-shell:mr-2"
           [attr.aria-label]="'common.moreActionsFor' | transloco: {label: currentItem.label}"
           [appMenuTriggerFor]="entityMenu.menu()"
         >
-          <span class="flex items-center justify-center">
-            <svg
-              lucideEllipsisVertical
-              class="hidden group-hover/row:inline group-data-[menu-open]/row:inline mobile-shell:inline"
-              aria-hidden="true"
-            ></svg>
-            <span
-              class="tabular-nums group-hover/row:hidden group-data-[menu-open]/row:hidden mobile-shell:hidden"
-            >{{ count }}</span>
-          </span>
+          <svg
+            lucideEllipsisVertical
+            class="mx-auto hidden size-4 pointer-coarse:size-5 group-hover/row:inline group-focus-visible/more:inline
+              group-data-[menu-open]/row:inline mobile-shell:inline"
+            aria-hidden="true"
+          ></svg>
+          <span
+            class="pr-1 tabular-nums group-hover/row:hidden group-focus-visible/more:hidden
+              group-data-[menu-open]/row:hidden mobile-shell:hidden"
+          >{{ count }}</span>
         </button>
-      } @else if (count) {
-        <p [class]="endCountClass">{{ count }}</p>
+      } @else {
+        <ng-container [ngTemplateOutlet]="trailingCount" />
       }
-    } @else if (count) {
-      <p [class]="endCountClass">{{ count }}</p>
+    } @else {
+      <ng-container [ngTemplateOutlet]="trailingCount" />
     }
   </span>
 </div>

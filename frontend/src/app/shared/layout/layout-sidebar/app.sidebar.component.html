@@ -1,155 +1,104 @@
 <ng-container *transloco="let t; prefix: 'layout.menu'">
 <div class="flex h-full min-h-0 flex-col">
   <div
-    class="mb-2 flex items-center justify-start gap-2 py-3.5
-      mobile-shell:mb-2.5 mobile-shell:h-12 mobile-shell:min-h-12 mobile-shell:py-0
-      mobile-shell:pr-[calc(--spacing(3.5)+var(--safe-edge-right))] mobile-shell:pl-[calc(--spacing(3.5)+var(--safe-edge-left))]
-      mobile-shell:landscape:h-14 mobile-shell:landscape:min-h-14 mobile-shell:landscape:pt-2
-      mobile-shell:landscape:pr-3.5 mobile-shell:landscape:pb-0"
+    class="mb-4.5 flex items-center gap-1 pt-3.5 group-data-[collapsed]/sidebar:mb-1
+      group-data-[collapsed]/sidebar:flex-col mobile-shell:mb-2.5 mobile-shell:gap-2
+      mobile-shell:pt-[calc(--spacing(3.5)+var(--safe-edge-top))]
+      mobile-shell:pr-[calc(--spacing(3.5)+var(--safe-edge-right))]
+      mobile-shell:pl-[calc(--spacing(3.5)+var(--safe-edge-left))] mobile-shell:landscape:pr-3.5"
   >
     <a
-      class="grid min-h-8 w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)] items-center gap-3.5 py-2 pr-1 pl-2
-        tracking-wide text-text no-underline hover:text-primary focus-visible:bg-surface-hover
-        focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none
-        group-data-[collapsed]/sidebar:grid-cols-[1rem] group-data-[collapsed]/sidebar:pr-1.5
-        mobile-shell:min-h-12 mobile-shell:w-auto mobile-shell:flex-1 mobile-shell:self-stretch
-        mobile-shell:px-3 mobile-shell:py-0 mobile-shell:landscape:min-h-14
-        mobile-shell:landscape:flex-none mobile-shell:landscape:grid-cols-[1.25rem]"
+      class="mr-auto inline-flex h-8 shrink-0 items-center rounded-md px-2 text-text focus-visible:outline-2
+        focus-visible:-outline-offset-2 focus-visible:outline-primary group-data-[collapsed]/sidebar:hidden
+        pointer-coarse:h-10 mobile-shell:px-3"
       [routerLink]="['/dashboard']"
       [attr.aria-label]="t('goToDashboard')"
     >
-      <span
-        class="col-start-1 hidden w-4 min-w-4 items-center justify-start overflow-visible group-data-[collapsed]/sidebar:inline-flex mobile-shell:w-5 mobile-shell:min-w-5 mobile-shell:landscape:inline-flex"
-        aria-hidden="true"
-      >
-        <svg class="h-[calc((225px-2.1875rem)*350/2500)] w-auto max-w-none shrink-0 -translate-x-px" viewBox="0 0 100 126" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M25.8062 106.614V113.077V119.537V126L32.2559 119.537L38.7093 126V119.537V113.077V106.614H25.8062Z" fill="var(--color-logo-bookmark)"/>
-          <path d="M38.7093 29.0758H96.7715C98.5535 29.0758 99.9964 27.6307 99.9964 25.846V3.22984C99.9964 1.44512 98.5535 0 96.7715 0H12.9031C10.5512 0 8.35077 0.63224 6.44975 1.73414C4.49102 2.86856 2.86054 4.50155 1.72787 6.4633C0.631268 8.36363 0 10.5674 0 12.923V106.614C0 113.753 5.7752 119.537 12.9031 119.537H21.1529V113.077H12.9031C9.33915 113.077 6.44975 110.183 6.44975 106.614C6.44975 103.044 9.33915 100.15 12.9031 100.15H93.5466C97.1106 100.15 100 97.2566 100 93.6871V41.9988C100 38.4293 97.1106 35.5355 93.5466 35.5355H38.7093C36.9273 35.5355 35.4845 36.9806 35.4845 38.7653V61.3815C35.4845 63.1662 36.9273 64.6113 38.7093 64.6113H67.7404C69.5224 64.6113 70.9653 66.0564 70.9653 67.8412C70.9653 69.6259 69.5224 71.071 67.7404 71.071H38.7093C33.3634 71.071 29.0311 66.732 29.0311 61.3779V38.7617C29.0311 33.4076 33.3634 29.0686 38.7093 29.0686V29.0758Z" fill="url(#sidebar-brand-primary-gradient)"/>
-          <path d="M96.7715 113.077H43.5539V119.537H96.7715C98.5535 119.537 99.9964 118.092 99.9964 116.307C99.9964 114.522 98.5535 113.077 96.7715 113.077Z" fill="url(#sidebar-brand-secondary-gradient)"/>
-          <defs>
-            <linearGradient id="sidebar-brand-primary-gradient" x1="50" y1="0" x2="50" y2="119.537" gradientUnits="userSpaceOnUse">
-              <stop offset="0" style="stop-color: var(--color-logo-start)"/>
-              <stop offset="1" style="stop-color: var(--color-logo-end)"/>
-            </linearGradient>
-            <linearGradient id="sidebar-brand-secondary-gradient" x1="50" y1="0" x2="50" y2="119.537" gradientUnits="userSpaceOnUse">
-              <stop offset="0" style="stop-color: var(--color-logo-start)"/>
-              <stop offset="1" style="stop-color: var(--color-logo-end)"/>
-            </linearGradient>
-          </defs>
-        </svg>
-      </span>
-      <svg
-        class="col-span-full block h-[calc((225px-2.1875rem)*350/2500)]
-          w-[calc(min(225px,var(--sidebar-stored-width,225px))-2.1875rem)]
-          min-w-[calc(min(225px,var(--sidebar-stored-width,225px))-2.1875rem)]
-          -translate-x-px justify-self-start
-          group-data-[collapsed]/sidebar:hidden mobile-shell:landscape:hidden"
-        width="2500" height="350" viewBox="0 0 2500 350" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
-      >
-        <g clip-path="url(#sidebar-brand-wordmark-clip)">
-          <path d="M71.8311 296.149V314.103V332.047V350L89.7839 332.047L107.747 350V332.047V314.103V296.149H71.8311Z" fill="var(--color-logo-bookmark)"/>
-          <path d="M1748.64 102.654H1701.96C1691.71 102.654 1683.37 110.983 1683.37 121.23V165.376C1683.37 175.622 1691.7 183.952 1701.96 183.952H1748.64C1757.49 183.952 1764.7 176.746 1764.7 167.895V118.721C1764.7 109.869 1757.49 102.664 1748.64 102.664V102.654Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M896.673 102.654H852.504C842.263 102.654 833.919 110.983 833.919 121.23V167.885C833.919 176.736 841.128 183.942 849.984 183.942H899.184C908.039 183.942 915.249 176.736 915.249 167.885V121.23C915.249 110.983 906.915 102.654 896.663 102.654H896.673Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M653.709 183.942H697.878C708.119 183.942 716.463 175.612 716.463 165.366V118.711C716.463 109.859 709.254 102.654 700.398 102.654H651.199C642.343 102.654 635.134 109.859 635.134 118.711V165.366C635.134 175.612 643.467 183.942 653.719 183.942H653.709Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M107.747 80.7661H269.361C274.322 80.7661 278.338 76.7519 278.338 71.7944V8.97179C278.338 4.01422 274.322 0 269.361 0H35.9155C29.369 0 23.2442 1.75622 17.9527 4.81707C12.5007 7.96823 7.96226 12.5043 4.80949 17.9536C1.75712 23.2323 0 29.354 0 35.8972V296.149C0 315.979 16.0751 332.046 35.9155 332.046H58.8786V314.103H35.9155C25.9953 314.103 17.9527 306.064 17.9527 296.149C17.9527 286.234 25.9953 278.196 35.9155 278.196H260.385C270.305 278.196 278.348 270.157 278.348 260.242V116.663C278.348 106.748 270.305 98.7097 260.385 98.7097H107.747C102.786 98.7097 98.7702 102.724 98.7702 107.681V170.504C98.7702 175.462 102.786 179.476 107.747 179.476H188.554C193.514 179.476 197.53 183.49 197.53 188.448C197.53 193.405 193.514 197.419 188.554 197.419H107.747C92.8663 197.419 80.8074 185.367 80.8074 170.494V107.671C80.8074 92.7988 92.8663 80.7461 107.747 80.7461V80.7661Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M269.361 314.103H121.231V332.046H269.361C274.322 332.046 278.338 328.032 278.338 323.075C278.338 318.117 274.322 314.103 269.361 314.103Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M1620.14 3.3017C1600.16 3.3017 1583.98 19.489 1583.98 39.4498V248.099C1583.98 267.538 1599.74 283.294 1619.19 283.294H1847.17C1856.53 283.294 1864.11 275.717 1864.11 266.364V19.6898C1864.11 10.6377 1856.77 3.3017 1847.72 3.3017H1620.14ZM1782.77 167.885C1782.77 186.701 1767.46 202.006 1748.64 202.006H1701.96C1681.74 202.006 1665.3 185.567 1665.3 165.366V121.219C1665.3 101.018 1681.74 84.5796 1701.96 84.5796H1748.64C1767.46 84.5796 1782.77 99.8839 1782.77 118.701V167.885Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M849.994 202.006C831.168 202.006 815.856 186.701 815.856 167.885V121.229C815.856 101.028 832.302 84.5897 852.514 84.5897H896.683C897.527 84.5897 898.37 84.6298 899.204 84.69V84.5897C908.059 84.5897 915.269 77.3842 915.269 68.5328V19.6898C915.269 10.6377 907.929 3.3017 898.872 3.3017H671.31C651.329 3.3017 635.144 19.489 635.144 39.4498V68.5328C635.144 77.3842 642.353 84.5897 651.209 84.5897H700.408C719.234 84.5897 734.546 99.8939 734.546 118.711V165.366C734.546 185.567 718.1 202.006 697.888 202.006H653.719C652.875 202.006 652.032 201.966 651.199 201.905V202.006C642.343 202.006 635.134 209.211 635.134 218.063V248.099C635.134 267.538 650.897 283.294 670.346 283.294H898.33C907.688 283.294 915.269 275.717 915.269 266.364V218.063C915.269 209.211 908.059 202.006 899.204 202.006H849.994Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M1215.14 3.3017H987.582C967.601 3.3017 951.415 19.489 951.415 39.4498V248.099C951.415 267.538 967.179 283.294 986.628 283.294H1016.52C1025.37 283.294 1032.58 276.088 1032.58 267.237V93.6217C1032.58 88.634 1036.63 84.5897 1041.62 84.5897C1046.61 84.5897 1050.66 88.634 1050.66 93.6217V267.417C1050.76 276.188 1057.92 283.294 1066.71 283.294H1116.07C1124.93 283.294 1132.14 276.088 1132.14 267.237V93.6217C1132.14 88.634 1136.18 84.5897 1141.17 84.5897C1146.16 84.5897 1150.21 88.634 1150.21 93.6217V267.237C1150.21 276.088 1157.41 283.294 1166.28 283.294H1214.6C1223.96 283.294 1231.54 275.717 1231.54 266.364V19.6898C1231.54 10.6377 1224.2 3.3017 1215.14 3.3017Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M1531.43 3.3017H1303.86C1283.88 3.3017 1267.7 19.489 1267.7 39.4498V248.099C1267.7 267.538 1283.46 283.294 1302.91 283.294H1332.8C1341.66 283.294 1348.87 276.088 1348.87 267.237V93.6217C1348.87 88.634 1352.91 84.5897 1357.9 84.5897C1362.89 84.5897 1366.94 88.634 1366.94 93.6217V267.417C1367.04 276.188 1374.2 283.294 1382.99 283.294H1432.35C1441.21 283.294 1448.42 276.088 1448.42 267.237V93.6217C1448.42 88.634 1452.47 84.5897 1457.46 84.5897C1462.45 84.5897 1466.49 88.634 1466.49 93.6217V267.237C1466.49 276.088 1473.69 283.294 1482.56 283.294H1530.88C1540.24 283.294 1547.82 275.717 1547.82 266.364V19.6898C1547.82 10.6377 1540.48 3.3017 1531.43 3.3017Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M2090.02 202.006C2085.03 202.006 2080.98 197.961 2080.98 192.974C2080.98 187.986 2085.03 183.942 2090.02 183.942H2164.32C2173.18 183.942 2180.38 176.736 2180.38 167.885V19.6898C2180.38 10.6377 2173.05 3.3017 2163.99 3.3017H1936.43C1916.45 3.3017 1900.26 19.489 1900.26 39.4498V248.099C1900.26 267.538 1916.02 283.294 1935.47 283.294H1965.52C1974.38 283.294 1981.59 276.088 1981.59 267.237V247.216C1981.59 247.216 1981.59 247.186 1981.59 247.166V192.974C1981.59 187.986 1985.64 183.942 1990.63 183.942C1995.62 183.942 1999.66 187.986 1999.66 192.974V247.216C1999.68 267.116 2015.89 283.294 2035.81 283.294H2163.46C2172.81 283.294 2180.4 275.717 2180.4 266.364V218.063C2180.4 209.211 2173.19 202.006 2164.33 202.006H2090.02ZM1990.62 102.684C1985.63 102.684 1981.58 98.6395 1981.58 93.6518C1981.58 88.6641 1985.63 84.6198 1990.62 84.6198H2090.02C2095.01 84.6198 2099.06 88.6641 2099.06 93.6518C2099.06 98.6395 2095.01 102.684 2090.02 102.684H1990.62Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M508.611 202.006C503.621 202.006 499.574 197.961 499.574 192.974C499.574 187.986 503.621 183.942 508.611 183.942H582.912C591.768 183.942 598.977 176.736 598.977 167.885V19.6898C598.977 10.6377 591.637 3.3017 582.581 3.3017H355.019C335.038 3.3017 318.852 19.489 318.852 39.4498V248.099C318.852 267.538 334.616 283.294 354.065 283.294H384.116C392.972 283.294 400.182 276.088 400.182 267.237V247.216C400.182 247.216 400.182 247.186 400.182 247.166V192.974C400.182 187.986 404.228 183.942 409.218 183.942C414.208 183.942 418.255 187.986 418.255 192.974V247.216C418.275 267.116 434.481 283.294 454.401 283.294H582.048C591.406 283.294 598.987 275.717 598.987 266.364V218.063C598.987 209.211 591.778 202.006 582.922 202.006H508.611ZM409.208 102.684C404.218 102.684 400.171 98.6395 400.171 93.6518C400.171 88.6641 404.218 84.6198 409.208 84.6198H508.611C513.601 84.6198 517.647 88.6641 517.647 93.6518C517.647 98.6395 513.601 102.684 508.611 102.684H409.208Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M2480.27 3.3017H2379.19C2370.33 3.3017 2363.13 10.5072 2363.13 19.3586V93.6217C2363.13 98.6094 2359.08 102.654 2354.09 102.654C2349.1 102.654 2345.05 98.6094 2345.05 93.6217V19.3586C2345.05 10.5072 2337.84 3.3017 2328.99 3.3017H2252.7C2232.72 3.3017 2216.53 19.489 2216.53 39.4498V147.814C2216.53 167.734 2232.75 183.942 2252.68 183.942H2406.3C2411.29 183.942 2415.34 187.986 2415.34 192.974C2415.34 197.961 2411.29 202.006 2406.3 202.006H2232.43C2223.65 202.096 2216.53 209.261 2216.53 218.053V248.089C2216.53 267.528 2232.3 283.284 2251.74 283.284H2479.73C2489.09 283.284 2496.67 275.707 2496.67 266.354V19.6898C2496.67 10.6377 2489.33 3.3017 2480.27 3.3017Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-          <path d="M2491.43 314.103H327.818C322.858 314.103 318.842 318.117 318.842 323.075C318.842 328.032 322.858 332.046 327.818 332.046H2491.43C2496.39 332.046 2500.4 328.032 2500.4 323.075C2500.4 318.117 2496.39 314.103 2491.43 314.103Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
-        </g>
+      <svg class="h-6 w-auto shrink-0" viewBox="0 0 100 126" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M25.8062 106.614V113.077V119.537V126L32.2559 119.537L38.7093 126V119.537V113.077V106.614H25.8062Z" fill="var(--color-logo-bookmark)"/>
+        <path d="M38.7093 29.0758H96.7715C98.5535 29.0758 99.9964 27.6307 99.9964 25.846V3.22984C99.9964 1.44512 98.5535 0 96.7715 0H12.9031C10.5512 0 8.35077 0.63224 6.44975 1.73414C4.49102 2.86856 2.86054 4.50155 1.72787 6.4633C0.631268 8.36363 0 10.5674 0 12.923V106.614C0 113.753 5.7752 119.537 12.9031 119.537H21.1529V113.077H12.9031C9.33915 113.077 6.44975 110.183 6.44975 106.614C6.44975 103.044 9.33915 100.15 12.9031 100.15H93.5466C97.1106 100.15 100 97.2566 100 93.6871V41.9988C100 38.4293 97.1106 35.5355 93.5466 35.5355H38.7093C36.9273 35.5355 35.4845 36.9806 35.4845 38.7653V61.3815C35.4845 63.1662 36.9273 64.6113 38.7093 64.6113H67.7404C69.5224 64.6113 70.9653 66.0564 70.9653 67.8412C70.9653 69.6259 69.5224 71.071 67.7404 71.071H38.7093C33.3634 71.071 29.0311 66.732 29.0311 61.3779V38.7617C29.0311 33.4076 33.3634 29.0686 38.7093 29.0686V29.0758Z" fill="url(#sidebar-brand-primary-gradient)"/>
+        <path d="M96.7715 113.077H43.5539V119.537H96.7715C98.5535 119.537 99.9964 118.092 99.9964 116.307C99.9964 114.522 98.5535 113.077 96.7715 113.077Z" fill="url(#sidebar-brand-secondary-gradient)"/>
         <defs>
-          <linearGradient id="sidebar-brand-wordmark-gradient" x1="1250.2" y1="0" x2="1250.2" y2="332.046" gradientUnits="userSpaceOnUse">
+          <linearGradient id="sidebar-brand-primary-gradient" x1="50" y1="0" x2="50" y2="119.537" gradientUnits="userSpaceOnUse">
             <stop offset="0" style="stop-color: var(--color-logo-start)"/>
             <stop offset="1" style="stop-color: var(--color-logo-end)"/>
           </linearGradient>
-          <clipPath id="sidebar-brand-wordmark-clip">
-            <rect width="2500" height="350" fill="var(--color-logo-bookmark)"/>
-          </clipPath>
+          <linearGradient id="sidebar-brand-secondary-gradient" x1="50" y1="0" x2="50" y2="119.537" gradientUnits="userSpaceOnUse">
+            <stop offset="0" style="stop-color: var(--color-logo-start)"/>
+            <stop offset="1" style="stop-color: var(--color-logo-end)"/>
+          </linearGradient>
         </defs>
       </svg>
     </a>
 
-    <button
-      type="button"
-      [class]="mobileLandscapeActionClass"
-      [appTooltip]="t('add')"
-      [appTooltipDisabled]="!layoutService.isDesktop()"
-      appTooltipPosition="bottom"
-      [attr.aria-label]="t('add')"
-      [appMenuTriggerFor]="addMenu"
-    >
-      <svg lucidePlus class="size-3.5" aria-hidden="true"></svg>
-    </button>
-
-    <app-menu
-      #addMenu
-      [ariaLabel]="t('add')">
-      @if (currentUser(); as user) {
-        @if (user.permissions.admin || user.permissions.canManageLibrary) {
-          <app-menu-item value="create-library" (selected)="dialogLauncherService.openLibraryCreateDialog()">
-            {{ t('createLibrary') }}
-          </app-menu-item>
-        }
-        <app-menu-item value="create-shelf" (selected)="bookDialogHelperService.openShelfCreatorDialog()">
-          {{ 'book.shelfCreator.title' | transloco }}
-        </app-menu-item>
-        <app-menu-item value="create-magic-shelf" (selected)="dialogLauncherService.openMagicShelfCreateDialog()">
-          {{ t('createMagicShelf') }}
-        </app-menu-item>
-      }
-    </app-menu>
-
     @if (canUploadBooks()) {
-      <button
-        type="button"
-        [class]="mobileLandscapeActionClass"
-        [attr.aria-label]="t('uploadBook')"
+      <app-button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        [styleClass]="iconButtonClass"
+        [ariaLabel]="t('uploadBook')"
+        [title]="layoutService.desktopSidebarCollapsed() ? '' : t('uploadBook')"
         [appTooltip]="t('uploadBook')"
-        [appTooltipDisabled]="!layoutService.isDesktop()"
-        appTooltipPosition="bottom"
-        (click)="openUploadDialog()"
+        [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
+        appTooltipPosition="right"
+        (clicked)="openUploadDialog()"
       >
-        <svg lucideUpload class="size-3.5" aria-hidden="true"></svg>
-      </button>
+        <svg lucideUpload aria-hidden="true"></svg>
+      </app-button>
     }
 
-    <button
-      type="button"
+    <app-button
+      class="group-data-[collapsed]/sidebar:order-first mobile-shell:hidden"
+      variant="ghost"
+      size="sm"
+      iconOnly
+      [styleClass]="iconButtonClass"
+      [ariaLabel]="layoutService.sidebarCollapsed() ? t('expandSidebar') : t('collapseSidebar')"
+      [ariaExpanded]="!layoutService.sidebarCollapsed()"
+      [title]="layoutService.desktopSidebarCollapsed() ? '' : t('collapseSidebar')"
+      [appTooltip]="t('expandSidebar')"
+      [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
+      appTooltipPosition="right"
+      (clicked)="layoutService.toggleSidebarCollapsed()"
+    >
+      @if (layoutService.sidebarCollapsed()) {
+        <svg lucideChevronsRight aria-hidden="true"></svg>
+      } @else {
+        <svg lucideChevronsLeft aria-hidden="true"></svg>
+      }
+    </app-button>
+
+    <app-button
+      class="hidden! mobile-shell:landscape:inline-block!"
       cdkOverlayOrigin
       #notificationsMobileOrigin="cdkOverlayOrigin"
-      class="relative"
-      [class]="mobileLandscapeActionClass"
-      [attr.aria-label]="t('notifications')"
-      [appTooltip]="t('notifications')"
-      [appTooltipDisabled]="!layoutService.isDesktop()"
-      appTooltipPosition="bottom"
-      aria-haspopup="dialog"
-      [attr.aria-expanded]="notificationsOpen() ? 'true' : 'false'"
-      (click)="toggleHeaderNotificationsPopover(notificationsMobileOrigin)"
+      variant="ghost"
+      size="sm"
+      iconOnly
+      rounded
+      [styleClass]="iconButtonClass"
+      [ariaLabel]="t('notifications')"
+      ariaHasPopup="dialog"
+      [ariaExpanded]="notificationsOpen()"
+      (clicked)="toggleHeaderNotificationsPopover(notificationsMobileOrigin)"
     >
       <span class="relative inline-flex items-center justify-center overflow-visible whitespace-normal">
-        <svg lucideBell class="size-3.5" aria-hidden="true"></svg>
+        <svg lucideBell aria-hidden="true"></svg>
         @if (shouldShowNotificationBadge()) {
           <span [class]="notificationBadgeClass">{{ completedTaskCount() }}</span>
         }
       </span>
-    </button>
+    </app-button>
 
     <a
-      [class]="mobileLandscapeActionClass"
-      [attr.aria-current]="isSettingsActive() ? 'page' : null"
-      [routerLink]="['/settings']"
+      [class]="landscapeSettingsLinkClass"
+      routerLink="/settings"
+      routerLinkActive
+      ariaCurrentWhenActive="page"
       [attr.aria-label]="t('settings')"
-      [appTooltip]="t('settings')"
-      [appTooltipDisabled]="!layoutService.isDesktop()"
-      appTooltipPosition="bottom"
     >
-      <svg lucideSettings class="size-3.5" aria-hidden="true"></svg>
+      <svg lucideSettings aria-hidden="true"></svg>
     </a>
 
     @if (currentUser(); as user) {
@@ -157,158 +106,116 @@
         type="button"
         cdkOverlayOrigin
         #userMobileOrigin="cdkOverlayOrigin"
-        class="group/mobile-user hidden shrink-0 cursor-pointer items-center justify-center rounded-full border-0
-          bg-transparent p-0 transition-colors duration-150 focus-visible:bg-surface-hover
-          focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none
-          motion-reduce:transition-none mobile-shell:landscape:inline-flex mobile-shell:landscape:size-10"
+        class="group/mobile-user hidden shrink-0 items-center justify-center rounded-full focus-visible:outline-2
+          focus-visible:-outline-offset-2 focus-visible:outline-primary mobile-shell:landscape:inline-flex
+          mobile-shell:landscape:size-10"
         [attr.aria-label]="t('profile')"
         aria-haspopup="dialog"
         [attr.aria-expanded]="userPopoverOpen() ? 'true' : 'false'"
         (click)="toggleUserPopover(userMobileOrigin)"
       >
         <span
-          class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/18 text-app-sm leading-none font-semibold tracking-wide text-primary uppercase group-hover/mobile-user:bg-primary/24"
+          class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-app-sm
+            leading-none font-semibold tracking-wide text-primary uppercase group-hover/mobile-user:bg-primary/20"
           aria-hidden="true"
         >{{ userInitials() }}</span>
       </button>
     }
 
-    <button
-      type="button"
-      class="hidden shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-card p-0
-        text-text transition-colors duration-150 hover:bg-surface-hover focus-visible:bg-surface-hover
-        focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none
-        motion-reduce:transition-none mobile-shell:inline-flex mobile-shell:size-9
-        mobile-shell:landscape:size-10 mobile-shell:landscape:bg-transparent mobile-shell:landscape:hover:bg-surface-hover"
-      [attr.aria-label]="'layout.closeNavigation' | transloco"
-      (click)="closeMobileSidebar()"
+    <app-button
+      class="hidden! mobile-shell:inline-block!"
+      size="sm"
+      iconOnly
+      rounded
+      [styleClass]="closeButtonClass"
+      [ariaLabel]="'layout.closeNavigation' | transloco"
+      (clicked)="closeMobileSidebar()"
     >
-      <svg lucideX class="size-3.5" aria-hidden="true"></svg>
-    </button>
+      <svg lucideX aria-hidden="true"></svg>
+    </app-button>
   </div>
 
-  <div class="flex flex-col gap-2 pb-2.5 mobile-shell:hidden">
+  <div class="pb-3 mobile-shell:hidden">
     <button
       type="button"
-      class="flex h-8 min-h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border-0
-        bg-surface-200 px-2 py-1.5 text-left text-app-base text-text no-underline
-        transition-[background-color,padding] duration-200 ease-in-out hover:bg-surface-300
-        focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none
-        group-data-[collapsed]/sidebar:pr-1.5 motion-reduce:transition-none
-        dark:bg-surface-800 dark:hover:bg-surface-700"
+      class="flex h-8 w-full min-w-0 items-center gap-2 rounded-md bg-text/5 px-2 text-left text-app-base text-text
+        pointer-coarse:h-10 transition-[padding] duration-200 ease-in-out hover:bg-text/10 focus-visible:outline-2
+        focus-visible:-outline-offset-2 focus-visible:outline-primary group-data-[collapsed]/sidebar:pr-1.5
+        motion-reduce:transition-none dark:bg-text/10 dark:hover:bg-text/15"
       [appTooltip]="t('search')"
       [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
       appTooltipPosition="right"
       (click)="openSearch()"
     >
-      <svg lucideSearch class="size-4 shrink-0" aria-hidden="true"></svg>
+      <svg lucideSearch class="size-4 shrink-0 pointer-coarse:size-5" aria-hidden="true"></svg>
       <span class="ml-1 truncate group-data-[collapsed]/sidebar:sr-only">{{ t('search') }}</span>
       <kbd
-        class="ml-auto inline-flex shrink-0 items-center justify-center self-center border-0 bg-transparent p-0 font-sans text-app-xs leading-none whitespace-nowrap text-text-secondary group-data-[collapsed]/sidebar:hidden mobile-shell:hidden"
+        class="ml-auto inline-flex shrink-0 items-center justify-center self-center border-0 bg-transparent p-0
+          font-sans text-app-xs leading-none whitespace-nowrap text-text-secondary
+          group-data-[collapsed]/sidebar:hidden mobile-shell:hidden"
         aria-hidden="true"
       >{{ searchShortcutLabel }}</kbd>
     </button>
   </div>
 
   <div
-    class="min-h-0 flex-1 overflow-y-auto group-data-[collapsed]/sidebar:[scrollbar-width:none] group-data-[collapsed]/sidebar:[&::-webkit-scrollbar]:size-0"
+    class="mx-1.5 mb-2.5 hidden h-px shrink-0 bg-border group-data-[collapsed]/sidebar:block"
+    aria-hidden="true"
+  ></div>
+
+  <div
+    cdkScrollable
+    class="-mx-2 min-h-0 flex-1 scroll-fade-y overflow-y-auto px-2 pb-2
+      group-data-[collapsed]/sidebar:[scrollbar-width:none]
+      group-data-[collapsed]/sidebar:[&::-webkit-scrollbar]:size-0 mobile-shell:mx-0 mobile-shell:px-0
+      mobile-shell:pb-2.5"
   >
     <ul
-      class="m-0 list-none p-0 mobile-shell:pr-[calc(--spacing(3.5)+var(--safe-edge-right))] mobile-shell:pl-[calc(--spacing(3.5)+var(--safe-edge-left))] mobile-shell:landscape:pr-3.5"
+      class="mobile-shell:pr-[calc(--spacing(3.5)+var(--safe-edge-right))]
+        mobile-shell:pl-[calc(--spacing(3.5)+var(--safe-edge-left))] mobile-shell:landscape:pr-3.5"
     >
       @for (section of sections(); track section.id) {
-        <li appSidebarSection [item]="section"></li>
+        <li
+          appSidebarSection
+          [item]="section"
+        >
+          @if (section.create; as create) {
+            <app-button
+              sidebarSectionAction
+              class="pointer-coarse:-mr-2"
+              variant="ghost"
+              size="sm"
+              iconOnly
+              [styleClass]="sectionActionClass"
+              [ariaLabel]="create.label"
+              [title]="create.label"
+              (clicked)="create.action?.()"
+            >
+              <svg lucidePlus aria-hidden="true"></svg>
+            </app-button>
+          }
+        </li>
       }
     </ul>
   </div>
 
-  <div
-    class="mt-2 flex flex-col gap-2 border-t border-border pt-2
-      mobile-shell:mt-2.5 mobile-shell:mr-[calc(--spacing(3.5)+var(--safe-edge-right))]
-      mobile-shell:mb-(--safe-edge-panel-bottom) mobile-shell:ml-[calc(--spacing(3.5)+var(--safe-edge-left))]
-      mobile-shell:pt-2.5 mobile-shell:landscape:hidden"
+  <div class="flex flex-col gap-1.5 border-t border-border pt-2 group-data-[collapsed]/sidebar:gap-1
+    mobile-shell:mr-[calc(--spacing(3.5)+var(--safe-edge-right))] mobile-shell:mb-(--safe-edge-panel-bottom)
+    mobile-shell:ml-[calc(--spacing(3.5)+var(--safe-edge-left))] mobile-shell:gap-2 mobile-shell:pt-2.5
+    mobile-shell:landscape:hidden"
   >
-    <div
-      class="flex items-center gap-1 group-data-[collapsed]/sidebar:flex-col group-data-[collapsed]/sidebar:items-stretch group-data-[collapsed]/sidebar:gap-0 mobile-shell:gap-2"
-    >
-      <button
-        type="button"
-        [class]="footerPrimaryActionClass"
-        [appTooltip]="t('add')"
-        [appTooltipDisabled]="!layoutService.isDesktop()"
-        appTooltipPosition="top"
-        [attr.aria-label]="t('add')"
-        [appMenuTriggerFor]="addMenu"
-      >
-        <svg lucidePlus [class]="footerActionIconClass" aria-hidden="true"></svg>
-        <span [class]="footerActionLabelClass">{{ t('add') }}</span>
-      </button>
-
-      @if (canUploadBooks()) {
-        <button
-          type="button"
-          [class]="footerActionClass"
-          [attr.aria-label]="t('uploadBook')"
-          [appTooltip]="t('uploadBook')"
-          [appTooltipDisabled]="!layoutService.isDesktop()"
-          appTooltipPosition="top"
-          (click)="openUploadDialog()"
-        >
-          <svg lucideUpload [class]="footerActionIconClass" aria-hidden="true"></svg>
-          <span [class]="footerActionLabelClass">{{ t('uploadBook') }}</span>
-        </button>
-      }
-
-      <button
-        type="button"
-        cdkOverlayOrigin
-        #notificationsFooterOrigin="cdkOverlayOrigin"
-        [class]="footerActionClass"
-        [attr.aria-label]="t('notifications')"
-        [appTooltip]="t('notifications')"
-        [appTooltipDisabled]="!layoutService.isDesktop()"
-        appTooltipPosition="top"
-        aria-haspopup="dialog"
-        [attr.aria-expanded]="notificationsOpen() ? 'true' : 'false'"
-        (click)="toggleFooterNotificationsPopover(notificationsFooterOrigin)"
-      >
-        <span class="relative inline-flex items-center justify-center overflow-visible whitespace-normal">
-          <svg lucideBell [class]="footerActionIconClass" aria-hidden="true"></svg>
-          @if (shouldShowNotificationBadge()) {
-            <span [class]="notificationBadgeClass">{{ completedTaskCount() }}</span>
-          }
-        </span>
-        <span [class]="footerActionLabelClass">{{ t('notifications') }}</span>
-      </button>
-
-      <a
-        [class]="footerActionClass"
-        [attr.aria-current]="isSettingsActive() ? 'page' : null"
-        [routerLink]="['/settings']"
-        [attr.aria-label]="t('settings')"
-        [appTooltip]="t('settings')"
-        [appTooltipDisabled]="!layoutService.isDesktop()"
-        appTooltipPosition="top"
-      >
-        <svg lucideSettings [class]="footerActionIconClass" aria-hidden="true"></svg>
-        <span [class]="footerActionLabelClass">{{ t('settings') }}</span>
-      </a>
-    </div>
-
-    <div
-      class="flex items-center gap-2 group-data-[collapsed]/sidebar:flex-col group-data-[collapsed]/sidebar:items-center mobile-shell:landscape:hidden"
-    >
+    <div class="flex items-center gap-1 group-data-[collapsed]/sidebar:flex-col">
       @if (currentUser(); as user) {
         <button
           type="button"
           cdkOverlayOrigin
           #userFooterOrigin="cdkOverlayOrigin"
-          class="flex h-9 min-h-9 w-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border-0
-            bg-transparent py-0 pr-1 pl-2 text-left text-text transition-colors duration-150
-            hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:inset-ring
-            focus-visible:inset-ring-primary/50 focus-visible:outline-none
-            group-data-[collapsed]/sidebar:flex-none group-data-[collapsed]/sidebar:self-stretch
-            group-data-[collapsed]/sidebar:pr-1.5 motion-reduce:transition-none
+          class="flex h-9 min-h-9 w-full min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-text
+            hover:bg-surface-hover focus-visible:outline-2
+            focus-visible:-outline-offset-2 focus-visible:outline-primary group-data-[collapsed]/sidebar:order-last
+            group-data-[collapsed]/sidebar:h-8 group-data-[collapsed]/sidebar:min-h-8
+            group-data-[collapsed]/sidebar:flex-none group-data-[collapsed]/sidebar:justify-center
+            group-data-[collapsed]/sidebar:px-0 pointer-coarse:h-11 pointer-coarse:group-data-[collapsed]/sidebar:h-10
             mobile-shell:gap-3 mobile-shell:rounded-lg mobile-shell:px-3"
           [attr.aria-label]="t('profile')"
           [appTooltip]="user.name || user.username"
@@ -319,7 +226,8 @@
           (click)="toggleUserPopover(userFooterOrigin)"
         >
           <span
-            class="-ml-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/18 text-app-xs leading-none font-semibold tracking-wide text-primary uppercase mobile-shell:-ml-0.5"
+            class="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-app-xs
+              leading-none font-semibold tracking-wide text-primary uppercase"
             aria-hidden="true"
           >{{ userInitials() }}</span>
           <span class="flex min-w-0 flex-1 flex-col leading-tight group-data-[collapsed]/sidebar:hidden">
@@ -331,27 +239,39 @@
         </button>
       }
 
-      <button
-        type="button"
-        class="ml-auto inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border-0
-          bg-transparent p-0 text-text-secondary no-underline transition-colors duration-150
-          hover:bg-surface-hover hover:text-text focus-visible:bg-surface-hover focus-visible:inset-ring
-          focus-visible:inset-ring-primary/50 focus-visible:outline-none
-          group-data-[collapsed]/sidebar:ml-0 group-data-[collapsed]/sidebar:self-center
-          motion-reduce:transition-none mobile-shell:hidden"
-        [attr.aria-label]="layoutService.sidebarCollapsed() ? t('expandSidebar') : t('collapseSidebar')"
-        [attr.aria-expanded]="!layoutService.sidebarCollapsed()"
-        [appTooltip]="layoutService.sidebarCollapsed() ? t('expandSidebar') : t('collapseSidebar')"
+      <app-button
+        cdkOverlayOrigin
+        #notificationsFooterOrigin="cdkOverlayOrigin"
+        variant="ghost"
+        size="md"
+        iconOnly
+        [styleClass]="footerButtonClass"
+        [ariaLabel]="t('notifications')"
+        ariaHasPopup="dialog"
+        [ariaExpanded]="notificationsOpen()"
+        (clicked)="toggleFooterNotificationsPopover(notificationsFooterOrigin)"
+      >
+        <span class="relative inline-flex items-center justify-center overflow-visible whitespace-normal">
+          <svg lucideBell aria-hidden="true"></svg>
+          @if (shouldShowNotificationBadge()) {
+            <span [class]="notificationBadgeClass">{{ completedTaskCount() }}</span>
+          }
+        </span>
+      </app-button>
+
+      <a
+        [class]="footerSettingsLinkClass"
+        routerLink="/settings"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="t('settings')"
+        [attr.title]="layoutService.desktopSidebarCollapsed() ? null : t('settings')"
+        [appTooltip]="t('settings')"
         [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
         appTooltipPosition="right"
-        (click)="layoutService.toggleSidebarCollapsed()"
       >
-        @if (layoutService.sidebarCollapsed()) {
-          <svg lucidePanelLeftOpen class="size-3.5" aria-hidden="true"></svg>
-        } @else {
-          <svg lucidePanelLeftClose class="size-3.5" aria-hidden="true"></svg>
-        }
-      </button>
+        <svg lucideSettings aria-hidden="true"></svg>
+      </a>
     </div>
   </div>
 
@@ -403,16 +323,19 @@
         (overlayKeydown)="onUserPopoverKeydown($event)"
       >
         <section
-          class="flex w-61 max-w-[calc(100vw-0.875rem)] flex-col overflow-hidden rounded-md border border-border bg-page text-text shadow-float"
+          class="flex w-61 max-w-[calc(100vw-0.875rem)] flex-col overflow-hidden rounded-md border border-border
+            bg-page text-text shadow-float"
           role="dialog"
           aria-modal="true"
           cdkTrapFocus
           cdkTrapFocusAutoCapture
           [attr.aria-label]="'settingsProfile.title' | transloco"
         >
-          <header class="flex w-full flex-col gap-2 border-b border-border bg-card p-2.5 inset-ring inset-ring-card-outline">
+          <header class="flex w-full flex-col gap-2 border-b border-border bg-card p-2.5 inset-ring
+            inset-ring-card-outline">
             <div class="flex w-full items-center justify-between gap-2">
-              <h2 class="m-0 flex min-w-0 items-baseline gap-2 text-app-lg leading-tight font-semibold whitespace-nowrap text-text-strong">
+              <h2 class="m-0 flex min-w-0 items-baseline gap-2 text-app-lg leading-tight font-semibold
+                whitespace-nowrap text-text-strong">
                 Grimmory
                 <span class="min-w-0 truncate text-app-xs font-medium text-text-secondary">{{ appVersionLabel() }}</span>
               </h2>
@@ -420,8 +343,8 @@
                 type="button"
                 class="inline-flex size-7 flex-none cursor-pointer items-center justify-center rounded-md border-0
                   bg-transparent p-0 text-app-base text-text-muted transition-colors duration-150
-                  hover:bg-surface-hover hover:text-text focus-visible:bg-surface-hover
-                  focus-visible:text-text focus-visible:outline-none motion-reduce:transition-none"
+                  hover:bg-surface-hover hover:text-text focus-visible:text-text focus-visible:outline-2
+                  focus-visible:-outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
                 cdkFocusInitial
                 [attr.aria-label]="t('documentation')"
                 (click)="openDocumentation()"
@@ -467,7 +390,8 @@
                 <span class="mr-1.5 ml-auto max-w-19 min-w-0 truncate text-xs text-text-secondary">{{ selectedAppearanceLabel() }}</span>
                 <svg
                   lucideChevronDown
-                  class="size-2.5 shrink-0 text-text-secondary! transition-transform duration-150 group-aria-expanded/appearance:rotate-180 motion-reduce:transition-none"
+                  class="size-2.5 shrink-0 text-text-secondary! transition-transform duration-150
+                    group-aria-expanded/appearance:rotate-180 motion-reduce:transition-none"
                   aria-hidden="true">
                 </svg>
               </button>

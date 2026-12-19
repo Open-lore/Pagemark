@@ -2,16 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   buildAllNavPages,
-  buildHomeNavItems,
+  buildBrowseNavItems,
   buildQuickActionNavItems,
   findPageNavItem,
+  findQuickActionNavItem,
 } from './nav-catalog';
 
 const translate = (key: string): string => key;
 
 describe('nav-catalog', () => {
-  it('builds the shared home navigation items from the common model', () => {
-    expect(buildHomeNavItems(translate).map((item) => item.id)).toEqual([
+  it('builds the shared browse navigation items from the common model', () => {
+    expect(buildBrowseNavItems(translate, {}).map((item) => item.id)).toEqual([
       'dashboard',
       'allBooks',
       'series',
@@ -80,5 +81,20 @@ describe('nav-catalog', () => {
       'createMagicShelf',
       'uploadBook',
     ]);
+  });
+
+  it('finds a single quick action only when the user may run it', () => {
+    const handlers = {
+      createLibrary: vi.fn(),
+      createShelf: vi.fn(),
+      createMagicShelf: vi.fn(),
+      uploadBook: vi.fn(),
+    };
+
+    expect(findQuickActionNavItem('createLibrary', translate, {}, handlers)).toBeNull();
+    const createLibrary = findQuickActionNavItem('createLibrary', translate, { canManageLibrary: true }, handlers);
+    expect(createLibrary?.label).toBe('layout.menu.createLibrary');
+    createLibrary?.action?.();
+    expect(handlers.createLibrary).toHaveBeenCalled();
   });
 });
