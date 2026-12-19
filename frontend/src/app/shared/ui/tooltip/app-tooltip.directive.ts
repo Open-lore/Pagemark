@@ -28,7 +28,7 @@ let nextId = 0;
     '(mouseleave)': 'hide()',
     '(keydown.escape)': 'hide()',
     '(pointerdown)': 'onHostPointerDown($event)',
-    '(click)': 'onHostClick()',
+    '(click)': 'onHostClick($event)',
   },
 })
 export class AppTooltipDirective {
@@ -53,7 +53,7 @@ export class AppTooltipDirective {
 
   constructor() {
     this.focusMonitor
-      .monitor(this.host)
+      .monitor(this.host, true)
       .pipe(takeUntilDestroyed())
       .subscribe((origin) => {
         if (origin === 'keyboard' || origin === 'program') this.show();
@@ -87,8 +87,8 @@ export class AppTooltipDirective {
     document.addEventListener('pointerdown', this.onDocumentPointerDown, true);
   }
 
-  protected onHostClick(): void {
-    if (this.host.nativeElement.closest('a, button')) {
+  protected onHostClick(event: MouseEvent): void {
+    if (event.target instanceof Element && event.target.closest('a, button')) {
       this.dismiss();
     }
   }
