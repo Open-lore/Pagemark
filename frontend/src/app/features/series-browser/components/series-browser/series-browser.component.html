@@ -1,5 +1,64 @@
 <ng-container *transloco="let t; prefix: 'seriesBrowser'">
-<div class="series-browser-page">
+<div class="app-page app-page-full app-page-fit">
+  <app-page-header [pageHeader]="pageHeader()">
+    <div class="flex min-w-0 grow flex-wrap-reverse items-center gap-2">
+      <div class="w-64 min-w-40 shrink grow">
+        <app-browse-search-input
+          [value]="searchTerm()"
+          [placeholder]="t('searchPlaceholder')"
+          [ariaLabel]="t('searchPlaceholder')"
+          [clearLabel]="'browse.rail.clearSearch' | transloco"
+          (valueChange)="searchTerm.set($event)"
+          (cleared)="searchTerm.set('')" />
+      </div>
+      <div class="flex min-w-0 grow-[999]">
+        <app-header-toolbar>
+          <app-button variant="soft" [label]="t(sortByKey())" [appMenuTriggerFor]="sortMenu">
+            <svg lucideArrowUpDown aria-hidden="true"></svg>
+          </app-button>
+          <app-button
+            variant="soft"
+            [label]="statusFilter() === 'all' ? ('browse.filter' | transloco) : t(statusFilterKey())"
+            [appMenuTriggerFor]="statusMenu">
+            <svg lucideFunnel [attr.fill]="statusFilter() === 'all' ? 'none' : 'currentColor'" aria-hidden="true"></svg>
+          </app-button>
+          <app-button
+            appHeaderToolbarMore
+            variant="ghost"
+            iconOnly
+            [ariaLabel]="'browse.moreActions' | transloco"
+            [appMenuTriggerFor]="moreMenu">
+            <svg lucideEllipsis aria-hidden="true"></svg>
+          </app-button>
+        </app-header-toolbar>
+      </div>
+    </div>
+
+    <app-menu #statusMenu [ariaLabel]="t(statusFilterKey())">
+      <app-menu-radio-group [value]="statusFilter()" (valueSelected)="statusFilter.set($event)">
+        @for (option of filterOptions; track option.value) {
+          <app-menu-radio [value]="option.value">{{ t(option.labelKey) }}</app-menu-radio>
+        }
+      </app-menu-radio-group>
+    </app-menu>
+
+    <app-menu #sortMenu [ariaLabel]="t(sortByKey())">
+      <app-menu-radio-group [value]="sortBy()" (valueSelected)="sortBy.set($event)">
+        @for (option of sortOptions; track option.value) {
+          <app-menu-radio [value]="option.value">{{ t(option.labelKey) }}</app-menu-radio>
+        }
+      </app-menu-radio-group>
+    </app-menu>
+
+    <app-menu #moreMenu [ariaLabel]="'browse.moreActions' | transloco">
+      <app-menu-section>{{ 'browse.toolbar.viewMode' | transloco }}</app-menu-section>
+      <app-browse-card-size-menu-items
+        [smallerDisabled]="gridDensitySmallerDisabled()"
+        [largerDisabled]="gridDensityLargerDisabled()"
+        (sizeChange)="adjustGridDensity($event)" />
+    </app-menu>
+  </app-page-header>
+
   @if (isBooksLoading()) {
     <div class="loading-state">
       <p-progressSpinner
@@ -8,63 +67,7 @@
         fill="transparent"
         animationDuration="1.5s" />
     </div>
-  }
-
-  @else {
-    <div class="browse-header">
-      <h2 class="browse-title">{{ t('browseAllSeries') }}</h2>
-
-      <div class="browse-controls">
-        <div class="search-wrapper">
-          <i class="pi pi-search search-icon"></i>
-          <input
-            pInputText
-            type="text"
-            [placeholder]="t('searchPlaceholder')"
-            [ngModel]="searchValue"
-            (ngModelChange)="onSearchChange($event)"
-            aria-label="{{ t('searchPlaceholder') }}"
-            class="search-input"/>
-        </div>
-
-        <div class="filter-sort-wrapper">
-          <p-select
-            [options]="filterOptions"
-            [ngModel]="statusFilterValue"
-            (ngModelChange)="onStatusFilterChange($event)"
-            optionLabel="label"
-            optionValue="value"
-            class="filter-dropdown" />
-
-          <p-select
-            [options]="sortOptions"
-            [ngModel]="sortByValue"
-            (ngModelChange)="onSortChange($event)"
-            optionLabel="label"
-            optionValue="value"
-            class="sort-dropdown" />
-
-          <button
-            type="button"
-            class="display-settings-btn"
-            [attr.aria-label]="'common.displaySettings' | transloco"
-            [title]="'common.displaySettings' | transloco"
-            (click)="displaySettingsPopover.toggle($event)">
-            <i class="pi pi-sliders-h"></i>
-          </button>
-        </div>
-      </div>
-      <p-popover #displaySettingsPopover>
-        <div class="display-settings-content">
-          <span class="display-settings-label">{{ 'common.cardSize' | transloco }}</span>
-          <app-grid-density-buttons
-            [smallerDisabled]="gridDensitySmallerDisabled()"
-            [largerDisabled]="gridDensityLargerDisabled()"
-            (densityChange)="adjustGridDensity($event)"/>
-        </div>
-      </p-popover>
-    </div>
-
+  } @else {
     @if (filteredSeries(); as seriesList) {
       @if (seriesList.length === 0) {
         <div class="empty-state">
@@ -72,7 +75,7 @@
           <p>{{ t('noSeriesFound') }}</p>
         </div>
       } @else {
-        <div #scrollElement class="virtual-scroller">
+        <div #scrollElement class="virtual-scroller -mx-4 px-4 md:-mx-8 md:px-8">
           <div class="virtual-content" [style.height.px]="virtualGrid.virtualizer.getTotalSize()">
             @for (virtualItem of virtualGrid.virtualizer.getVirtualItems(); track virtualItem.key) {
               @if (seriesList[virtualItem.index]; as series) {

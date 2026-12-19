@@ -103,7 +103,7 @@
 // Footer row
 .footer-row {
   display: flex;
-  flex-direction: row;
+  flex-flow: row wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.875rem;
@@ -111,6 +111,7 @@
 }
 
 .options-group {
+  flex: 1 1 20rem;
   display: flex;
   flex-flow: row wrap;
   align-items: center;

@@ -1,183 +1,180 @@
 <ng-container *transloco="let t; prefix: 'metadata.manager'">
-<div class="main-container">
-  <div class="settings-header">
-    <h2 class="settings-title">
-      <i class="pi pi-sitemap"></i>
-      {{ t('title') }}
-      <app-external-doc-link docType="metadataManager" />
-    </h2>
-    <p class="settings-description">
-      {{ t('description') }}
-      <i
-        class="pi pi-exclamation-triangle info-icon"
-        [pTooltip]="t('writeToFileWarning')"
-        tooltipPosition="right"
-        [escape]="false"></i>
-    </p>
-  </div>
+<div appTabs class="app-page app-page-fit">
+  <app-page-header [pageHeader]="pageHeader()" inlineControls (tabChange)="tab.select($event)">
+    <app-header-toolbar>
+      <app-button
+        variant="ghost"
+        iconOnly
+        [ariaLabel]="t('description') + ' ' + t('writeToFileWarning')"
+        [appTooltip]="t('description') + ' ' + t('writeToFileWarning')"
+        appTooltipPosition="bottom">
+        <svg lucideInfo aria-hidden="true"></svg>
+      </app-button>
+      <a
+        appControlTransition
+        [class]="docsLinkClass"
+        href="https://grimmory.org/docs/metadata/metadata-manager"
+        target="_blank"
+        rel="noopener noreferrer"
+        [attr.aria-label]="'common.viewDocumentation' | transloco"
+        [appTooltip]="'common.viewDocumentation' | transloco"
+        appTooltipPosition="bottom">
+        <svg lucideExternalLink class="size-[1em] shrink-0" aria-hidden="true"></svg>
+      </a>
+    </app-header-toolbar>
+  </app-page-header>
 
-  <div class="settings-content">
-    <p-tabs [value]="activeTab()" (valueChange)="selectTab($event)">
-      <p-tablist>
-        @for (tab of tabConfigs; track tab.type) {
-          <p-tab [value]="tab.type">
-            <i class="pi {{ tab.icon }}"></i> {{ t(tab.labelPluralKey) }}
-          </p-tab>
-        }
-      </p-tablist>
-      <p-tabpanels>
-        @for (tab of tabConfigs; track tab.type) {
-          <p-tabpanel [value]="tab.type">
-            @if (tab.type === activeTab()) {
-              <div class="section-header">
-                <p-iconfield class="search-input">
-                  <p-inputicon class="pi pi-search"/>
-                  <input
-                    pInputText
-                    type="text"
-                    [(ngModel)]="searchInput"
-                    [placeholder]="t(tab.placeholderKey)"
-                    [attr.aria-label]="t(tab.placeholderKey)"/>
-                </p-iconfield>
-                <div class="actions">
+  @for (tab of tabConfigs; track tab.type) {
+    <div [appTabPanel]="tab.type" class="flex min-h-0 flex-1 flex-col gap-4 pb-4 md:gap-6 mobile-shell:pb-0">
+      <ng-template appTabContent>
+        <div class="section-header">
+          <p-iconfield class="search-input">
+            <p-inputicon class="pi pi-search"/>
+            <input
+              pInputText
+              type="text"
+              [(ngModel)]="searchInput"
+              [placeholder]="t(tab.placeholderKey)"
+              [attr.aria-label]="t(tab.placeholderKey)"/>
+          </p-iconfield>
+          <div class="actions">
+            <p-button
+              [label]="t('clearSelection')"
+              icon="pi pi-times"
+              [disabled]="!hasSelection()"
+              (onClick)="clearSelection()"
+              severity="secondary"
+              size="small"
+              outlined />
+            <p-button
+              [label]="t('deleteSelected')"
+              icon="pi pi-trash"
+              [disabled]="!hasSelection()"
+              (onClick)="openDeleteDialog()"
+              severity="danger"
+              size="small"
+              outlined />
+            <p-button
+              [label]="t('mergeSplitSelected')"
+              icon="pi pi-sitemap"
+              [disabled]="!canMerge()"
+              (onClick)="openMergeDialog()"
+              severity="success"
+              size="small"
+              outlined />
+          </div>
+        </div>
+
+        <div class="table-card">
+          <p-table
+            [value]="rows()"
+            [loading]="mergingInProgress() || deletingInProgress() || rowsQuery.isFetching()"
+            [scrollable]="true"
+            scrollHeight="flex">
+            <ng-template pTemplate="header">
+              <tr>
+                <th scope="col" style="width: 2.625rem">
+                  <div class="header-content">
+                    <p-checkbox
+                      [binary]="true"
+                      [disabled]="rows().length === 0"
+                      [ngModel]="allSelected()"
+                      (ngModelChange)="setAllSelected($event)" />
+                  </div>
+                </th>
+                <th scope="col">
+                  <div class="header-content">
+                    <i class="pi {{ tab.icon }}"></i>
+                    <span>{{ t(tab.labelKey) }}</span>
+                  </div>
+                </th>
+                <th scope="col">
+                  <div class="header-content">
+                    <i class="pi pi-book"></i>
+                    <span>{{ t('booksColumn') }}</span>
+                  </div>
+                </th>
+                <th scope="col" class="actions-header">
+                  <div class="header-content">
+                    <i class="pi pi-cog"></i>
+                    <span>{{ t('actionsColumn') }}</span>
+                  </div>
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-item>
+              <tr>
+                <td>
+                  <p-checkbox
+                    [binary]="true"
+                    [ngModel]="isSelected(item)"
+                    (ngModelChange)="setRowSelected(item, $event)" />
+                </td>
+                <td>
+                  <span
+                    class="clickable-cell"
+                    role="button"
+                    tabindex="0"
+                    (click)="onMetadataClick(item.value)"
+                    (keydown.enter)="onMetadataClick(item.value)">
+                    {{ item.value }}
+                  </span>
+                </td>
+                <td>{{ item.count }}</td>
+                <td class="actions-cell">
                   <p-button
-                    [label]="t('clearSelection')"
-                    icon="pi pi-times"
-                    [disabled]="!hasSelection()"
-                    (onClick)="clearSelection()"
+                    icon="pi pi-filter"
+                    severity="info"
+                    size="small"
+                    [outlined]="true"
+                    [rounded]="true"
+                    [pTooltip]="t('selectSimilarTooltip')"
+                    (onClick)="selectSimilar(item.value)" />
+                  <p-button
+                    icon="pi pi-pencil"
                     severity="secondary"
                     size="small"
-                    outlined />
+                    [outlined]="true"
+                    [rounded]="true"
+                    [pTooltip]="t('renameSplitTooltip')"
+                    (onClick)="openRenameDialog(item)" />
                   <p-button
-                    [label]="t('deleteSelected')"
                     icon="pi pi-trash"
-                    [disabled]="!hasSelection()"
-                    (onClick)="openDeleteDialog(tab.type)"
                     severity="danger"
                     size="small"
-                    outlined />
-                  <p-button
-                    [label]="t('mergeSplitSelected')"
-                    icon="pi pi-sitemap"
-                    [disabled]="!canMerge()"
-                    (onClick)="openMergeDialog(tab.type)"
-                    severity="success"
-                    size="small"
-                    outlined />
-                </div>
-              </div>
+                    [outlined]="true"
+                    [rounded]="true"
+                    [pTooltip]="t('deleteTooltip')"
+                    (onClick)="openDeleteDialog(item)" />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+          <div class="table-footer">
+            <p-button
+              [ariaLabel]="t('previousPage')"
+              icon="pi pi-angle-left"
+              [disabled]="page() === 0"
+              (onClick)="page.set(page() - 1)"
+              severity="secondary"
+              rounded
+              text />
+            <span>{{ page() + 1 }}</span>
+            <p-button
+              [ariaLabel]="'common.next' | transloco"
+              icon="pi pi-angle-right"
+              [disabled]="!hasNextPage()"
+              (onClick)="page.set(page() + 1)"
+              severity="secondary"
+              rounded
+              text />
+          </div>
+        </div>
+      </ng-template>
+    </div>
+  }
 
-              <div class="table-card">
-                <p-table
-                  [value]="rows()"
-                  [loading]="mergingInProgress() || deletingInProgress() || rowsQuery.isFetching()"
-                  [scrollable]="true"
-                  scrollHeight="flex">
-                  <ng-template pTemplate="header">
-                    <tr>
-                      <th scope="col" style="width: 2.625rem">
-                        <div class="header-content">
-                          <p-checkbox
-                            [binary]="true"
-                            [disabled]="rows().length === 0"
-                            [ngModel]="allSelected()"
-                            (ngModelChange)="setAllSelected($event)" />
-                        </div>
-                      </th>
-                      <th scope="col">
-                        <div class="header-content">
-                          <i class="pi {{ tab.icon }}"></i>
-                          <span>{{ t(tab.labelKey) }}</span>
-                        </div>
-                      </th>
-                      <th scope="col">
-                        <div class="header-content">
-                          <i class="pi pi-book"></i>
-                          <span>{{ t('booksColumn') }}</span>
-                        </div>
-                      </th>
-                      <th scope="col" class="actions-header">
-                        <div class="header-content">
-                          <i class="pi pi-cog"></i>
-                          <span>{{ t('actionsColumn') }}</span>
-                        </div>
-                      </th>
-                    </tr>
-                  </ng-template>
-                  <ng-template pTemplate="body" let-item>
-                    <tr>
-                      <td>
-                        <p-checkbox
-                          [binary]="true"
-                          [ngModel]="isSelected(item)"
-                          (ngModelChange)="setRowSelected(item, $event)" />
-                      </td>
-                      <td>
-                        <span
-                          class="clickable-cell"
-                          role="button"
-                          tabindex="0"
-                          (click)="onMetadataClick(tab.type, item.value)"
-                          (keydown.enter)="onMetadataClick(tab.type, item.value)">
-                          {{ item.value }}
-                        </span>
-                      </td>
-                      <td>{{ item.count }}</td>
-                      <td class="actions-cell">
-                        <p-button
-                          icon="pi pi-filter"
-                          severity="info"
-                          size="small"
-                          [outlined]="true"
-                          [rounded]="true"
-                          [pTooltip]="t('selectSimilarTooltip')"
-                          (onClick)="selectSimilar(item.value)" />
-                        <p-button
-                          icon="pi pi-pencil"
-                          severity="secondary"
-                          size="small"
-                          [outlined]="true"
-                          [rounded]="true"
-                          [pTooltip]="t('renameSplitTooltip')"
-                          (onClick)="openRenameDialog(tab.type, item)" />
-                        <p-button
-                          icon="pi pi-trash"
-                          severity="danger"
-                          size="small"
-                          [outlined]="true"
-                          [rounded]="true"
-                          [pTooltip]="t('deleteTooltip')"
-                          (onClick)="openDeleteDialog(tab.type, item)" />
-                      </td>
-                    </tr>
-                  </ng-template>
-                </p-table>
-                <div class="table-footer">
-                  <p-button
-                    [ariaLabel]="t('previousPage')"
-                    icon="pi pi-angle-left"
-                    [disabled]="page() === 0"
-                    (onClick)="page.set(page() - 1)"
-                    severity="secondary"
-                    rounded
-                    text />
-                  <span>{{ page() + 1 }}</span>
-                  <p-button
-                    [ariaLabel]="'common.next' | transloco"
-                    icon="pi pi-angle-right"
-                    [disabled]="!hasNextPage()"
-                    (onClick)="page.set(page() + 1)"
-                    severity="secondary"
-                    rounded
-                    text />
-                </div>
-              </div>
-            }
-          </p-tabpanel>
-        }
-      </p-tabpanels>
-    </p-tabs>
-  </div>
+</div>
 
   <p-dialog
     [header]="t('mergeSplitDialogTitle', { type: getTypeLabel(currentMergeType, true) })"
@@ -367,5 +364,4 @@
       </div>
     </ng-template>
   </p-dialog>
-</div>
 </ng-container>

@@ -1,4 +1,4 @@
-import { computed, Directive, ElementRef, inject, input } from '@angular/core';
+import { computed, Directive, ElementRef, inject, input, signal } from '@angular/core';
 
 import { AppMenuComponent } from './app-menu.component';
 
@@ -6,9 +6,9 @@ import { AppMenuComponent } from './app-menu.component';
   selector: '[appMenuTriggerFor]',
   standalone: true,
   host: {
-    '[attr.aria-haspopup]': "'menu'",
-    '[attr.aria-expanded]': 'expanded()',
-    '[attr.aria-controls]': 'controls()',
+    '[attr.aria-haspopup]': "ariaOnHost() ? 'menu' : null",
+    '[attr.aria-expanded]': 'ariaOnHost() ? expanded() : null',
+    '[attr.aria-controls]': 'ariaOnHost() ? controls() : null',
     '(click)': 'toggle($event)',
     '(keydown)': 'onKeydown($event)',
   },
@@ -17,12 +17,17 @@ export class AppMenuTriggerDirective {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly menu = input.required<AppMenuComponent>({ alias: 'appMenuTriggerFor' });
 
-  protected readonly expanded = computed(() =>
+  readonly expanded = computed(() =>
     this.menu().openerElement() === this.host.nativeElement ? 'true' : 'false',
   );
-  protected readonly controls = computed(() =>
+  readonly controls = computed(() =>
     this.expanded() === 'true' ? this.menu().menu.id() : null,
   );
+  protected readonly ariaOnHost = signal(true);
+
+  moveAriaToInnerButton(): void {
+    this.ariaOnHost.set(false);
+  }
 
   protected toggle(event: Event): void {
     event.stopPropagation();

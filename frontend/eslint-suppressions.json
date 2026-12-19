@@ -322,11 +322,6 @@
       "count": 1
     }
   },
-  "src/app/features/series-browser/components/series-browser/series-browser.component.ts": {
-    "@angular-eslint/prefer-host-metadata-property": {
-      "count": 1
-    }
-  },
   "src/app/features/series-browser/components/series-card/series-card.component.html": {
     "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 1

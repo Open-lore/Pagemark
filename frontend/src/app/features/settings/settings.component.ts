@@ -1,9 +1,7 @@
-import {Component, DestroyRef, effect, inject, OnInit, signal} from '@angular/core';
-import {Tab, TabList, TabPanel, TabPanels, Tabs} from '@openng/optimus-ui/tabs';
+import {Component, computed, effect, inject} from '@angular/core';
 import {UserService} from './user-management/user.service';
 import {GlobalPreferencesComponent} from './global-preferences/global-preferences.component';
-import {ActivatedRoute, Router} from '@angular/router';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {UserManagementComponent} from './user-management/user-management.component';
 import {AuthenticationSettingsComponent} from '../../core/security/oauth2-management/authentication-settings.component';
 import {ViewPreferencesParentComponent} from './view-preferences-parent/view-preferences-parent.component';
@@ -17,7 +15,27 @@ import {DeviceSettingsComponent} from './device-settings/device-settings-compone
 import {LibraryMetadataSettingsComponent} from './library-metadata-settings/library-metadata-settings.component';
 import {PageTitleService} from "../../shared/service/page-title.service";
 import {EmailV2Component} from './email-v2/email-v2.component';
-import {TranslocoDirective} from '@jsverse/transloco';
+import {translateSignal, TranslocoService} from '@jsverse/transloco';
+import {
+  LucideBookOpen,
+  LucideDatabase,
+  LucideFolderTree,
+  type LucideIconData,
+  LucideLayoutGrid,
+  LucideLibraryBig,
+  LucideListChecks,
+  LucideMail,
+  LucidePlug,
+  LucideRss,
+  LucideScrollText,
+  LucideSettings,
+  LucideShieldCheck,
+  LucideUsers,
+} from '@lucide/angular';
+import {AppPageHeaderComponent} from '../../shared/layout/page-header/app.page-header.component';
+import {type PageHeader} from '../../shared/layout/page-header/page-header.service';
+import {AppTabContentDirective, AppTabPanelDirective, AppTabsDirective} from '../../shared/ui/tabs/app-tabs.directives';
+import {injectQueryTab} from '../../shared/ui/tabs/query-tab';
 
 export enum SettingsTab {
   ViewPreferences = 'view',
@@ -38,11 +56,10 @@ export enum SettingsTab {
 @Component({
   selector: 'app-settings',
   imports: [
-    Tabs,
-    TabList,
-    Tab,
-    TabPanels,
-    TabPanel,
+    AppPageHeaderComponent,
+    AppTabsDirective,
+    AppTabPanelDirective,
+    AppTabContentDirective,
     GlobalPreferencesComponent,
     UserManagementComponent,
     AuthenticationSettingsComponent,
@@ -56,79 +73,49 @@ export enum SettingsTab {
     TaskManagementComponent,
     AuditLogsComponent,
     EmailV2Component,
-    TranslocoDirective
   ],
   templateUrl: './settings.component.html',
-  styleUrl: './settings.component.scss'
 })
-export class SettingsComponent implements OnInit {
+export class SettingsComponent {
   protected userService = inject(UserService);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly pageTitle = inject(PageTitleService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly transloco = inject(TranslocoService);
 
   SettingsTab = SettingsTab;
 
-  private readonly validTabs = Object.values(SettingsTab);
-  private readonly _activeTab = signal<SettingsTab>(SettingsTab.ViewPreferences);
+  private readonly tabs: readonly {id: SettingsTab; labelKey: string; icon: LucideIconData}[] = [
+    {id: SettingsTab.ViewPreferences, labelKey: 'view', icon: LucideLayoutGrid.icon},
+    {id: SettingsTab.ReaderSettings, labelKey: 'reader', icon: LucideBookOpen.icon},
+    {id: SettingsTab.MetadataSettings, labelKey: 'metadata1', icon: LucideDatabase.icon},
+    {id: SettingsTab.LibraryMetadataSettings, labelKey: 'metadata2', icon: LucideLibraryBig.icon},
+    {id: SettingsTab.ApplicationSettings, labelKey: 'application', icon: LucideSettings.icon},
+    {id: SettingsTab.UserManagement, labelKey: 'users', icon: LucideUsers.icon},
+    {id: SettingsTab.EmailSettingsV2, labelKey: 'email', icon: LucideMail.icon},
+    {id: SettingsTab.NamingPattern, labelKey: 'patterns', icon: LucideFolderTree.icon},
+    {id: SettingsTab.AuthenticationSettings, labelKey: 'authentication', icon: LucideShieldCheck.icon},
+    {id: SettingsTab.Tasks, labelKey: 'tasks', icon: LucideListChecks.icon},
+    {id: SettingsTab.AuditLogs, labelKey: 'auditLogs', icon: LucideScrollText.icon},
+    {id: SettingsTab.OpdsV2, labelKey: 'opds', icon: LucideRss.icon},
+    {id: SettingsTab.DeviceSettings, labelKey: 'devices', icon: LucidePlug.icon},
+  ];
 
-  readonly visitedTabs = signal<Set<SettingsTab>>(new Set([
-    SettingsTab.UserManagement,
-    SettingsTab.EmailSettingsV2
-  ]));
+  protected readonly visibleTabs = computed(() => this.tabs.filter(tab => this.canOpenTab(tab.id)));
 
-  get activeTab(): SettingsTab {
-    return this._activeTab();
-  }
+  protected readonly tab = injectQueryTab(() => this.visibleTabs().map(tab => tab.id), SettingsTab.ViewPreferences);
 
-  set activeTab(value: SettingsTab) {
-    this._activeTab.set(value);
-
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: {tab: value},
-      queryParamsHandling: 'merge'
-    });
-  }
+  private readonly title = translateSignal('nav.settings');
+  private readonly activeLang = toSignal(this.transloco.langChanges$, {initialValue: this.transloco.getActiveLang()});
+  protected readonly pageHeader = computed<PageHeader>(() => {
+    this.activeLang();
+    return {
+      title: this.title(),
+      tabs: this.visibleTabs().map(tab => ({id: tab.id, label: this.transloco.translate('settings.tabs.' + tab.labelKey), icon: tab.icon})),
+      selectedTabId: this.tab.active(),
+    };
+  });
 
   constructor() {
-    this.pageTitle.setPageTitle('Settings');
-
-    effect(() => {
-      const active = this._activeTab();
-      this.visitedTabs.update(set => {
-        if (set.has(active)) return set;
-        const newSet = new Set(set);
-        newSet.add(active);
-        return newSet;
-      });
-    });
-  }
-
-  ngOnInit(): void {
-
-    // Initialize from snapshot synchronously to ensure p-tabs (lazy) picks up the correct value on first render
-    const initialTab = this.route.snapshot.queryParams['tab'];
-    if (this.validTabs.includes(initialTab) && this.canOpenTab(initialTab as SettingsTab)) {
-      this._activeTab.set(initialTab as SettingsTab);
-    }
-
-    this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
-      const tabParam = params['tab'];
-      if (this.validTabs.includes(tabParam) && this.canOpenTab(tabParam as SettingsTab)) {
-        this._activeTab.set(tabParam as SettingsTab);
-      } else {
-        const defaultTab = SettingsTab.ViewPreferences;
-        this._activeTab.set(defaultTab);
-        this.router.navigate([], {
-          relativeTo: this.route,
-          queryParams: {tab: defaultTab},
-          queryParamsHandling: 'merge',
-          replaceUrl: true
-        });
-      }
-    });
+    effect(() => this.pageTitle.setPageTitle(this.title()));
   }
 
   protected canOpenTab(tab: SettingsTab): boolean {

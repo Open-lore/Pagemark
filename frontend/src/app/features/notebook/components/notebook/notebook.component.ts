@@ -1,4 +1,4 @@
-import {Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {Component, computed, DestroyRef, effect, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {of, Subject} from 'rxjs';
 import {debounceTime, switchMap} from 'rxjs/operators';
@@ -8,12 +8,14 @@ import {Select} from '@openng/optimus-ui/select';
 import {Button} from '@openng/optimus-ui/button';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {Paginator} from '@openng/optimus-ui/paginator';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {translateSignal, TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 import {NotebookService} from '../../service/notebook.service';
 import {NotebookEntry, NotebookPage} from '../../model/notebook.model';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {CoverComponent} from '../../../../shared/components/cover/cover.component';
 import {PageTitleService} from '../../../../shared/service/page-title.service';
+import {AppPageHeaderComponent} from '../../../../shared/layout/page-header/app.page-header.component';
+import {type PageHeader} from '../../../../shared/layout/page-header/page-header.service';
 import {DatePipe} from '@angular/common';
 
 interface BookGroup {
@@ -46,6 +48,7 @@ const EMPTY_PAGE: NotebookPage = {
     Paginator,
     TranslocoDirective,
     CoverComponent,
+    AppPageHeaderComponent,
   ],
   templateUrl: './notebook.component.html',
   styleUrls: ['./notebook.component.scss'],
@@ -59,6 +62,9 @@ export class NotebookComponent implements OnInit {
   private readonly searchSubject = new Subject<void>();
   private readonly loadTrigger$ = new Subject<void>();
   private readonly bookFilterSubject = new Subject<string>();
+  private readonly title = translateSignal('notebook.pageTitle');
+
+  protected readonly pageHeader = computed<PageHeader>(() => ({title: this.title()}));
 
   filteredGroups: BookGroup[] = [];
   totalEntries = 0;
@@ -80,9 +86,11 @@ export class NotebookComponent implements OnInit {
 
   private readonly collapsedGroups = new Set<number>();
 
-  ngOnInit(): void {
-    this.pageTitle.setPageTitle(this.t.translate('notebook.pageTitle'));
+  constructor() {
+    effect(() => this.pageTitle.setPageTitle(this.title()));
+  }
 
+  ngOnInit(): void {
     this.loadTrigger$.pipe(
       switchMap(() => {
         const types = this.activeTypes;

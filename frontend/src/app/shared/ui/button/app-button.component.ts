@@ -1,6 +1,7 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { cn } from '../cn';
 import { AppControlTransitionDirective } from '../control.styles';
+import { AppMenuTriggerDirective } from '../menu/app-menu-trigger.directive';
 import { SPINNER_RING } from '../spinner/app-spinner.variants';
 import { buttonVariants, type ButtonSize, type ButtonTone, type ButtonVariant } from './app-button.variants';
 
@@ -27,9 +28,9 @@ import { buttonVariants, type ButtonSize, type ButtonTone, type ButtonVariant } 
       [attr.tabindex]="tabIndex()"
       [attr.aria-label]="ariaLabel() || null"
       [attr.aria-busy]="loading() ? 'true' : null"
-      [attr.aria-controls]="ariaControls() || null"
-      [attr.aria-expanded]="ariaExpanded()"
-      [attr.aria-haspopup]="ariaHasPopup()"
+      [attr.aria-controls]="menuTrigger ? menuTrigger.controls() : ariaControls() || null"
+      [attr.aria-expanded]="menuTrigger ? menuTrigger.expanded() : ariaExpanded()"
+      [attr.aria-haspopup]="menuTrigger ? 'menu' : ariaHasPopup()"
       [attr.aria-pressed]="ariaPressed()"
       (click)="clicked.emit($event)">
       @if (loading()) {
@@ -49,6 +50,8 @@ import { buttonVariants, type ButtonSize, type ButtonTone, type ButtonVariant } 
   `,
 })
 export class AppButtonComponent {
+  protected readonly menuTrigger = inject(AppMenuTriggerDirective, { self: true, optional: true });
+
   readonly tone = input<ButtonTone>('neutral');
   readonly variant = input<ButtonVariant>('soft');
   readonly size = input<ButtonSize>('md');
@@ -89,4 +92,8 @@ export class AppButtonComponent {
     ),
   );
   protected readonly loadingRingClass = cn(SPINNER_RING, 'size-[1em] border-2 shrink-0');
+
+  constructor() {
+    this.menuTrigger?.moveAriaToInnerButton();
+  }
 }

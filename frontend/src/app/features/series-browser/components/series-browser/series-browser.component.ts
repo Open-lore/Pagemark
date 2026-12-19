@@ -1,10 +1,7 @@
-import {Component, DestroyRef, ElementRef, HostListener, computed, inject, OnInit, signal, viewChild} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {Component, DestroyRef, ElementRef, computed, effect, inject, OnInit, signal, viewChild} from '@angular/core';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
-import {InputText} from '@openng/optimus-ui/inputtext';
-import {Select} from '@openng/optimus-ui/select';
-import {Popover} from '@openng/optimus-ui/popover';
-import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
+import {translateSignal, TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
+import {LucideArrowUpDown, LucideEllipsis, LucideFunnel} from '@lucide/angular';
 import {injectQuery} from '@tanstack/angular-query';
 import {buildSeriesSummaries, SeriesSummary} from '../../model/series.model';
 import {SeriesCardComponent} from '../series-card/series-card.component';
@@ -14,21 +11,43 @@ import {PageTitleService} from '../../../../shared/service/page-title.service';
 import {ActivatedRoute, Router} from '@angular/router';
 import {createVirtualGrid} from '../../../../shared/util/virtual-grid.util';
 import {RouteScrollPositionService} from '../../../../shared/service/route-scroll-position.service';
-import {GridDensityButtonsComponent, type GridDensityDirection} from '../../../../shared/components/grid-density-buttons/grid-density-buttons.component';
+import {AppPageHeaderComponent} from '../../../../shared/layout/page-header/app.page-header.component';
+import {HeaderToolbarComponent} from '../../../../shared/layout/page-header/header-toolbar.component';
+import {type PageHeader} from '../../../../shared/layout/page-header/page-header.service';
+import {BrowseSearchInputComponent} from '../../../../shared/browse/search-input/search-input.component';
+import {BrowseCardSizeMenuItemsComponent} from '../../../../shared/browse/card-size-menu-items.component';
+import {AppButtonComponent} from '../../../../shared/ui/button/app-button.component';
+import {AppMenuComponent} from '../../../../shared/ui/menu/app-menu.component';
+import {AppMenuRadioComponent} from '../../../../shared/ui/menu/app-menu-radio.component';
+import {AppMenuRadioGroupComponent} from '../../../../shared/ui/menu/app-menu-radio-group.component';
+import {AppMenuSectionComponent} from '../../../../shared/ui/menu/app-menu-section.component';
+import {AppMenuTriggerDirective} from '../../../../shared/ui/menu/app-menu-trigger.directive';
 import {LocalStorageService} from '../../../../shared/service/local-storage.service';
 import {ScalePreference} from '../../../../shared/util/scale-preference.util';
 import {LayoutService} from '../../../../shared/layout/layout.service';
-import {createGridDensity} from '../../../../shared/util/grid-density.util';
+import {createGridDensity, type GridDensityDirection} from '../../../../shared/util/grid-density.util';
 
-interface FilterOption {
-  label: string;
+interface SeriesOption {
+  labelKey: string;
   value: string;
 }
 
-interface SortOption {
-  label: string;
-  value: string;
-}
+const FILTER_OPTIONS: readonly SeriesOption[] = [
+  {labelKey: 'filters.all', value: 'all'},
+  {labelKey: 'filters.notStarted', value: 'not-started'},
+  {labelKey: 'filters.inProgress', value: 'in-progress'},
+  {labelKey: 'filters.completed', value: 'completed'},
+  {labelKey: 'filters.abandoned', value: 'abandoned'},
+];
+
+const SORT_OPTIONS: readonly SeriesOption[] = [
+  {labelKey: 'sort.nameAsc', value: 'name-asc'},
+  {labelKey: 'sort.nameDesc', value: 'name-desc'},
+  {labelKey: 'sort.bookCount', value: 'book-count'},
+  {labelKey: 'sort.progress', value: 'progress'},
+  {labelKey: 'sort.recentlyRead', value: 'recently-read'},
+  {labelKey: 'sort.recentlyAdded', value: 'recently-added'},
+];
 
 @Component({
   selector: 'app-series-browser',
@@ -36,15 +55,23 @@ interface SortOption {
   templateUrl: './series-browser.component.html',
   styleUrls: ['./series-browser.component.scss'],
   imports: [
-    FormsModule,
     ProgressSpinner,
-    InputText,
-    Select,
-    Popover,
     TranslocoDirective,
     TranslocoPipe,
-    GridDensityButtonsComponent,
     SeriesCardComponent,
+    AppPageHeaderComponent,
+    HeaderToolbarComponent,
+    BrowseSearchInputComponent,
+    BrowseCardSizeMenuItemsComponent,
+    AppButtonComponent,
+    AppMenuComponent,
+    AppMenuRadioComponent,
+    AppMenuRadioGroupComponent,
+    AppMenuSectionComponent,
+    AppMenuTriggerDirective,
+    LucideArrowUpDown,
+    LucideEllipsis,
+    LucideFunnel,
   ]
 })
 export class SeriesBrowserComponent implements OnInit {
@@ -64,7 +91,6 @@ export class SeriesBrowserComponent implements OnInit {
 
   private readonly bookService = inject(BookService);
   private readonly pageTitle = inject(PageTitleService);
-  private readonly t = inject(TranslocoService);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -75,9 +101,9 @@ export class SeriesBrowserComponent implements OnInit {
   private readonly booksQuery = injectQuery(() => this.bookService.booksQueryOptions());
   readonly isBooksLoading = computed(() => this.booksQuery.isPending());
   private readonly allSeries = computed(() => buildSeriesSummaries(this.booksQuery.data() ?? []));
-  private readonly searchTerm = signal('');
-  private readonly statusFilter = signal('all');
-  private readonly sortBy = signal('name-asc');
+  protected readonly searchTerm = signal('');
+  protected readonly statusFilter = signal('all');
+  protected readonly sortBy = signal('name-asc');
   readonly filteredSeries = computed(() => {
     let result = this.allSeries();
 
@@ -101,7 +127,6 @@ export class SeriesBrowserComponent implements OnInit {
     maxScale: SeriesBrowserComponent.MAX_SCALE,
   });
   private readonly scaleFactor = this.scalePreference.scaleFactor;
-  readonly screenWidth = signal(typeof window !== 'undefined' ? window.innerWidth : 1024);
   readonly isMobile = computed(() => !this.layoutService.isDesktop());
   private readonly baseCardWidth = computed(() => this.isMobile()
     ? SeriesBrowserComponent.MOBILE_BASE_WIDTH
@@ -109,7 +134,7 @@ export class SeriesBrowserComponent implements OnInit {
   );
   private readonly gridDensity = createGridDensity(this.localStorageService, {
     useFixedColumns: this.isMobile,
-    screenWidth: this.screenWidth,
+    screenWidth: () => window.innerWidth,
     storageKey: SeriesBrowserComponent.MOBILE_COLUMNS_STORAGE_KEY,
     defaultColumns: SeriesBrowserComponent.DEFAULT_MOBILE_GRID_COLUMNS,
     minColumns: SeriesBrowserComponent.MIN_MOBILE_GRID_COLUMNS,
@@ -123,13 +148,18 @@ export class SeriesBrowserComponent implements OnInit {
   });
   readonly gridDensitySmallerDisabled = this.gridDensity.smallerDisabled;
   readonly gridDensityLargerDisabled = this.gridDensity.largerDisabled;
-  filterOptions: FilterOption[] = [];
-  sortOptions: SortOption[] = [];
+  protected readonly filterOptions = FILTER_OPTIONS;
+  protected readonly sortOptions = SORT_OPTIONS;
 
-  @HostListener('window:resize')
-  onResize(): void {
-    this.screenWidth.set(window.innerWidth);
-  }
+  private readonly title = translateSignal('seriesBrowser.pageTitle');
+  protected readonly pageHeader = computed<PageHeader>(() => ({
+    title: this.title(),
+    count: this.isBooksLoading() ? undefined : this.filteredSeries().length.toLocaleString(),
+  }));
+  protected readonly statusFilterKey = computed(() =>
+    FILTER_OPTIONS.find(option => option.value === this.statusFilter())?.labelKey ?? 'filters.all');
+  protected readonly sortByKey = computed(() =>
+    SORT_OPTIONS.find(option => option.value === this.sortBy())?.labelKey ?? 'sort.nameAsc');
 
   private readonly cardAspectRatio = computed(() => {
     const baseHeight = this.isMobile()
@@ -153,54 +183,16 @@ export class SeriesBrowserComponent implements OnInit {
   });
   readonly currentCardScale = computed(() => this.virtualGrid.itemWidth() / this.baseCardWidth());
 
-  get searchValue(): string {
-    return this.searchTerm();
-  }
-
-  get statusFilterValue(): string {
-    return this.statusFilter();
-  }
-
-  get sortByValue(): string {
-    return this.sortBy();
+  constructor() {
+    effect(() => this.pageTitle.setPageTitle(this.title()));
   }
 
   ngOnInit(): void {
-    this.pageTitle.setPageTitle(this.t.translate('seriesBrowser.pageTitle'));
     this.scrollService.trackRoute({
       scrollElement: this.scrollElement,
       route: this.activatedRoute,
       destroyRef: this.destroyRef,
     });
-
-    this.filterOptions = [
-      {label: this.t.translate('seriesBrowser.filters.all'), value: 'all'},
-      {label: this.t.translate('seriesBrowser.filters.notStarted'), value: 'not-started'},
-      {label: this.t.translate('seriesBrowser.filters.inProgress'), value: 'in-progress'},
-      {label: this.t.translate('seriesBrowser.filters.completed'), value: 'completed'},
-      {label: this.t.translate('seriesBrowser.filters.abandoned'), value: 'abandoned'}
-    ];
-
-    this.sortOptions = [
-      {label: this.t.translate('seriesBrowser.sort.nameAsc'), value: 'name-asc'},
-      {label: this.t.translate('seriesBrowser.sort.nameDesc'), value: 'name-desc'},
-      {label: this.t.translate('seriesBrowser.sort.bookCount'), value: 'book-count'},
-      {label: this.t.translate('seriesBrowser.sort.progress'), value: 'progress'},
-      {label: this.t.translate('seriesBrowser.sort.recentlyRead'), value: 'recently-read'},
-      {label: this.t.translate('seriesBrowser.sort.recentlyAdded'), value: 'recently-added'}
-    ];
-  }
-
-  onSearchChange(value: string): void {
-    this.searchTerm.set(value);
-  }
-
-  onStatusFilterChange(value: string): void {
-    this.statusFilter.set(value);
-  }
-
-  onSortChange(value: string): void {
-    this.sortBy.set(value);
   }
 
   adjustGridDensity(direction: GridDensityDirection): void {

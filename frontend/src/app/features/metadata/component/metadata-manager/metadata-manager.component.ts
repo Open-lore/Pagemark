@@ -1,5 +1,4 @@
-import {Component, computed, inject, linkedSignal, OnDestroy, OnInit, signal} from '@angular/core';
-import {Tab, TabList, TabPanel, TabPanels, Tabs} from '@openng/optimus-ui/tabs';
+import {Component, computed, effect, inject, linkedSignal, signal} from '@angular/core';
 import {TableModule} from '@openng/optimus-ui/table';
 import {Button} from '@openng/optimus-ui/button';
 import {Checkbox} from '@openng/optimus-ui/checkbox';
@@ -20,9 +19,30 @@ import {FormsModule} from '@angular/forms';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {IconField} from '@openng/optimus-ui/iconfield';
 import {InputIcon} from '@openng/optimus-ui/inputicon';
-import {ActivatedRoute, Router} from '@angular/router';
-import {Subscription} from 'rxjs';
-import {ExternalDocLinkComponent} from '../../../../shared/components/external-doc-link/external-doc-link.component';
+import {Router} from '@angular/router';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {AppPageHeaderComponent} from '../../../../shared/layout/page-header/app.page-header.component';
+import {HeaderToolbarComponent} from '../../../../shared/layout/page-header/header-toolbar.component';
+import {type PageHeader} from '../../../../shared/layout/page-header/page-header.service';
+import {AppTabContentDirective, AppTabPanelDirective, AppTabsDirective} from '../../../../shared/ui/tabs/app-tabs.directives';
+import {injectQueryTab} from '../../../../shared/ui/tabs/query-tab';
+import {AppButtonComponent} from '../../../../shared/ui/button/app-button.component';
+import {AppTooltipDirective} from '../../../../shared/ui/tooltip/app-tooltip.directive';
+import {
+  LucideBook,
+  LucideBuilding,
+  LucideExternalLink,
+  LucideGlobe,
+  LucideHeart,
+  type LucideIconData,
+  LucideInfo,
+  LucideTag,
+  LucideTags,
+  LucideUser,
+} from '@lucide/angular';
+import {buttonVariants} from '../../../../shared/ui/button/app-button.variants';
+import {cn} from '../../../../shared/ui/cn';
+import {AppControlTransitionDirective} from '../../../../shared/ui/control.styles';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 
 interface MetadataItem {
@@ -36,6 +56,7 @@ interface TabConfig {
   labelPluralKey: string;
   placeholderKey: string;
   icon: string;
+  tabIcon: LucideIconData;
 }
 
 type RowSelection =
@@ -60,20 +81,24 @@ const PAGE_SIZE = 50;
   standalone: true,
   imports: [
     FormsModule,
-    Tabs,
     TableModule,
     Button,
     Checkbox,
     InputText,
     Dialog,
-    TabList,
-    Tab,
-    TabPanels,
-    TabPanel,
     Tooltip,
     IconField,
     InputIcon,
-    ExternalDocLinkComponent,
+    AppPageHeaderComponent,
+    HeaderToolbarComponent,
+    AppTabsDirective,
+    AppTabPanelDirective,
+    AppTabContentDirective,
+    AppButtonComponent,
+    AppTooltipDirective,
+    LucideInfo,
+    LucideExternalLink,
+    AppControlTransitionDirective,
     TranslocoDirective,
     TranslocoPipe
   ],
@@ -81,17 +106,15 @@ const PAGE_SIZE = 50;
   templateUrl: './metadata-manager.component.html',
   styleUrls: ['./metadata-manager.component.scss']
 })
-export class MetadataManagerComponent implements OnInit, OnDestroy {
+export class MetadataManagerComponent {
   private readonly bookQuery = inject(BookQueryService);
   private readonly bookMetadataManageService = inject(BookMetadataManageService);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly pageTitle = inject(PageTitleService);
   private readonly t = inject(TranslocoService);
   private readonly feedback = injectBookActionFeedback();
 
-  private routeSub!: Subscription;
   readonly mergingInProgress = signal(false);
   readonly deletingInProgress = signal(false);
   readonly showRenameDialog = signal(false);
@@ -101,30 +124,48 @@ export class MetadataManagerComponent implements OnInit, OnDestroy {
   currentRenameItem: MetadataItem | null = null;
   currentDeleteItem: MetadataItem | null = null;
 
-  private readonly validTabs: BookMetadataValueType[] = ['authors', 'categories', 'moods', 'tags', 'series', 'publishers', 'languages'];
-  readonly activeTab = signal<BookMetadataValueType>('authors');
+  protected readonly docsLinkClass = cn(buttonVariants({variant: 'ghost', iconOnly: true}));
 
-  tabConfigs: TabConfig[] = [
-    {type: 'authors', labelKey: 'tabs.author', labelPluralKey: 'tabs.authors', placeholderKey: 'placeholders.searchAuthors', icon: 'pi-user'},
-    {type: 'categories', labelKey: 'tabs.genre', labelPluralKey: 'tabs.genres', placeholderKey: 'placeholders.searchGenres', icon: 'pi-tag'},
-    {type: 'moods', labelKey: 'tabs.mood', labelPluralKey: 'tabs.moods', placeholderKey: 'placeholders.searchMoods', icon: 'pi-heart'},
-    {type: 'tags', labelKey: 'tabs.tag', labelPluralKey: 'tabs.tags', placeholderKey: 'placeholders.searchTags', icon: 'pi-tags'},
-    {type: 'series', labelKey: 'tabs.series', labelPluralKey: 'tabs.seriesPlural', placeholderKey: 'placeholders.searchSeries', icon: 'pi-book'},
-    {type: 'publishers', labelKey: 'tabs.publisher', labelPluralKey: 'tabs.publishers', placeholderKey: 'placeholders.searchPublishers', icon: 'pi-building'},
-    {type: 'languages', labelKey: 'tabs.language', labelPluralKey: 'tabs.languages', placeholderKey: 'placeholders.searchLanguages', icon: 'pi-globe'}
+  readonly tabConfigs: readonly TabConfig[] = [
+    {type: 'authors', labelKey: 'tabs.author', labelPluralKey: 'tabs.authors', placeholderKey: 'placeholders.searchAuthors', icon: 'pi-user', tabIcon: LucideUser.icon},
+    {type: 'categories', labelKey: 'tabs.genre', labelPluralKey: 'tabs.genres', placeholderKey: 'placeholders.searchGenres', icon: 'pi-tag', tabIcon: LucideTag.icon},
+    {type: 'moods', labelKey: 'tabs.mood', labelPluralKey: 'tabs.moods', placeholderKey: 'placeholders.searchMoods', icon: 'pi-heart', tabIcon: LucideHeart.icon},
+    {type: 'tags', labelKey: 'tabs.tag', labelPluralKey: 'tabs.tags', placeholderKey: 'placeholders.searchTags', icon: 'pi-tags', tabIcon: LucideTags.icon},
+    {type: 'series', labelKey: 'tabs.series', labelPluralKey: 'tabs.seriesPlural', placeholderKey: 'placeholders.searchSeries', icon: 'pi-book', tabIcon: LucideBook.icon},
+    {type: 'publishers', labelKey: 'tabs.publisher', labelPluralKey: 'tabs.publishers', placeholderKey: 'placeholders.searchPublishers', icon: 'pi-building', tabIcon: LucideBuilding.icon},
+    {type: 'languages', labelKey: 'tabs.language', labelPluralKey: 'tabs.languages', placeholderKey: 'placeholders.searchLanguages', icon: 'pi-globe', tabIcon: LucideGlobe.icon}
   ];
 
-  readonly searchInput = linkedSignal({source: this.activeTab, computation: () => ''});
+  readonly tab = injectQueryTab(() => this.tabConfigs.map(tab => tab.type), 'authors');
+
+  private readonly activeLang = toSignal(this.t.langChanges$, {initialValue: this.t.getActiveLang()});
+  protected readonly pageHeader = computed<PageHeader>(() => {
+    this.activeLang();
+    return {
+      title: this.t.translate('metadata.manager.title'),
+      tabs: this.tabConfigs.map(tab => ({id: tab.type, label: this.t.translate('metadata.manager.' + tab.labelPluralKey), icon: tab.tabIcon})),
+      selectedTabId: this.tab.active(),
+    };
+  });
+
+  constructor() {
+    effect(() => {
+      this.activeLang();
+      this.pageTitle.setPageTitle(`${this.t.translate('metadata.manager.title')}: ${this.getTypeLabel(this.tab.active(), false)}`);
+    });
+  }
+
+  readonly searchInput = linkedSignal({source: this.tab.active, computation: () => ''});
   private readonly debouncedSearch = debouncedSignal(
-    computed(() => ({tab: this.activeTab(), search: this.searchInput().trim()})),
+    computed(() => ({tab: this.tab.active(), search: this.searchInput().trim()})),
     SEARCH_DEBOUNCE_MS,
   );
   readonly search = computed(() => {
     const debounced = this.debouncedSearch();
-    return debounced.tab === this.activeTab() ? debounced.search : '';
+    return debounced.tab === this.tab.active() ? debounced.search : '';
   });
   private readonly scope = computed(
-    () => ({tab: this.activeTab(), search: this.search()}),
+    () => ({tab: this.tab.active(), search: this.search()}),
     {equal: (a, b) => a.tab === b.tab && a.search === b.search},
   );
 
@@ -134,7 +175,7 @@ export class MetadataManagerComponent implements OnInit, OnDestroy {
   readonly showDeleteDialog = linkedSignal({source: this.scope, computation: () => false});
 
   readonly rowsQuery = injectQuery(() => {
-    const facetKey = FACET_KEYS[this.activeTab()];
+    const facetKey = FACET_KEYS[this.tab.active()];
     return {
       ...this.bookQuery.facet(facetKey, NO_FILTERS, this.search(), {page: this.page(), size: PAGE_SIZE}),
       placeholderData: previous => previous?.key === facetKey ? previous : undefined,
@@ -145,7 +186,7 @@ export class MetadataManagerComponent implements OnInit, OnDestroy {
 
   private readonly affectedBooksQuery = injectQuery(() => {
     const values = this.selectedItems().map(item => item.value);
-    const facets = withBrowseFacetValues(EMPTY_FACET_SELECTION, FACET_KEYS[this.activeTab()], {include: values, exclude: []});
+    const facets = withBrowseFacetValues(EMPTY_FACET_SELECTION, FACET_KEYS[this.tab.active()], {include: values, exclude: []});
     return {
       ...this.bookQuery.page({facets, sort: [], size: 1}),
       enabled: values.length > 0 && (this.showMergeDialog() || this.showDeleteDialog()),
@@ -173,7 +214,7 @@ export class MetadataManagerComponent implements OnInit, OnDestroy {
   });
   readonly selectionLabel = computed(() => {
     const selection = this.selection();
-    const type = this.getTypeLabel(this.activeTab(), true);
+    const type = this.getTypeLabel(this.tab.active(), true);
     const except = selection.kind === 'matching' ? selection.excluded.size : 0;
     const search = this.search();
     let key: string;
@@ -185,47 +226,7 @@ export class MetadataManagerComponent implements OnInit, OnDestroy {
     return this.t.translate('metadata.manager.' + key, {type, search, count: except});
   });
 
-  ngOnInit() {
-    this.routeSub = this.route.queryParamMap.subscribe(params => {
-      const tab = this.findTab(params.get('tab') ?? undefined);
-      if (tab) {
-        this.activeTab.set(tab);
-      } else {
-        this.activeTab.set('authors');
-        this.router.navigate([], {
-          relativeTo: this.route,
-          queryParams: {tab: this.activeTab()},
-          queryParamsHandling: 'merge',
-          replaceUrl: true
-        });
-      }
-      this.updatePageTitle();
-    });
-  }
-
-  updatePageTitle() {
-    const currentTab = this.tabConfigs.find((tab) => tab.type === this.activeTab());
-    const label = currentTab ? this.t.translate('metadata.manager.' + currentTab.labelKey) : this.activeTab();
-    this.pageTitle.setPageTitle(`${this.t.translate('metadata.manager.title')}: ${label}`);
-  }
-
-  ngOnDestroy(): void {
-    this.routeSub.unsubscribe();
-  }
-
-  selectTab(value: string | number | undefined) {
-    const tab = this.findTab(value);
-    if (!tab) return;
-    this.activeTab.set(tab);
-    this.updatePageTitle();
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: {tab},
-      queryParamsHandling: 'merge'
-    });
-  }
-
-  openMergeDialog(type: BookMetadataValueType) {
+  openMergeDialog() {
     const selection = this.selection();
     if (!this.canMerge()) {
       this.messageService.add({
@@ -236,23 +237,23 @@ export class MetadataManagerComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.currentMergeType = type;
+    this.currentMergeType = this.tab.active();
     this.mergeTarget = selection.kind === 'values'
       ? this.selectedItems()[0].value
       : this.rows().find(row => !selection.excluded.has(row.value))?.value ?? '';
     this.showMergeDialog.set(true);
   }
 
-  openRenameDialog(type: BookMetadataValueType, item: MetadataItem) {
-    this.currentMergeType = type;
+  openRenameDialog(item: MetadataItem) {
+    this.currentMergeType = this.tab.active();
     this.currentRenameItem = item;
     this.renameTarget = item.value;
     this.showRenameDialog.set(true);
   }
 
-  openDeleteDialog(type: BookMetadataValueType, item?: MetadataItem) {
+  openDeleteDialog(item?: MetadataItem) {
     if (item) {
-      this.currentMergeType = type;
+      this.currentMergeType = this.tab.active();
       this.currentDeleteItem = item;
       this.showDeleteDialog.set(true);
     } else {
@@ -264,7 +265,7 @@ export class MetadataManagerComponent implements OnInit, OnDestroy {
         });
         return;
       }
-      this.currentMergeType = type;
+      this.currentMergeType = this.tab.active();
       this.currentDeleteItem = null;
       this.showDeleteDialog.set(true);
     }
@@ -517,8 +518,8 @@ export class MetadataManagerComponent implements OnInit, OnDestroy {
     this.searchInput.set(value);
   }
 
-  onMetadataClick(type: BookMetadataValueType, value: string): void {
-    this.navigateToFilteredBooks(FACET_KEYS[type], value);
+  onMetadataClick(value: string): void {
+    this.navigateToFilteredBooks(FACET_KEYS[this.tab.active()], value);
   }
 
   navigateToFilteredBooks(filterKey: string, filterValue: string): void {
@@ -537,10 +538,6 @@ export class MetadataManagerComponent implements OnInit, OnDestroy {
 
   protected isSingleValueField(type: BookMetadataValueType): boolean {
     return type === 'series' || type === 'publishers' || type === 'languages';
-  }
-
-  private findTab(value: string | number | undefined): BookMetadataValueType | undefined {
-    return this.validTabs.find(tab => tab === value);
   }
 
   private selectAllRequest(): MetadataValuesSelectAll | null {

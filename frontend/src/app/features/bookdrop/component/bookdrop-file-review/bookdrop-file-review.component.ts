@@ -1,4 +1,4 @@
-import {Component, DestroyRef, inject, OnInit, QueryList, signal, ViewChildren} from '@angular/core';
+import {Component, computed, DestroyRef, effect, inject, OnInit, QueryList, signal, ViewChildren} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {startWith, take, tap} from 'rxjs/operators';
 import {PageTitleService} from "../../../../shared/service/page-title.service";
@@ -30,7 +30,16 @@ import {BookdropFileMetadataPickerComponent} from '../bookdrop-file-metadata-pic
 import {BookdropBulkEditDialogComponent, BulkEditResult} from '../bookdrop-bulk-edit-dialog/bookdrop-bulk-edit-dialog.component';
 import {BookdropPatternExtractDialogComponent} from '../bookdrop-pattern-extract-dialog/bookdrop-pattern-extract-dialog.component';
 import {DialogLauncherService} from '../../../../shared/services/dialog-launcher.service';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {translateSignal, TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
+import {AppPageHeaderComponent} from '../../../../shared/layout/page-header/app.page-header.component';
+import {HeaderToolbarComponent} from '../../../../shared/layout/page-header/header-toolbar.component';
+import {type PageHeader} from '../../../../shared/layout/page-header/page-header.service';
+import {AppButtonComponent} from '../../../../shared/ui/button/app-button.component';
+import {buttonVariants} from '../../../../shared/ui/button/app-button.variants';
+import {cn} from '../../../../shared/ui/cn';
+import {AppControlTransitionDirective} from '../../../../shared/ui/control.styles';
+import {AppTooltipDirective} from '../../../../shared/ui/tooltip/app-tooltip.directive';
+import {LucideExternalLink, LucideRefreshCw} from '@lucide/angular';
 
 export interface BookdropFileUI {
   file: BookdropFile;
@@ -63,6 +72,14 @@ export interface BookdropFileUI {
     InputGroup,
     InputGroupAddon,
     TranslocoDirective,
+    TranslocoPipe,
+    AppPageHeaderComponent,
+    HeaderToolbarComponent,
+    AppButtonComponent,
+    AppControlTransitionDirective,
+    AppTooltipDirective,
+    LucideExternalLink,
+    LucideRefreshCw,
   ],
 })
 export class BookdropFileReviewComponent implements OnInit {
@@ -77,6 +94,10 @@ export class BookdropFileReviewComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly pageTitle = inject(PageTitleService);
   private readonly t = inject(TranslocoService);
+  private readonly title = translateSignal('bookdrop.fileReview.title');
+  protected readonly docsLinkClass = cn(buttonVariants({variant: 'ghost', iconOnly: true}));
+
+  protected readonly pageHeader = computed<PageHeader>(() => ({title: this.title()}));
 
   @ViewChildren('metadataPicker') metadataPickers!: QueryList<BookdropFileMetadataPickerComponent>;
 
@@ -100,9 +121,11 @@ export class BookdropFileReviewComponent implements OnInit {
   private lastSelectedIndex: number | null = null;
   private selectionShiftKey = false;
 
-  ngOnInit(): void {
-    this.pageTitle.setPageTitle(this.t.translate('bookdrop.fileReview.title'));
+  constructor() {
+    effect(() => this.pageTitle.setPageTitle(this.title()));
+  }
 
+  ngOnInit(): void {
     this.activatedRoute.queryParams
       .pipe(startWith({}), tap(() => {
         this.loading.set(true);

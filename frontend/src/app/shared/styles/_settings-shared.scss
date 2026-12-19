@@ -34,17 +34,11 @@ $settings-item-border-left-width: 3px;
 
 // ============================================================================
 // PAGE CONTAINER MIXIN
-// For standalone pages with their own scrolling area
 // ============================================================================
 @mixin settings-page-container {
   display: flex;
   flex-direction: column;
   gap: 1.3125rem;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0.4375rem 1.3125rem;
 }
 
 // ============================================================================
@@ -53,7 +47,6 @@ $settings-item-border-left-width: 3px;
 // ============================================================================
 @mixin settings-page-header {
   .settings-header {
-    margin-top: 0.875rem;
     margin-bottom: 1.3125rem;
     border-bottom: 1px solid var(--p-content-border-color);
   }

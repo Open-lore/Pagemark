@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, Input} from '@angular/core';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 
-export type DocType = 'kobo' | 'opds' | 'metadataManager' | 'koReader' | 'email'
+export type DocType = 'kobo' | 'opds' | 'koReader' | 'email'
   | 'amazonCookie' | 'fetchConfig' | 'hardcover' | 'taskManagement' | 'fileNamePatterns'
   | 'authentication';
 
@@ -34,7 +34,6 @@ export class ExternalDocLinkComponent {
   private readonly DOC_URLS: Record<DocType, string> = {
     kobo: `${this.BASE_URL}/integration/kobo`,
     opds: `${this.BASE_URL}/integration/opds`,
-    metadataManager: `${this.BASE_URL}/metadata/metadata-manager`,
     koReader: `${this.BASE_URL}/integration/koreader`,
     email: `${this.BASE_URL}/email-setup`,
     amazonCookie: `${this.BASE_URL}/metadata/amazon-cookie`,

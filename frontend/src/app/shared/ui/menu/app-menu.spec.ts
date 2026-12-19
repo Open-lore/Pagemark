@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 
 import { LayoutService } from '../../layout/layout.service';
+import { AppButtonComponent } from '../button/app-button.component';
 import { AppMenuComponent } from './app-menu.component';
 import { AppMenuContentDirective } from './app-menu-content.directive';
 import { AppMenuItemComponent } from './app-menu-item.component';
@@ -23,6 +24,7 @@ import { AppContextMenuDirective, AppMenuTriggerDirective } from './app-menu-tri
     AppMenuContentDirective,
     AppMenuTriggerDirective,
     AppContextMenuDirective,
+    AppButtonComponent,
   ],
   template: `
     <button type="button" #trigger [appMenuTriggerFor]="menu">Open</button>
@@ -48,6 +50,8 @@ import { AppContextMenuDirective, AppMenuTriggerDirective } from './app-menu-tri
         <app-menu-item value="quick-send" (selected)="onQuick()">Quick send</app-menu-item>
       </ng-template>
     </app-menu>
+
+    <app-button class="app-button-trigger" label="Open from app button" [appMenuTriggerFor]="menu" />
 
     <button type="button" class="lazy-trigger" [appMenuTriggerFor]="lazyMenu">Open lazy menu</button>
     <app-menu #lazyMenu ariaLabel="Lazy actions">
@@ -157,6 +161,22 @@ describe('AppMenu', () => {
     fixture.detectChanges();
     expect(isOpen(rootMenuEl())).toBe(false);
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('puts menu semantics on the inner button of an app-button trigger', () => {
+    const { fixture, host } = setup();
+    const wrapper = host.querySelector('.app-button-trigger') as HTMLElement;
+    const trigger = wrapper.querySelector('button') as HTMLButtonElement;
+
+    expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    trigger.click();
+    fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(trigger.getAttribute('aria-controls')).toBeTruthy();
+    expect(wrapper.hasAttribute('aria-haspopup')).toBe(false);
+    expect(wrapper.hasAttribute('aria-expanded')).toBe(false);
   });
 
   it('emits selected once and closes on a regular item (click)', () => {

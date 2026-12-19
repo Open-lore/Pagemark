@@ -1,5 +1,6 @@
 {
   "common": {
+    "viewDocumentation": "View documentation",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -25,11 +26,6 @@
     "discard": "Discard",
     "review": "Review",
     "libraryPathInaccessible": "Library path inaccessible",
-    "displaySettings": "Display settings",
-    "cardSize": "Card size",
-    "decreaseCardSize": "Decrease card size",
-    "increaseCardSize": "Increase card size",
-    "cardSizeControls": "Card size controls",
     "on": "On",
     "off": "Off",
     "moreActionsFor": "More actions for {{label}}",
@@ -1925,8 +1921,6 @@
     },
     "fileReview": {
       "title": "Review Bookdrop Files",
-      "viewDocumentationTooltip": "View documentation",
-      "description": "These files were uploaded to the <strong>Bookdrop Folder</strong>. Review their fetched metadata, assign a library and subpath, and finalize where they belong in your collection.",
       "rescan": "Rescan",
       "rescanTooltip": "Manually trigger a rescan of the Bookdrop folder",
       "loadingMessage": "Loading Bookdrop files. Please wait...",
@@ -2675,7 +2669,6 @@
   },
   "notebook": {
     "pageTitle": "Notebook",
-    "pageDescription": "All your highlights, notes, and bookmarks across your library in one place.",
     "searchPlaceholder": "Search annotations...",
     "filterAll": "All",
     "filterHighlights": "Highlights",
@@ -4647,8 +4640,7 @@
   },
   "seriesBrowser": {
     "pageTitle": "Series",
-    "browseAllSeries": "Browse All Series",
-    "searchPlaceholder": "Search by series name or author...",
+    "searchPlaceholder": "Search Series",
     "readNext": "Read Next",
     "booksRead": "books read",
     "noSeriesFound": "No series match your search or filters.",
