@@ -36,6 +36,7 @@ import {HeaderToolbarComponent} from '../../../../shared/layout/page-header/head
 import {type PageHeader} from '../../../../shared/layout/page-header/page-header.service';
 import {AppButtonComponent} from '../../../../shared/ui/button/app-button.component';
 import {buttonVariants} from '../../../../shared/ui/button/app-button.variants';
+import {cn} from '../../../../shared/ui/cn';
 import {AppControlTransitionDirective} from '../../../../shared/ui/control.styles';
 import {AppTooltipDirective} from '../../../../shared/ui/tooltip/app-tooltip.directive';
 import {LucideExternalLink, LucideRefreshCw} from '@lucide/angular';
@@ -94,7 +95,7 @@ export class BookdropFileReviewComponent implements OnInit {
   private readonly pageTitle = inject(PageTitleService);
   private readonly t = inject(TranslocoService);
   private readonly title = translateSignal('bookdrop.fileReview.title');
-  protected readonly docsLinkClass = buttonVariants({variant: 'ghost', iconOnly: true});
+  protected readonly docsLinkClass = cn(buttonVariants({variant: 'ghost', iconOnly: true}));
 
   protected readonly pageHeader = computed<PageHeader>(() => ({title: this.title()}));
 

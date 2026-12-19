@@ -41,6 +41,7 @@ import {
   LucideUser,
 } from '@lucide/angular';
 import {buttonVariants} from '../../../../shared/ui/button/app-button.variants';
+import {cn} from '../../../../shared/ui/cn';
 import {AppControlTransitionDirective} from '../../../../shared/ui/control.styles';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 
@@ -123,7 +124,7 @@ export class MetadataManagerComponent {
   currentRenameItem: MetadataItem | null = null;
   currentDeleteItem: MetadataItem | null = null;
 
-  protected readonly docsLinkClass = buttonVariants({variant: 'ghost', iconOnly: true});
+  protected readonly docsLinkClass = cn(buttonVariants({variant: 'ghost', iconOnly: true}));
 
   readonly tabConfigs: readonly TabConfig[] = [
     {type: 'authors', labelKey: 'tabs.author', labelPluralKey: 'tabs.authors', placeholderKey: 'placeholders.searchAuthors', icon: 'pi-user', tabIcon: LucideUser.icon},
