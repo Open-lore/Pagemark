@@ -5,7 +5,6 @@
   "navigationUrls": [
     "/**",
     "!/api/**",
-    "!/komga/**",
     "!/assets/embedpdf-frame.html"
   ],
   "assetGroups": [

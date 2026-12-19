@@ -1032,14 +1032,8 @@
       "sectionDesc": "Enable or disable external API services to control access to your book collection.",
       "opdsLabel": "OPDS Server",
       "opdsDesc": "Enable the OPDS server to access your book collection through OPDS-compatible reading apps like KOReader, Moon+ Reader, etc.",
-      "komgaLabel": "Komga API",
-      "komgaDesc": "Enable the Komga-compatible API to use Komga clients (Tachiyomi, Komelia, etc.) with Grimmory. Uses the same OPDS user accounts for authentication.",
-      "groupUnknownLabel": "Group Unknown Series",
-      "groupUnknownDesc": "When enabled, books without a series will be grouped under \"Unknown Series\". When disabled, each book will appear as its own individual series.",
       "enabled": "Enabled",
-      "disabled": "Disabled",
-      "grouped": "Grouped",
-      "individual": "Individual"
+      "disabled": "Disabled"
     },
     "endpoints": {
       "sectionTitle": "API Endpoints",
