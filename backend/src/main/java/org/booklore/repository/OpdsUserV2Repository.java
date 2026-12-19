@@ -1,6 +1,7 @@
 package org.booklore.repository;
 
 import org.booklore.model.entity.OpdsUserV2Entity;
+import org.booklore.util.LoginNormalizer;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -11,7 +12,11 @@ import java.util.Optional;
 
 public interface OpdsUserV2Repository extends JpaRepository<OpdsUserV2Entity, Long> {
 
-    Optional<OpdsUserV2Entity> findByUsername(String username);
+    Optional<OpdsUserV2Entity> findByNormalizedUsername(String normalizedUsername);
+
+    default Optional<OpdsUserV2Entity> findByUsername(String username) {
+        return findByNormalizedUsername(LoginNormalizer.normalize(username));
+    }
 
     List<OpdsUserV2Entity> findByUserId(Long userId);
 

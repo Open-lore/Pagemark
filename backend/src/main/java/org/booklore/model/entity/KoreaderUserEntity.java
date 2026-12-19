@@ -2,6 +2,7 @@ package org.booklore.model.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.booklore.util.LoginNormalizer;
 
 import java.time.Instant;
 
@@ -18,8 +19,12 @@ public class KoreaderUserEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, length = 100)
     private String username;
+
+    @Setter(AccessLevel.NONE)
+    @Column(name = "normalized_username", nullable = false, unique = true, length = 512)
+    private String normalizedUsername;
 
     @Column(nullable = false)
     private String password;
@@ -42,8 +47,14 @@ public class KoreaderUserEntity {
     @JoinColumn(name = "booklore_user_id")
     private BookLoreUserEntity bookLoreUser;
 
+    @PrePersist
+    void computeNormalizedUsername() {
+        normalizedUsername = LoginNormalizer.normalize(username);
+    }
+
     @PreUpdate
     public void preUpdate() {
         updatedAt = Instant.now();
+        computeNormalizedUsername();
     }
 }

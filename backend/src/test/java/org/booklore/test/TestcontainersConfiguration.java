@@ -17,7 +17,7 @@ public class TestcontainersConfiguration {
 
     private static final JdbcDatabaseContainer<?> DATABASE = newDatabase();
 
-    private static JdbcDatabaseContainer<?> newDatabase() {
+    public static JdbcDatabaseContainer<?> newDatabase() {
         String database = envOrDefault("TEST_DATABASE", DEFAULT_DATABASE).toLowerCase(Locale.ROOT);
         return switch (database) {
             case "mariadb" -> new MariaDBContainer("mariadb:" + envOrDefault("TEST_DATABASE_VERSION", DEFAULT_MARIADB_VERSION))

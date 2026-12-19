@@ -3,6 +3,7 @@ package org.booklore.model.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.booklore.model.enums.ProvisioningMethod;
+import org.booklore.util.LoginNormalizer;
 import org.hibernate.Hibernate;
 import org.hibernate.annotations.BatchSize;
 
@@ -24,8 +25,12 @@ public class BookLoreUserEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String username;
+
+    @Setter(AccessLevel.NONE)
+    @Column(name = "normalized_username", nullable = false, unique = true, length = 512)
+    private String normalizedUsername;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
@@ -36,8 +41,11 @@ public class BookLoreUserEntity {
     @Column(nullable = false)
     private String name;
 
-    @Column(unique = true)
     private String email;
+
+    @Setter(AccessLevel.NONE)
+    @Column(name = "normalized_email", unique = true, length = 512)
+    private String normalizedEmail;
 
     @Builder.Default
     @Column(nullable = false, length = 16)
@@ -109,6 +117,13 @@ public class BookLoreUserEntity {
     @PrePersist
     public void prePersist() {
         this.createdAt = LocalDateTime.now();
+        computeNormalizedLogins();
+    }
+
+    @PreUpdate
+    void computeNormalizedLogins() {
+        normalizedUsername = LoginNormalizer.normalize(username);
+        normalizedEmail = LoginNormalizer.normalizeOrNull(email);
     }
 
     @Override

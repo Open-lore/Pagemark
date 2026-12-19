@@ -1,6 +1,7 @@
 package org.booklore.model.entity;
 
 import org.booklore.model.enums.OpdsSortOrder;
+import org.booklore.util.LoginNormalizer;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -26,6 +27,10 @@ public class OpdsUserV2Entity {
     @Column(nullable = false, length = 100)
     private String username;
 
+    @Setter(AccessLevel.NONE)
+    @Column(name = "normalized_username", nullable = false, unique = true, length = 512)
+    private String normalizedUsername;
+
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
@@ -45,10 +50,16 @@ public class OpdsUserV2Entity {
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
+        computeNormalizedUsername();
     }
 
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = Instant.now();
+        computeNormalizedUsername();
+    }
+
+    void computeNormalizedUsername() {
+        normalizedUsername = LoginNormalizer.normalize(username);
     }
 }

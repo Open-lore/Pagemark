@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.booklore.exception.ApiError;
 import org.booklore.model.enums.AuditAction;
 import org.booklore.service.audit.AuditService;
+import org.booklore.util.LoginNormalizer;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -90,6 +91,6 @@ public class AuthRateLimitService {
     }
 
     private String normalizeUsername(String username) {
-        return username != null ? username.trim().toLowerCase() : "";
+        return username != null ? LoginNormalizer.normalize(username) : "";
     }
 }
