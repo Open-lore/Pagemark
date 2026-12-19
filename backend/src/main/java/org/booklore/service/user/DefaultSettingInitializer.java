@@ -40,7 +40,11 @@ public class DefaultSettingInitializer {
             return;
         }
         Lock lock = userLocks.computeIfAbsent(bookLoreUser.getId(), _ -> new ReentrantLock());
-        lock.lock();
+        // Never block here: callers may already hold a pooled connection through an outer transaction,
+        // while the thread doing the initialization still needs one.
+        if (!lock.tryLock()) {
+            return;
+        }
         try {
             if (initializedUsers.getIfPresent(bookLoreUser.getId()) != null) return;
             BookLoreUserEntity user = userRepository.findByIdWithSettings(bookLoreUser.getId()).orElseThrow(() -> new UsernameNotFoundException("User not found"));
