@@ -287,6 +287,37 @@ class AudiobookMetadataExtractorTest {
         }
 
         @Test
+        void slashOnlyTrackNumberKeepsOtherMetadata() {
+            try (MockedStatic<AudioFileIO> mocked = mockStatic(AudioFileIO.class)) {
+                Tag tag = mock(Tag.class);
+                when(tag.getFirst(FieldKey.ALBUM)).thenReturn("Book");
+                when(tag.getFirst(FieldKey.TITLE)).thenReturn("");
+                when(tag.getFirst(FieldKey.ALBUM_ARTIST)).thenReturn("");
+                when(tag.getFirst(FieldKey.ARTIST)).thenReturn("");
+                when(tag.getFirst(FieldKey.COMPOSER)).thenReturn("");
+                when(tag.getFirst(FieldKey.COMMENT)).thenReturn("");
+                when(tag.getFirst(FieldKey.RECORD_LABEL)).thenReturn("");
+                when(tag.getFirst(FieldKey.YEAR)).thenReturn("");
+                when(tag.getFirst(FieldKey.GENRE)).thenReturn("");
+                when(tag.getFirst(FieldKey.LANGUAGE)).thenReturn("");
+                when(tag.getFirst(FieldKey.GROUPING)).thenReturn("");
+                when(tag.getFirst(FieldKey.TRACK)).thenReturn("\0/");
+                when(tag.getFirst(FieldKey.TRACK_TOTAL)).thenReturn("");
+
+                AudioFile audioFile = mock(AudioFile.class);
+                when(audioFile.getTag()).thenReturn(tag);
+                when(audioFile.getAudioHeader()).thenReturn(mock(AudioHeader.class));
+                File file = new File(tempDir.toFile(), "test.mp3");
+                mocked.when(() -> AudioFileIO.read(file)).thenReturn(audioFile);
+
+                BookMetadata metadata = extractor.extractMetadata(file);
+
+                assertThat(metadata.getTitle()).isEqualTo("Book");
+                assertThat(metadata.getSeriesNumber()).isNull();
+            }
+        }
+
+        @Test
         void exceptionReturnsFallbackMetadata() {
             try (MockedStatic<AudioFileIO> mocked = mockStatic(AudioFileIO.class)) {
                 File file = new File(tempDir.toFile(), "broken.mp3");
@@ -357,6 +388,20 @@ class AudiobookMetadataExtractorTest {
 
                 assertThat(metadata.getCategories()).containsExactly("Fantasy");
             }
+        }
+
+        @Test
+        void stripsNullCharactersFromTags() {
+            File file = new File("src/test/resources/audiobook/null-chars.m4b");
+
+            BookMetadata metadata = extractor.extractMetadata(file);
+
+            assertThat(metadata.getTitle()).isEqualTo("Dune Messiah");
+            assertThat(metadata.getAuthors()).containsExactly("Frank Herbert");
+            assertThat(metadata.getNarrator()).isEqualTo("Simon Vance");
+            assertThat(metadata.getDescription()).isEqualTo("A description");
+            assertThat(metadata.getCategories()).containsExactly("SciFi");
+            assertThat(metadata.getSeriesName()).isEqualTo("Dune Saga");
         }
     }
 

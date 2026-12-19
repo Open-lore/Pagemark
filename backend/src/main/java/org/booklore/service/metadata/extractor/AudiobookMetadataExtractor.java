@@ -67,7 +67,7 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
             }
 
             if (tag != null) {
-                String narrator = tag.getFirst(FieldKey.COMPOSER);
+                String narrator = StringUtils.remove(tag.getFirst(FieldKey.COMPOSER), '\0');
                 if (StringUtils.isNotBlank(narrator)) {
                     builder.narrator(narrator);
                 }
@@ -80,8 +80,8 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 return builder.build();
             }
 
-            String album = tag.getFirst(FieldKey.ALBUM);
-            String title = tag.getFirst(FieldKey.TITLE);
+            String album = StringUtils.remove(tag.getFirst(FieldKey.ALBUM), '\0');
+            String title = StringUtils.remove(tag.getFirst(FieldKey.TITLE), '\0');
             if (StringUtils.isNotBlank(album)) {
                 builder.title(album);
             } else if (StringUtils.isNotBlank(title)) {
@@ -90,8 +90,8 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 builder.title(FilenameUtils.getBaseName(audioFile.getName()));
             }
 
-            String albumArtist = tag.getFirst(FieldKey.ALBUM_ARTIST);
-            String artist = tag.getFirst(FieldKey.ARTIST);
+            String albumArtist = StringUtils.remove(tag.getFirst(FieldKey.ALBUM_ARTIST), '\0');
+            String artist = StringUtils.remove(tag.getFirst(FieldKey.ARTIST), '\0');
             List<String> authors = new ArrayList<>();
             if (StringUtils.isNotBlank(albumArtist)) {
                 authors.add(albumArtist);
@@ -102,17 +102,17 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 builder.authors(authors);
             }
 
-            String comment = tag.getFirst(FieldKey.COMMENT);
+            String comment = StringUtils.remove(tag.getFirst(FieldKey.COMMENT), '\0');
             if (StringUtils.isNotBlank(comment)) {
                 builder.description(comment);
             }
 
-            String publisher = tag.getFirst(FieldKey.RECORD_LABEL);
+            String publisher = StringUtils.remove(tag.getFirst(FieldKey.RECORD_LABEL), '\0');
             if (StringUtils.isNotBlank(publisher)) {
                 builder.publisher(publisher);
             }
 
-            String year = tag.getFirst(FieldKey.YEAR);
+            String year = StringUtils.remove(tag.getFirst(FieldKey.YEAR), '\0');
             if (StringUtils.isNotBlank(year)) {
                 try {
                     int yearInt = Integer.parseInt(year.trim().substring(0, Math.min(4, year.trim().length())));
@@ -123,33 +123,33 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 }
             }
 
-            String genre = tag.getFirst(FieldKey.GENRE);
+            String genre = StringUtils.remove(tag.getFirst(FieldKey.GENRE), '\0');
             if (StringUtils.isNotBlank(genre)) {
                 Set<String> categories = new HashSet<>();
                 categories.add(genre);
                 builder.categories(categories);
             }
 
-            String language = tag.getFirst(FieldKey.LANGUAGE);
+            String language = StringUtils.remove(tag.getFirst(FieldKey.LANGUAGE), '\0');
             if (StringUtils.isNotBlank(language)) {
                 builder.language(language);
             }
 
-            String grouping = tag.getFirst(FieldKey.GROUPING);
+            String grouping = StringUtils.remove(tag.getFirst(FieldKey.GROUPING), '\0');
             if (StringUtils.isNotBlank(grouping)) {
                 builder.seriesName(grouping);
             }
 
-            String trackNo = tag.getFirst(FieldKey.TRACK);
+            String trackNo = StringUtils.remove(tag.getFirst(FieldKey.TRACK), '\0');
             if (StringUtils.isNotBlank(trackNo)) {
                 try {
-                    String trackNum = trackNo.contains("/") ? trackNo.split("/")[0] : trackNo;
+                    String trackNum = trackNo.contains("/") ? trackNo.split("/", 2)[0] : trackNo;
                     builder.seriesNumber((float) Integer.parseInt(trackNum.trim()));
                 } catch (NumberFormatException _) {
                 }
             }
 
-            String trackTotal = tag.getFirst(FieldKey.TRACK_TOTAL);
+            String trackTotal = StringUtils.remove(tag.getFirst(FieldKey.TRACK_TOTAL), '\0');
             if (StringUtils.isNotBlank(trackTotal)) {
                 try {
                     builder.seriesTotal(Integer.parseInt(trackTotal.trim()));
