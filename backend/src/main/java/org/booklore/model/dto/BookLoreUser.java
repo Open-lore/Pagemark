@@ -6,10 +6,10 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.booklore.model.dto.settings.SidebarSortOption;
 import org.booklore.model.enums.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Data
 @Builder
@@ -70,9 +70,6 @@ public class BookLoreUser {
         public EpubReaderSetting epubReaderSetting;
         public EbookReaderSetting ebookReaderSetting;
         public CbxReaderSetting cbxReaderSetting;
-        public SidebarSortOption sidebarLibrarySorting;
-        public SidebarSortOption sidebarShelfSorting;
-        public SidebarSortOption sidebarMagicShelfSorting;
         public EntityViewPreferences entityViewPreferences;
         public List<TableColumnPreference> tableColumnPreference;
         public String filterMode;
@@ -84,6 +81,7 @@ public class BookLoreUser {
         public List<String> visibleFilters;
         public List<String> visibleSortFields;
         public DashboardConfig dashboardConfig;
+        public Map<String, SidebarGroupLayout> sidebarLayout;
 
         @Data
         @Builder
@@ -265,6 +263,16 @@ public class BookLoreUser {
             private Long shelfId;
             private String sortField;
             private String sortDirection;
+        }
+
+        @Data
+        @Builder
+        @AllArgsConstructor
+        @NoArgsConstructor
+        public static class SidebarGroupLayout {
+            private String sort;
+            private List<String> order;
+            private List<String> hidden;
         }
     }
 }

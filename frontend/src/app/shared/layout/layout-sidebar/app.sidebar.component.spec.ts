@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MessageService } from '@openng/optimus-ui/api';
 
 import { getTranslocoModule } from '../../../core/testing/transloco-testing';
 import {createQueryClientHarness} from '../../../core/testing/query-testing';
@@ -26,14 +27,19 @@ import { AppThemeService } from '../../service/app-theme.service';
 import type { AppearancePreference } from '../../model/app-state.model';
 
 import { AppSidebarComponent } from './app.sidebar.component';
+import type { SidebarLayout } from './sidebar-layout';
 
 @Component({ template: '' })
 class BlankPageComponent {}
 
 interface TestUser {
+  id?: number;
   name: string;
   username: string;
   permissions: Record<string, boolean>;
+  userSettings?: {
+    sidebarLayout?: SidebarLayout;
+  };
 }
 
 describe('AppSidebarComponent', () => {
@@ -41,6 +47,7 @@ describe('AppSidebarComponent', () => {
   let component: AppSidebarComponent;
   let commandPaletteService: { open: ReturnType<typeof vi.fn> };
   let currentUser: WritableSignal<TestUser | null>;
+  let updateUserSetting: ReturnType<typeof vi.fn>;
   let versionInfo: BehaviorSubject<AppVersion>;
   let activeTasks$: BehaviorSubject<Record<string, MetadataBatchProgressNotification>>;
   let progressUpdates$: BehaviorSubject<MetadataBatchProgressNotification>;
@@ -55,12 +62,10 @@ describe('AppSidebarComponent', () => {
   const currentPath = signal('/dashboard');
   const layoutService = {
     sidebarCollapsed,
+    sidebarEditing: signal(false),
     isDesktop,
     currentPath,
     desktopSidebarCollapsed: computed(() => isDesktop() && sidebarCollapsed()),
-    librarySort: signal({ field: 'name', order: 'desc' }),
-    shelfSort: signal({ field: 'name', order: 'asc' }),
-    magicShelfSort: signal({ field: 'name', order: 'asc' }),
     closeMobileSidebar: vi.fn(),
     areSidebarCountsVisible: () => false,
     isSidebarExpanded: () => true,
@@ -69,6 +74,7 @@ describe('AppSidebarComponent', () => {
   beforeEach(() => {
     commandPaletteService = { open: vi.fn() };
     currentUser = signal<TestUser | null>(null);
+    updateUserSetting = vi.fn();
     versionInfo = new BehaviorSubject<AppVersion>({ current: '1.2.3', latest: '1.2.3' });
     activeTasks$ = new BehaviorSubject<Record<string, MetadataBatchProgressNotification>>({});
     progressUpdates$ = new BehaviorSubject<MetadataBatchProgressNotification>({
@@ -109,8 +115,9 @@ describe('AppSidebarComponent', () => {
         { provide: LibraryImportProgressService, useValue: { hasActiveImport } },
         { provide: VersionService, useValue: { getVersion: vi.fn(() => versionInfo) } },
         { provide: LayoutService, useValue: layoutService },
-        { provide: UserService, useValue: { currentUser } },
+        { provide: UserService, useValue: { currentUser, updateUserSetting } },
         { provide: MagicShelfService, useValue: { shelves: signal([]) } },
+        { provide: MessageService, useValue: { add: vi.fn() } },
         {
           provide: AppThemeService,
           useValue: {
@@ -125,6 +132,7 @@ describe('AppSidebarComponent', () => {
     layoutService.isDesktop.set(true);
     layoutService.currentPath.set('/dashboard');
     layoutService.closeMobileSidebar.mockReset();
+    layoutService.sidebarEditing.set(false);
   });
 
   afterEach(() => {
@@ -138,10 +146,10 @@ describe('AppSidebarComponent', () => {
     });
 
     const sectionCreateButtons = (): HTMLButtonElement[] =>
-      Array.from(fixture.nativeElement.querySelectorAll('app-button[sidebarSectionAction] button'));
+      Array.from(fixture.nativeElement.querySelectorAll('[appSidebarSection] button[aria-label^="Create"]'));
 
     it('shows a create button on each section the user can add to, including an empty Libraries section', async () => {
-      currentUser.set({ name: 'Admin', username: 'admin', permissions: { admin: true } });
+      currentUser.set({ name: 'Admin', username: 'admin', permissions: { admin: true }, userSettings: {} });
       await fixture.whenStable();
 
       const buttons = sectionCreateButtons();
@@ -160,13 +168,35 @@ describe('AppSidebarComponent', () => {
     });
 
     it('hides the empty Libraries section from users who cannot create libraries', async () => {
-      currentUser.set({ name: 'Reader', username: 'reader', permissions: { canUpload: true } });
+      currentUser.set({ name: 'Reader', username: 'reader', permissions: { canUpload: true }, userSettings: {} });
       await fixture.whenStable();
 
       expect(sectionCreateButtons().map(button => button.getAttribute('aria-label'))).toEqual([
         'Create New Shelf',
         'Create Magic Shelf',
       ]);
+    });
+
+    it('moves focus into the sidebar editor and back to the profile button when editing ends', async () => {
+      currentUser.set({ name: 'Admin', username: 'admin', permissions: { admin: true }, userSettings: {} });
+      await fixture.whenStable();
+      const profile = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button[aria-label="Profile"]'),
+      ).at(-1);
+      const buttonNamed = (name: string) =>
+        Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(button => button.textContent?.trim() === name);
+
+      profile?.click();
+      await fixture.whenStable();
+      buttonNamed('Edit sidebar')?.click();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('app-checkbox input'));
+
+      buttonNamed('Cancel')?.click();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(profile);
     });
 
     it('renders Settings as a single labelled link that marks the current page', async () => {
@@ -396,6 +426,103 @@ describe('AppSidebarComponent', () => {
       });
 
       expect(sidebar.shouldShowNotificationBadge()).toBe(false);
+    });
+
+    it('shows hidden items while editing, discards edits on cancel, and sends them in one request on save', () => {
+      currentUser.set({
+        id: 1,
+        name: 'Admin',
+        username: 'admin',
+        permissions: {},
+        userSettings: {
+          sidebarLayout: { main: { order: [], hidden: ['notebook'] } },
+        },
+      });
+      const sidebar = component as unknown as {
+        startEditingSidebar(): void;
+        onToggleSectionItemHidden(sectionId: string, itemId: string): void;
+        endSidebarEdit(): void;
+        saveSidebar(): void;
+      };
+      const homeIds = () =>
+        component.sections().find(section => section.id === 'main')?.items.map(item => item.id) ?? [];
+
+      expect(homeIds()).not.toContain('notebook');
+
+      sidebar.startEditingSidebar();
+      expect(homeIds()).toContain('notebook');
+
+      sidebar.onToggleSectionItemHidden('main', 'notebook');
+      sidebar.endSidebarEdit();
+      expect(homeIds()).not.toContain('notebook');
+      expect(updateUserSetting).not.toHaveBeenCalled();
+
+      sidebar.startEditingSidebar();
+      sidebar.onToggleSectionItemHidden('main', 'notebook');
+
+      sidebar.saveSidebar();
+      expect(updateUserSetting).toHaveBeenCalledTimes(1);
+      expect(updateUserSetting.mock.calls[0].slice(0, 3)).toEqual([
+        1,
+        'sidebarLayout',
+        { main: { order: [], hidden: [] } },
+      ]);
+      expect(component.layoutService.sidebarEditing()).toBe(true);
+
+      updateUserSetting.mock.calls[0][4]();
+      expect(component.layoutService.sidebarEditing()).toBe(false);
+    });
+
+    it('resets the draft to the default layout and ends editing when the sidebar is destroyed', () => {
+      currentUser.set({
+        id: 1,
+        name: 'Admin',
+        username: 'admin',
+        permissions: {},
+        userSettings: {
+          sidebarLayout: { main: { order: [], hidden: ['notebook'] } },
+        },
+      });
+      const sidebar = component as unknown as {
+        startEditingSidebar(): void;
+        resetSidebarDraft(): void;
+        saveSidebar(): void;
+      };
+
+      sidebar.startEditingSidebar();
+      sidebar.resetSidebarDraft();
+      sidebar.saveSidebar();
+      expect(updateUserSetting.mock.calls[0].slice(0, 3)).toEqual([1, 'sidebarLayout', {}]);
+
+      fixture.destroy();
+      expect(layoutService.sidebarEditing()).toBe(false);
+    });
+
+    it('blocks re-entering edit mode or starting a second save while a save is in flight', () => {
+      currentUser.set({
+        id: 1,
+        name: 'Admin',
+        username: 'admin',
+        permissions: {},
+        userSettings: {},
+      });
+      const sidebar = component as unknown as {
+        startEditingSidebar(): void;
+        saveSidebar(): void;
+      };
+
+      sidebar.startEditingSidebar();
+      sidebar.saveSidebar();
+      sidebar.saveSidebar();
+      expect(updateUserSetting).toHaveBeenCalledTimes(1);
+
+      layoutService.sidebarEditing.set(false);
+      sidebar.startEditingSidebar();
+      expect(layoutService.sidebarEditing()).toBe(false);
+
+      updateUserSetting.mock.calls[0][4]();
+      sidebar.startEditingSidebar();
+      expect(layoutService.sidebarEditing()).toBe(true);
     });
   });
 });

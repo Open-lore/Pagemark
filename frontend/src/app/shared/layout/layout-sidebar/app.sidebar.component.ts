@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {injectQuery} from '@tanstack/angular-query';
 import {lastValueFrom} from 'rxjs';
@@ -17,6 +27,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AppSidebarSectionComponent } from './app.sidebar-section.component';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CdkScrollable } from '@angular/cdk/scrolling';
+import { MessageService } from '@openng/optimus-ui/api';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import { BookDialogHelperService } from '../../../features/book/service/book-dialog-helper.service';
 import { UnifiedNotificationBoxComponent } from '../../components/unified-notification-popover/unified-notification-popover-component';
@@ -34,7 +45,7 @@ import {
   LucideDynamicIcon,
   LucideLogOut,
   LucidePalette,
-  LucidePlus,
+  LucidePencil,
   LucideSearch,
   LucideSettings,
   LucideUpload,
@@ -52,9 +63,15 @@ import { AuthService } from '../../service/auth.service';
 import { LayoutService } from '../layout.service';
 import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { SidebarSection } from '../navigation/nav-item.model';
 import { findQuickActionNavItem, ShellActionHandlers } from '../navigation/nav-catalog';
 import { buildLibrarySection, buildMagicShelfSection, buildMainSection, buildShelfSection } from './sidebar-sections';
+import {
+  arrangeSidebarSections,
+  setSidebarGroupSort,
+  type SidebarGroupSort,
+  type SidebarLayout,
+  toggleSidebarItemHidden,
+} from './sidebar-layout';
 import { VersionService } from '../../service/version.service';
 import { MetadataProgressService } from '../../service/metadata-progress.service';
 import { BookdropFileService } from '../../../features/bookdrop/service/bookdrop-file.service';
@@ -65,7 +82,7 @@ import type { AppearancePreference } from '../../model/app-state.model';
 import { APPEARANCE_OPTIONS } from '../theme/appearance-options';
 import {AppTooltipDirective} from '../../ui/tooltip/app-tooltip.directive';
 import {cn} from '../../ui/cn';
-import { SIDEBAR_ICON_BUTTON_CLASS, SIDEBAR_SMALL_ICON_BUTTON_CLASS } from './sidebar-styles';
+import { SIDEBAR_ICON_BUTTON_CLASS } from './sidebar-styles';
 
 const SETTINGS_LINK_CLASS =
   '[&_svg]:size-[1em] [&_svg]:shrink-0 aria-[current=page]:bg-active-surface aria-[current=page]:text-primary-text';
@@ -158,7 +175,7 @@ function isNewerVersion(latest: string | undefined, current: string | undefined)
     LucideDynamicIcon,
     LucideLogOut,
     LucidePalette,
-    LucidePlus,
+    LucidePencil,
     LucideSearch,
     LucideSettings,
     LucideUpload,
@@ -188,6 +205,7 @@ export class AppSidebarComponent {
   private readonly authService = inject(AuthService);
   readonly layoutService = inject(LayoutService);
   private readonly userService = inject(UserService);
+  private readonly messageService = inject(MessageService);
   private readonly versionService = inject(VersionService);
   private readonly magicShelfService = inject(MagicShelfService);
   private readonly http = inject(HttpClient);
@@ -198,9 +216,10 @@ export class AppSidebarComponent {
   private readonly bookdropFileService = inject(BookdropFileService);
   private readonly libraryImportProgressService = inject(LibraryImportProgressService);
   private readonly themeService = inject(AppThemeService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly iconButtonClass = SIDEBAR_ICON_BUTTON_CLASS;
-  protected readonly sectionActionClass = SIDEBAR_SMALL_ICON_BUTTON_CLASS;
   protected readonly closeButtonClass = cn(
     SIDEBAR_ICON_BUTTON_CLASS,
     'mobile-shell:landscape:border-transparent mobile-shell:landscape:bg-transparent',
@@ -232,6 +251,12 @@ export class AppSidebarComponent {
     `${USER_MENU_ITEM_BASE_CLASS} text-red-400 hover:bg-danger/12 focus-visible:bg-danger/12`;
 
   readonly currentUser = this.userService.currentUser;
+  private readonly savedSidebarLayout = computed(() => this.currentUser()?.userSettings.sidebarLayout ?? {});
+  private readonly sidebarDraft = signal<SidebarLayout>({});
+  protected readonly savingSidebar = signal(false);
+  private readonly sidebarLayout = computed(
+    () => (this.layoutService.sidebarEditing() ? this.sidebarDraft() : this.savedSidebarLayout()),
+  );
   protected readonly activeLang = toSignal(this.t.langChanges$, { initialValue: this.t.getActiveLang() });
   protected readonly versionInfo = toSignal(this.versionService.getVersion(), { initialValue: null });
   protected readonly appVersionLabel = computed(() => formatVersionLabel(this.versionInfo()?.current ?? '...'));
@@ -313,7 +338,7 @@ export class AppSidebarComponent {
     uploadBook: () => this.openUploadDialog(),
   };
 
-  readonly sections = computed<SidebarSection[]>(() => {
+  private readonly builtSections = computed(() => {
     this.activeLang();
     const permissions = this.currentUser()?.permissions ?? {};
     const createAction = (id: string) => findQuickActionNavItem(id, this.translate, permissions, this.actionHandlers);
@@ -327,21 +352,18 @@ export class AppSidebarComponent {
           bookdropPending: this.bookdropFileService.pendingCount(),
         },
       ),
-      ...buildLibrarySection(
+      buildLibrarySection(
         this.libraryService.libraries(),
-        this.layoutService.librarySort(),
         this.translate,
         { health: this.libraryHealthService, create: createAction('createLibrary') },
       ),
-      ...buildShelfSection(
+      buildShelfSection(
         this.shelfService.shelves(),
-        this.layoutService.shelfSort(),
         this.translate,
         createAction('createShelf'),
       ),
-      ...buildMagicShelfSection(
+      buildMagicShelfSection(
         this.magicShelfService.shelves(),
-        this.layoutService.magicShelfSort(),
         this.translate,
         createAction('createMagicShelf'),
       ),
@@ -351,6 +373,12 @@ export class AppSidebarComponent {
         item.bookScope === undefined ? item : {...item, bookCount: this.bookCount(item.bookScope)}),
     }));
   });
+
+  readonly sections = computed(() => arrangeSidebarSections(
+    this.builtSections(),
+    this.sidebarLayout(),
+    this.layoutService.sidebarEditing(),
+  ));
 
   readonly userInitials = computed(() => {
     const user = this.currentUser();
@@ -384,12 +412,75 @@ export class AppSidebarComponent {
     this.completedTaskCount() > 0 && !this.progressHighlight()
   );
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.layoutService.sidebarEditing.set(false);
+    });
+  }
+
   openSearch(): void {
     this.commandPaletteService.open();
   }
 
   closeMobileSidebar(): void {
     this.layoutService.closeMobileSidebar();
+  }
+
+  protected startEditingSidebar(): void {
+    if (this.savingSidebar()) return;
+    this.sidebarDraft.set(this.savedSidebarLayout());
+    this.layoutService.sidebarEditing.set(true);
+    this.closeUserPopover();
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLInputElement>('app-checkbox input')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  protected onToggleSectionItemHidden(sectionId: string, itemId: string): void {
+    this.sidebarDraft.update(layout => toggleSidebarItemHidden(layout, sectionId, itemId));
+  }
+
+  protected onSortSection(sectionId: string, { sort, order }: { sort: SidebarGroupSort; order: string[] }): void {
+    this.sidebarDraft.update(layout => setSidebarGroupSort(layout, sectionId, sort, order));
+  }
+
+  protected resetSidebarDraft(): void {
+    this.sidebarDraft.set({});
+  }
+
+  protected endSidebarEdit(): void {
+    this.layoutService.sidebarEditing.set(false);
+    afterNextRender(() => {
+      const profile: unknown = this.userPopoverOrigin()?.elementRef.nativeElement;
+      if (profile instanceof HTMLElement) profile.focus();
+    }, { injector: this.injector });
+  }
+
+  protected saveSidebar(): void {
+    const user = this.currentUser();
+    if (!user || this.savingSidebar()) return;
+
+    this.savingSidebar.set(true);
+    this.userService.updateUserSetting(
+      user.id,
+      'sidebarLayout',
+      this.sidebarDraft(),
+      () => {
+        this.savingSidebar.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: this.t.translate('common.error'),
+          detail: this.t.translate('layout.menu.saveSidebarFailed'),
+        });
+      },
+      () => {
+        this.savingSidebar.set(false);
+        if (this.layoutService.sidebarEditing()) {
+          this.endSidebarEdit();
+        }
+      },
+    );
   }
 
   protected toggleUserPopover(origin: CdkOverlayOrigin): void {

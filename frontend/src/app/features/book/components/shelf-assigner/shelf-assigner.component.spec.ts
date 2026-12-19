@@ -8,22 +8,13 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {LoadingService} from '../../../../core/services/loading.service';
 import {UserService} from '../../../settings/user-management/user.service';
+import type {SidebarLayout} from '../../../../shared/layout/layout-sidebar/sidebar-layout';
 import {Book} from '../../model/book.model';
 import {Shelf} from '../../model/shelf.model';
 import {BookService} from '../../service/book.service';
 import {ShelfService} from '../../service/shelf.service';
 import {BookDialogHelperService} from '../../service/book-dialog-helper.service';
 import {ShelfAssignerComponent} from './shelf-assigner.component';
-
-interface CurrentUserLike {
-  id: number;
-  userSettings: {
-    sidebarShelfSorting: {
-      field: string;
-      order: string;
-    };
-  };
-}
 
 describe('ShelfAssignerComponent', () => {
   afterEach(() => {
@@ -52,28 +43,16 @@ describe('ShelfAssignerComponent', () => {
     };
   }
 
-  function createCurrentUser(
-    sorting: {field: string; order: string} = {field: 'name', order: 'asc'},
-    id: number = 7,
-  ): CurrentUserLike {
-    return {
-      id,
-      userSettings: {
-        sidebarShelfSorting: sorting,
-      },
-    };
-  }
-
   function createHarness(options: {
     book?: Book;
     bookIds?: Set<number>;
     isMultiBooks?: boolean;
     shelves?: Shelf[];
-    currentUser?: CurrentUserLike | null;
+    sidebarLayout?: SidebarLayout;
     updateResult?: Observable<Book[]>;
   } = {}) {
     const shelves = signal(options.shelves ?? []);
-    const currentUser = signal<CurrentUserLike | null>(options.currentUser ?? createCurrentUser());
+    const currentUser = signal({id: 7, userSettings: {sidebarLayout: options.sidebarLayout}});
     const updateBookShelves = vi.fn(() => options.updateResult ?? of([] as Book[]));
     const dialogRef = {close: vi.fn()};
     const messageService = {add: vi.fn()};
@@ -123,7 +102,6 @@ describe('ShelfAssignerComponent', () => {
     return {
       component,
       shelves,
-      currentUser,
       updateBookShelves,
       dialogRef,
       messageService,
@@ -154,30 +132,19 @@ describe('ShelfAssignerComponent', () => {
     expect(component.isShelfSelected(unread)).toBe(false);
   });
 
-  it('falls back to name ascending sorting when sidebar preferences are invalid', () => {
+  it('orders the current user shelves using the sidebar shelf layout', () => {
     const {component} = createHarness({
-      currentUser: createCurrentUser({field: 'createdAt', order: 'SIDEWAYS'}),
       shelves: [
         createShelf({id: 2, name: 'Zulu'}),
         createShelf({id: 1, name: 'Alpha'}),
-        createShelf({id: 3, name: 'Hidden', userId: 42}),
+        createShelf({id: 3, name: 'Other user', userId: 42}),
       ],
+      sidebarLayout: {
+        shelf: {sort: 'nameDesc', order: [], hidden: ['shelf:1']},
+      },
     });
 
-    expect(component.shelves().map(shelf => shelf.name)).toEqual(['Alpha', 'Zulu']);
-  });
-
-  it('sorts shelves by id descending when the stored sidebar preferences are valid', () => {
-    const {component} = createHarness({
-      currentUser: createCurrentUser({field: 'id', order: 'desc'}),
-      shelves: [
-        createShelf({id: 1, name: 'One'}),
-        createShelf({id: 3, name: 'Three'}),
-        createShelf({id: 2, name: 'Two'}),
-      ],
-    });
-
-    expect(component.shelves().map(shelf => shelf.id)).toEqual([3, 2, 1]);
+    expect(component.shelves().map(shelf => shelf.name)).toEqual(['Zulu', 'Alpha']);
   });
 
   it('filters shelves by a trimmed case-insensitive query', () => {

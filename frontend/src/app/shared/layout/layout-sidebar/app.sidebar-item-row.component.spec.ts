@@ -21,7 +21,7 @@ describe('AppSidebarItemRowComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
-        {provide: LayoutService, useValue: {currentPath, desktopSidebarCollapsed}},
+        {provide: LayoutService, useValue: {currentPath, desktopSidebarCollapsed, sidebarEditing: signal(false)}},
       ],
     });
     fixture = TestBed.createComponent(AppSidebarItemRowComponent);

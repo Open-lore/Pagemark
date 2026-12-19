@@ -18,6 +18,7 @@ import {
   BrowseBulkActionsItemDirective,
 } from '../../../shared/browse/bulk-actions/bulk-actions-bar.component';
 import {ShelfMembershipMenuComponent} from '../../../shared/components/shelf-menu/shelf-membership-menu.component';
+import {orderShelvesBySidebarLayout} from '../../../shared/layout/layout-sidebar/sidebar-layout';
 import {AppButtonComponent} from '../../../shared/ui/button/app-button.component';
 import {AppMenuComponent} from '../../../shared/ui/menu/app-menu.component';
 import {AppMenuItemComponent} from '../../../shared/ui/menu/app-menu-item.component';
@@ -104,13 +105,13 @@ export class BookBrowseBulkBarComponent {
   protected readonly bulkShelves = computed(() => {
     const selectedBooks = this.selectedLoadedBooks();
     const allLoaded = this.allSelectedLoaded();
-    const currentUserId = this.userService.currentUser()?.id;
+    const currentUser = this.userService.currentUser();
     const pendingShelfMembership = this.pendingShelfMembership();
     const shelfIdsByBook = selectedBooks.map(book =>
       overlayShelfIds(book, pendingShelfMembership.get(book.id)),
     );
-    return (this.shelvesQuery.data() ?? [])
-      .filter(shelf => shelf.userId === currentUserId)
+    const userShelves = (this.shelvesQuery.data() ?? []).filter(shelf => shelf.userId === currentUser?.id);
+    return orderShelvesBySidebarLayout(userShelves, currentUser?.userSettings.sidebarLayout)
       .map(shelf => {
         let onCount = 0;
         for (const shelfIds of shelfIdsByBook) {
