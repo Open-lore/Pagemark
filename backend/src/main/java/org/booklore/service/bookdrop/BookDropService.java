@@ -3,6 +3,7 @@ package org.booklore.service.bookdrop;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.AppProperties;
+import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.exception.ApiError;
 import org.booklore.mapper.BookMapper;
 import org.booklore.mapper.BookdropFileMapper;
@@ -10,9 +11,11 @@ import org.booklore.model.FileProcessResult;
 import org.booklore.model.MetadataUpdateContext;
 import org.booklore.model.MetadataUpdateWrapper;
 import org.booklore.model.dto.Book;
+import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.BookMetadata;
 import org.booklore.model.dto.BookdropFile;
 import org.booklore.model.dto.BookdropFileNotification;
+import org.booklore.model.dto.Library;
 import org.booklore.model.dto.request.BookdropFinalizeRequest;
 import org.booklore.model.dto.response.BookdropFileResult;
 import org.booklore.model.dto.response.BookdropFinalizeResult;
@@ -79,6 +82,7 @@ public class BookDropService {
     private final FileMovingHelper fileMovingHelper;
     private final MonitoringRegistrationService monitoringRegistrationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuthenticationService authenticationService;
 
     private static final int CHUNK_SIZE = 100;
 
@@ -106,7 +110,38 @@ public class BookDropService {
         }
     }
 
+    private void assertAllowedLibraries(BookdropFinalizeRequest request) {
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+
+        if (user == null) {
+            throw ApiError.FORBIDDEN.createException();
+        }
+
+        if (user.getAssignedLibraries() == null || user.getAssignedLibraries().isEmpty()) {
+            return;
+        }
+
+        Set<Long> allowedLibraryIds = user.getAssignedLibraries().stream()
+                .map(Library::getId)
+                .collect(Collectors.toSet());
+
+        Long missingLibraryId = Stream.concat(
+                Stream.of(request.getDefaultLibraryId()),
+                request.getFiles().stream().map(BookdropFinalizeRequest.BookdropFinalizeFile::getLibraryId)
+            )
+                .filter(Objects::nonNull)
+                .filter(id -> !allowedLibraryIds.contains(id))
+                .findFirst()
+                .orElse(null);
+
+        if (missingLibraryId != null) {
+            throw ApiError.LIBRARY_NOT_FOUND.createException(missingLibraryId);
+        }
+    }
+
     public BookdropFinalizeResult finalizeImport(BookdropFinalizeRequest request) {
+        assertAllowedLibraries(request);
+
         try {
             bookdropMonitoringService.pauseMonitoring();
             return processFinalizationRequest(request);
