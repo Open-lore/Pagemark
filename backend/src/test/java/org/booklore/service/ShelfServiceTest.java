@@ -23,6 +23,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.Optional;
 
@@ -54,7 +55,13 @@ class ShelfServiceTest {
 
     @BeforeEach
     void setUp() {
-        user = BookLoreUser.builder().id(1L).isDefaultPassword(false).build();
+        BookLoreUser.UserPermissions permissions = new BookLoreUser.UserPermissions();
+
+        user = BookLoreUser.builder()
+                .id(1L)
+                .isDefaultPassword(false)
+                .permissions(permissions)
+                .build();
         userEntity = BookLoreUserEntity.builder().id(1L).username("testuser").build();
     }
 
@@ -109,6 +116,50 @@ class ShelfServiceTest {
     }
 
     @Test
+    void createShelf_public_shouldRejectIfNotAdmin() {
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .name("My Shelf")
+                .icon("heart")
+                .iconType(IconType.LUCIDE)
+                .publicShelf(true)
+                .build();
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.existsByUserIdAndName(1L, "My Shelf")).thenReturn(false);
+
+        assertThrows(AccessDeniedException.class, () -> shelfService.createShelf(request));
+
+        verify(shelfRepository, never()).save(any());
+    }
+
+    @Test
+    void createShelf_public_shouldAllowIfAdmin() {
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .name("My Shelf")
+                .icon("heart")
+                .iconType(IconType.LUCIDE)
+                .publicShelf(true)
+                .build();
+
+        user.getPermissions().setAdmin(true);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(userEntity));
+        when(shelfRepository.existsByUserIdAndName(1L, "My Shelf")).thenReturn(false);
+        when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(
+                Shelf.builder().name("My Shelf").icon("heart").iconType(IconType.LUCIDE).build());
+
+        shelfService.createShelf(request);
+
+        ArgumentCaptor<ShelfEntity> captor = ArgumentCaptor.forClass(ShelfEntity.class);
+        verify(shelfRepository).save(captor.capture());
+
+        ShelfEntity saved = captor.getValue();
+        assertTrue(saved.isPublic());
+    }
+
+    @Test
     void updateShelf_withNullIcon_shouldClearIconValues() {
         ShelfEntity existingShelf = ShelfEntity.builder()
                 .id(1L)
@@ -124,6 +175,7 @@ class ShelfServiceTest {
                 .iconType(null)
                 .build();
 
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
         when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(Shelf.builder().name("Updated Shelf").build());
@@ -155,6 +207,7 @@ class ShelfServiceTest {
                 .iconType(IconType.CUSTOM_SVG)
                 .build();
 
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
         when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(
@@ -187,6 +240,7 @@ class ShelfServiceTest {
                 .iconType(IconType.LUCIDE)
                 .build();
 
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(shelfRepository.findById(1L)).thenReturn(Optional.of(koboShelf));
 
         APIException exception = assertThrows(APIException.class, () -> shelfService.updateShelf(1L, request));
@@ -212,6 +266,7 @@ class ShelfServiceTest {
                 .iconType(IconType.LUCIDE)
                 .build();
 
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(shelfRepository.findById(1L)).thenReturn(Optional.of(koboShelf));
         when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(Shelf.builder().name("Kobo").icon("book").build());
@@ -224,6 +279,115 @@ class ShelfServiceTest {
         ShelfEntity saved = captor.getValue();
         assertEquals("Kobo", saved.getName());
         assertEquals("book", saved.getIcon());
+    }
+
+    @Test
+    void updateShelf_shouldAllowAdminPublicUpdates() {
+        ShelfEntity existingShelf = ShelfEntity.builder()
+                .id(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .user(userEntity)
+                .isPublic(true)
+                .build();
+
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .name("Updated Shelf")
+                .build();
+
+        user.getPermissions().setAdmin(true);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
+        when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(Shelf.builder().build());
+
+        shelfService.updateShelf(1L, request);
+
+        ArgumentCaptor<ShelfEntity> captor = ArgumentCaptor.forClass(ShelfEntity.class);
+        verify(shelfRepository).save(captor.capture());
+
+        ShelfEntity saved = captor.getValue();
+        assertEquals("Updated Shelf", saved.getName());
+    }
+
+    @Test
+    void updateShelf_shouldAllowAdminMakePublic() {
+        ShelfEntity existingShelf = ShelfEntity.builder()
+                .id(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .user(userEntity)
+                .isPublic(false)
+                .build();
+
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .publicShelf(true)
+                .build();
+
+        user.getPermissions().setAdmin(true);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
+        when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(Shelf.builder().build());
+
+        shelfService.updateShelf(1L, request);
+
+        ArgumentCaptor<ShelfEntity> captor = ArgumentCaptor.forClass(ShelfEntity.class);
+        verify(shelfRepository).save(captor.capture());
+
+        ShelfEntity saved = captor.getValue();
+        assertTrue(saved.isPublic());
+    }
+
+    @Test
+    void updateShelf_shouldRejectNonAdminPublicUpdates() {
+        ShelfEntity existingShelf = ShelfEntity.builder()
+                .id(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .user(userEntity)
+                .isPublic(true)
+                .build();
+
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .name("Updated Shelf")
+                .build();
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
+
+        assertThrows(AccessDeniedException.class, () -> shelfService.updateShelf(1L, request));
+
+        verify(shelfRepository, never()).save(any());
+    }
+
+    @Test
+    void updateShelf_shouldRejectNonAdminSettingPublic() {
+        ShelfEntity existingShelf = ShelfEntity.builder()
+                .id(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .user(userEntity)
+                .isPublic(false)
+                .build();
+
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .name("Updated Shelf")
+                .publicShelf(true)
+                .build();
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
+
+        assertThrows(AccessDeniedException.class, () -> shelfService.updateShelf(1L, request));
+
+        verify(shelfRepository, never()).save(any());
     }
 
     @Test

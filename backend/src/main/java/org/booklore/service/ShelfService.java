@@ -65,8 +65,12 @@ public class ShelfService {
     @Transactional
     public Shelf updateShelf(Long id, ShelfCreateRequest request) {
         ShelfEntity shelfEntity = findShelfByIdOrThrow(id);
-        if (request.isPublicShelf() && !authenticationService.getAuthenticatedUser().getPermissions().isAdmin()) {
+        boolean isAdmin = authenticationService.getAuthenticatedUser().getPermissions().isAdmin();
+        if (request.isPublicShelf() && !isAdmin) {
             throw new AccessDeniedException("Only admins can update shelves to be public");
+        }
+        if (shelfEntity.isPublic() && !isAdmin) {
+            throw new AccessDeniedException("Only admins can update a public shelf");
         }
         String koboShelfName = ShelfType.KOBO.getName();
         if (koboShelfName.equals(shelfEntity.getName()) && !koboShelfName.equals(request.getName())) {

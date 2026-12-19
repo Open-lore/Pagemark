@@ -50,10 +50,15 @@ public class MagicShelfService {
     @Transactional
     public MagicShelf createOrUpdateShelf(MagicShelf dto) {
         Long userId = authenticationService.getAuthenticatedUser().getId();
+        boolean isAdmin = authenticationService.getAuthenticatedUser().getPermissions().isAdmin();
+
         if (dto.getId() != null) {
             MagicShelfEntity existing = magicShelfRepository.findById(dto.getId()).orElseThrow(() -> new IllegalArgumentException("Shelf not found"));
             if (!existing.getUserId().equals(userId)) {
                 throw new SecurityException("You are not authorized to update this shelf");
+            }
+            if (dto.getIsPublic() && !isAdmin) {
+                throw new SecurityException("You are not authorized to update a public shelf");
             }
             if (existing.isPublic() && !authenticationService.getAuthenticatedUser().getPermissions().isAdmin()) {
                 throw new SecurityException("You are not authorized to update a public shelf");
@@ -78,8 +83,13 @@ public class MagicShelfService {
     @Transactional
     public void deleteShelf(Long id) {
         Long userId = authenticationService.getAuthenticatedUser().getId();
+        boolean isAdmin = authenticationService.getAuthenticatedUser().getPermissions().isAdmin();
+
         MagicShelfEntity shelf = magicShelfRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Shelf not found"));
         if (!shelf.getUserId().equals(userId)) {
+            throw new SecurityException("You are not authorized to delete this shelf");
+        }
+        if (shelf.isPublic() && !isAdmin) {
             throw new SecurityException("You are not authorized to delete this shelf");
         }
         String shelfName = shelf.getName();
