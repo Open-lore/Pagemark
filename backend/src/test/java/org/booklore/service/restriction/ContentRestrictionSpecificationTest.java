@@ -240,6 +240,19 @@ class ContentRestrictionSpecificationTest {
     }
 
     @Test
+    void namesMatchWhateverTheCapitalsAndAccentsButNotOtherLetters() {
+        BookEntity strasse = book("strasse-tag", null, null, List.of(), List.of("Straße"), List.of());
+        BookEntity yi = book("yi-tag", null, null, List.of(), List.of("Її"), List.of());
+        em.flush();
+        restrict(ContentRestrictionType.TAG, ContentRestrictionMode.EXCLUDE, "STRASSE");
+        restrict(ContentRestrictionType.TAG, ContentRestrictionMode.EXCLUDE, "Іі");
+
+        assertEquivalent();
+        assertThat(bookRepository.findAll(restrictionSpec())).extracting(BookEntity::getId)
+                .doesNotContain(strasse.getId()).contains(yi.getId());
+    }
+
+    @Test
     void multipleExcludeTypesCombined() {
         restrict(ContentRestrictionType.CATEGORY, ContentRestrictionMode.EXCLUDE, "Horror");
         restrict(ContentRestrictionType.CONTENT_RATING, ContentRestrictionMode.EXCLUDE, "Mature");

@@ -436,6 +436,22 @@ class BookBrowseTest {
     }
 
     @Test
+    void collapsedSeriesGroupsSpellingsOfTheSameName() {
+        Long first = seriesBook("First", "Die Straße", 1).getId();
+        Long second = seriesBook("Second", "die strasse", 2).getId();
+        Long yi = seriesBook("Yi", "Її", 1).getId();
+        Long i = seriesBook("I", "Іі", 1).getId();
+        em.flush();
+
+        BrowsePage<Book> page = browseCollapsed("title", null, null, 20);
+
+        assertThat(page.content()).extracting(Book::getSeriesBookIds)
+                .containsExactlyInAnyOrder(List.of(first, second), List.of(yi), List.of(i));
+        assertThat(page.page().totalElements()).isEqualTo(3);
+        assertThat(page.page().totalMembers()).isEqualTo(4);
+    }
+
+    @Test
     void collapsedSeriesSortsByBestMatchingBook() {
         Instant now = Instant.now();
         BookEntity first = seriesBook("First", "Saga", 1);

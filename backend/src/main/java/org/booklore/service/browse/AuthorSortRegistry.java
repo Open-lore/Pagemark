@@ -23,7 +23,7 @@ public class AuthorSortRegistry {
         Map<String, SortOrderBuilder<AuthorEntity>> builders = new LinkedHashMap<>();
 
         builders.put("id", rootField("id"));
-        builders.put("name", rootField("name"));
+        builders.put("name", rootField("normalizedName"));
         builders.put("sortName", rootField("sortName"));
 
         builders.put("bookCount", ctx ->

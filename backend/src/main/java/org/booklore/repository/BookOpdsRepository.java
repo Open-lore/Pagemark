@@ -173,25 +173,22 @@ public interface BookOpdsRepository extends JpaRepository<BookEntity, Long>, Jpa
     // ============================================
 
     @Query("""
-            SELECT DISTINCT a.name
+            SELECT a.name
             FROM AuthorEntity a
-            JOIN a.bookMetadataEntityList m
-            JOIN m.book b
-            WHERE (b.deleted IS NULL OR b.deleted = false)
-              AND a.name IS NOT NULL
-            ORDER BY a.name
+            WHERE a.name IS NOT NULL
+              AND EXISTS (SELECT 1 FROM a.bookMetadataEntityList m JOIN m.book b
+                          WHERE (b.deleted IS NULL OR b.deleted = false))
+            ORDER BY a.normalizedName
             """)
     Page<String> findDistinctAuthorNames(Pageable pageable);
 
     @Query("""
-            SELECT DISTINCT a.name
+            SELECT a.name
             FROM AuthorEntity a
-            JOIN a.bookMetadataEntityList m
-            JOIN m.book b
-            WHERE (b.deleted IS NULL OR b.deleted = false)
-              AND b.library.id IN :libraryIds
-              AND a.name IS NOT NULL
-            ORDER BY a.name
+            WHERE a.name IS NOT NULL
+              AND EXISTS (SELECT 1 FROM a.bookMetadataEntityList m JOIN m.book b
+                          WHERE (b.deleted IS NULL OR b.deleted = false) AND b.library.id IN :libraryIds)
+            ORDER BY a.normalizedName
             """)
     Page<String> findDistinctAuthorNamesByLibraryIds(@Param("libraryIds") Collection<Long> libraryIds, Pageable pageable);
 
@@ -201,43 +198,56 @@ public interface BookOpdsRepository extends JpaRepository<BookEntity, Long>, Jpa
 
     @Query("""
             SELECT b.id FROM BookEntity b
-            WHERE EXISTS (SELECT 1 FROM b.metadata m JOIN m.authors a WHERE a.name = :authorName)
+            WHERE EXISTS (SELECT 1 FROM b.metadata m JOIN m.authors a WHERE a.normalizedName = :normalizedAuthorName)
               AND (b.deleted IS NULL OR b.deleted = false)
             ORDER BY b.addedOn DESC, b.id DESC
             """)
-    Page<Long> findBookIdsByAuthorName(@Param("authorName") String authorName, Pageable pageable);
+    Page<Long> findBookIdsByNormalizedAuthorName(@Param("normalizedAuthorName") String normalizedAuthorName, Pageable pageable);
 
     @Query("""
             SELECT b.id FROM BookEntity b
-            WHERE EXISTS (SELECT 1 FROM b.metadata m JOIN m.authors a WHERE a.name = :authorName)
+            WHERE EXISTS (SELECT 1 FROM b.metadata m JOIN m.authors a WHERE a.normalizedName = :normalizedAuthorName)
               AND b.library.id IN :libraryIds
               AND (b.deleted IS NULL OR b.deleted = false)
             ORDER BY b.addedOn DESC, b.id DESC
             """)
-    Page<Long> findBookIdsByAuthorNameAndLibraryIds(@Param("authorName") String authorName, @Param("libraryIds") Collection<Long> libraryIds, Pageable pageable);
+    Page<Long> findBookIdsByNormalizedAuthorNameAndLibraryIds(@Param("normalizedAuthorName") String normalizedAuthorName, @Param("libraryIds") Collection<Long> libraryIds, Pageable pageable);
 
     // ============================================
     // SERIES - Distinct Series List
     // ============================================
 
-    @Query("""
-            SELECT DISTINCT m.seriesName FROM BookMetadataEntity m
+    @Query(value = """
+            SELECT MIN(m.seriesName)
+            FROM BookMetadataEntity m
             JOIN m.book b
             WHERE (b.deleted IS NULL OR b.deleted = false)
-              AND m.seriesName IS NOT NULL
-              AND m.seriesName != ''
-            ORDER BY m.seriesName
+              AND m.normalizedSeriesName IS NOT NULL
+            GROUP BY m.normalizedSeriesName
+            ORDER BY m.normalizedSeriesName
+            """, countQuery = """
+            SELECT COUNT(DISTINCT m.normalizedSeriesName) FROM BookMetadataEntity m
+            JOIN m.book b
+            WHERE (b.deleted IS NULL OR b.deleted = false)
+              AND m.normalizedSeriesName IS NOT NULL
             """)
     Page<String> findDistinctSeries(Pageable pageable);
 
-    @Query("""
-            SELECT DISTINCT m.seriesName FROM BookMetadataEntity m
+    @Query(value = """
+            SELECT MIN(m.seriesName)
+            FROM BookMetadataEntity m
             JOIN m.book b
             WHERE (b.deleted IS NULL OR b.deleted = false)
               AND b.library.id IN :libraryIds
-              AND m.seriesName IS NOT NULL
-              AND m.seriesName != ''
-            ORDER BY m.seriesName
+              AND m.normalizedSeriesName IS NOT NULL
+            GROUP BY m.normalizedSeriesName
+            ORDER BY m.normalizedSeriesName
+            """, countQuery = """
+            SELECT COUNT(DISTINCT m.normalizedSeriesName) FROM BookMetadataEntity m
+            JOIN m.book b
+            WHERE (b.deleted IS NULL OR b.deleted = false)
+              AND b.library.id IN :libraryIds
+              AND m.normalizedSeriesName IS NOT NULL
             """)
     Page<String> findDistinctSeriesByLibraryIds(@Param("libraryIds") Collection<Long> libraryIds, Pageable pageable);
 
@@ -248,19 +258,19 @@ public interface BookOpdsRepository extends JpaRepository<BookEntity, Long>, Jpa
     @Query("""
             SELECT b.id FROM BookEntity b
             JOIN b.metadata m
-            WHERE m.seriesName = :seriesName
+            WHERE m.normalizedSeriesName = :normalizedSeriesName
               AND (b.deleted IS NULL OR b.deleted = false)
             ORDER BY COALESCE(m.seriesNumber, 999999), b.addedOn DESC, b.id DESC
             """)
-    Page<Long> findBookIdsBySeriesName(@Param("seriesName") String seriesName, Pageable pageable);
+    Page<Long> findBookIdsByNormalizedSeriesName(@Param("normalizedSeriesName") String normalizedSeriesName, Pageable pageable);
 
     @Query("""
             SELECT b.id FROM BookEntity b
             JOIN b.metadata m
-            WHERE m.seriesName = :seriesName
+            WHERE m.normalizedSeriesName = :normalizedSeriesName
               AND b.library.id IN :libraryIds
               AND (b.deleted IS NULL OR b.deleted = false)
             ORDER BY COALESCE(m.seriesNumber, 999999), b.addedOn DESC, b.id DESC
             """)
-    Page<Long> findBookIdsBySeriesNameAndLibraryIds(@Param("seriesName") String seriesName, @Param("libraryIds") Collection<Long> libraryIds, Pageable pageable);
+    Page<Long> findBookIdsByNormalizedSeriesNameAndLibraryIds(@Param("normalizedSeriesName") String normalizedSeriesName, @Param("libraryIds") Collection<Long> libraryIds, Pageable pageable);
 }

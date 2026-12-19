@@ -15,7 +15,4 @@ public interface ComicMetadataRepository extends JpaRepository<ComicMetadataEnti
     List<ComicMetadataEntity> findAllByStoryArcIgnoreCase(String storyArc);
 
     List<ComicMetadataEntity> findAllByVolumeNameIgnoreCase(String volumeName);
-
-    @Query("SELECT DISTINCT c FROM ComicMetadataEntity c JOIN c.creatorMappings m WHERE m.creator.name LIKE %:name%")
-    List<ComicMetadataEntity> findAllByCreatorName(@Param("name") String name);
 }

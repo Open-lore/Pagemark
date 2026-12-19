@@ -3,6 +3,7 @@ package org.booklore.repository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.booklore.BookloreApplication;
+import org.booklore.model.entity.AuthorEntity;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookMetadataEntity;
 import org.booklore.model.entity.LibraryEntity;
@@ -15,10 +16,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -102,5 +106,37 @@ class BookOpdsRepositoryDataJpaTest {
         List<BookEntity> result = bookOpdsRepository.findAllWithMetadataByIds(List.of(book.getId()));
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getId()).isEqualTo(book.getId());
+    }
+
+    @Test
+    void seriesAndAuthorsAreListedOnceAndFoundWhateverTheirSpelling() {
+        LibraryEntity library = LibraryEntity.builder().name("Library").icon("book").watch(false).build();
+        entityManager.persist(library);
+        LibraryPathEntity path = LibraryPathEntity.builder().library(library).path("/books").build();
+        entityManager.persist(path);
+        AuthorEntity nesbo = AuthorEntity.builder().name("Jo Nesbø").build();
+        entityManager.persist(nesbo);
+        Long first = seriesBook(library, path, "Die Straße", nesbo);
+        Long second = seriesBook(library, path, "die strasse", nesbo);
+        entityManager.flush();
+        PageRequest page = PageRequest.of(0, 10);
+
+        Page<String> series = bookOpdsRepository.findDistinctSeries(page);
+        assertThat(series.getContent()).singleElement().isIn("Die Straße", "die strasse");
+        assertThat(series.getTotalElements()).isEqualTo(1);
+        assertThat(bookOpdsRepository.findDistinctSeriesByLibraryIds(List.of(library.getId()), page).getContent())
+                .singleElement().isIn("Die Straße", "die strasse");
+        assertThat(bookOpdsRepository.findDistinctSeriesByLibraryIds(List.of(-1L), page).getContent()).isEmpty();
+        assertThat(bookOpdsRepository.findBookIdsByNormalizedSeriesName("die strasse", page).getContent()).containsExactlyInAnyOrder(first, second);
+        assertThat(bookOpdsRepository.findDistinctAuthorNames(page).getContent()).containsExactly("Jo Nesbø");
+        assertThat(bookOpdsRepository.findBookIdsByNormalizedAuthorName("jo nesbo", page).getContent()).containsExactlyInAnyOrder(first, second);
+    }
+
+    private Long seriesBook(LibraryEntity library, LibraryPathEntity path, String series, AuthorEntity author) {
+        BookEntity book = BookEntity.builder().library(library).libraryPath(path).addedOn(Instant.now()).deleted(false).build();
+        entityManager.persist(book);
+        entityManager.persist(BookMetadataEntity.builder().book(book).bookId(book.getId()).title(series)
+                .seriesName(series).authors(new ArrayList<>(List.of(author))).build());
+        return book.getId();
     }
 }

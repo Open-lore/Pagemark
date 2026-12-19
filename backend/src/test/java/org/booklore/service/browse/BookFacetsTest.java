@@ -703,4 +703,38 @@ class BookFacetsTest {
         assertThat(count(facet("genre", List.of("published_year:2024")), "Romance")).isEqualTo(1);
         assertThat(count(facet("genre", List.of("published_year:2024")), "Horror")).isNull();
     }
+
+    @Test
+    void seriesFacetGroupsAndFiltersByNormalizedName() {
+        book("A", "Horror", "Alice").setSeriesName("Die Straße");
+        book("B", "Romance", "Alice").setSeriesName("die strasse");
+        book("C", "Crime", "Alice").setSeriesName("Її");
+        book("D", "Poetry", "Alice").setSeriesName("Іі");
+        Long blankSeriesBook = book("E", "Essay", "Alice").getBook().getId();
+        em.flush();
+        em.createNativeQuery("UPDATE book_metadata SET series_name = ' ' WHERE book_id = ?")
+                .setParameter(1, blankSeriesBook).executeUpdate();
+
+        FacetGroup series = facet("series", null);
+
+        assertThat(series.links()).extracting(link -> link.properties().numberOfItems()).containsExactly(2L, 1L, 1L);
+        assertThat(series.links().getFirst().value()).isIn("Die Straße", "die strasse");
+        assertThat(count(series, "Її")).isEqualTo(1);
+        assertThat(count(series, "Іі")).isEqualTo(1);
+        assertThat(facet("genre", List.of("series:DIE STRASSE")).links()).extracting(FacetLink::value)
+                .containsExactlyInAnyOrder("Horror", "Romance");
+        assertThat(facet("genre", List.of("series:Її")).links()).extracting(FacetLink::value).containsExactly("Crime");
+    }
+
+    @Test
+    void genreFacetGroupsByNormalizedName() {
+        book("A", "Її", "Alice");
+        book("B", "Іі", "Alice");
+        em.flush();
+
+        FacetGroup genre = facet("genre", null);
+
+        assertThat(count(genre, "Її")).isEqualTo(1);
+        assertThat(count(genre, "Іі")).isEqualTo(1);
+    }
 }

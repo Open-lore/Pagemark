@@ -21,6 +21,7 @@ import org.booklore.model.entity.TagEntity;
 import org.booklore.model.entity.UserBookProgressEntity;
 import org.booklore.model.enums.ReadStatus;
 import org.booklore.service.opds.MagicShelfBookService;
+import org.booklore.util.NameNormalizer;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
@@ -34,6 +35,8 @@ import java.util.stream.Collectors;
 import static org.booklore.service.browse.FacetDef.names;
 import static org.booklore.service.browse.FacetDef.number;
 import static org.booklore.service.browse.FacetDef.values;
+import static org.booklore.service.browse.FacetValueSource.named;
+import static org.booklore.service.browse.FacetValueSource.normalized;
 
 @Component
 public class BookFacetRegistry {
@@ -61,17 +64,17 @@ public class BookFacetRegistry {
     private FacetRegistry<BookEntity> build() {
         return new FacetRegistry<>(List.of(
                 names("author", "Authors", any(values -> namedFilter(AuthorEntity.class, "authors", values)),
-                        (root, query, cb, scope) -> metadata(root).join("authors", JoinType.LEFT).get("name")),
+                        named((root, query, cb, scope) -> metadata(root).join("authors", JoinType.LEFT))),
                 names("genre", "Genre", any(values -> namedFilter(CategoryEntity.class, "categories", values)),
-                        (root, query, cb, scope) -> metadata(root).join("categories", JoinType.LEFT).get("name")),
+                        named((root, query, cb, scope) -> metadata(root).join("categories", JoinType.LEFT))),
                 names("tag", "Tags", any(values -> namedFilter(TagEntity.class, "tags", values)),
-                        (root, query, cb, scope) -> metadata(root).join("tags", JoinType.LEFT).get("name")),
+                        named((root, query, cb, scope) -> metadata(root).join("tags", JoinType.LEFT))),
                 names("mood", "Moods", any(values -> namedFilter(MoodEntity.class, "moods", values)),
-                        (root, query, cb, scope) -> metadata(root).join("moods", JoinType.LEFT).get("name")),
+                        named((root, query, cb, scope) -> metadata(root).join("moods", JoinType.LEFT))),
                 names("series", "Series", any(BookFilterSpecification::inSeriesMulti),
-                        (root, query, cb, scope) -> metadata(root).get("seriesName")),
+                        normalized((root, query, cb, scope) -> metadata(root), "seriesName", "normalizedSeriesName")),
                 names("publisher", "Publisher", any(BookFilterSpecification::withPublishers),
-                        (root, query, cb, scope) -> metadata(root).get("publisher")),
+                        normalized((root, query, cb, scope) -> metadata(root), "publisher", "normalizedPublisher")),
                 names("language", "Language", any(BookFilterSpecification::withLanguages),
                         (root, query, cb, scope) -> metadata(root).get("language")),
                 names("narrator", "Narrator", any(BookFilterSpecification::withNarrators),
@@ -137,13 +140,13 @@ public class BookFacetRegistry {
                             return files.get("fileSizeKb");
                         }),
                 names("comic_character", "Comic Characters", any(values -> BookFilterSpecification.withComicCollection("characters", values, idsFor(ComicCharacterEntity.class))),
-                        (root, query, cb, scope) -> comic(root).join("characters", JoinType.LEFT).get("name")),
+                        named((root, query, cb, scope) -> comic(root).join("characters", JoinType.LEFT))),
                 names("comic_team", "Comic Teams", any(values -> BookFilterSpecification.withComicCollection("teams", values, idsFor(ComicTeamEntity.class))),
-                        (root, query, cb, scope) -> comic(root).join("teams", JoinType.LEFT).get("name")),
+                        named((root, query, cb, scope) -> comic(root).join("teams", JoinType.LEFT))),
                 names("comic_location", "Comic Locations", any(values -> BookFilterSpecification.withComicCollection("locations", values, idsFor(ComicLocationEntity.class))),
-                        (root, query, cb, scope) -> comic(root).join("locations", JoinType.LEFT).get("name")),
+                        named((root, query, cb, scope) -> comic(root).join("locations", JoinType.LEFT))),
                 names("comic_creator", "Comic Creators", any(values -> BookFilterSpecification.withComicCreators(values, idsFor(ComicCreatorEntity.class))),
-                        (root, query, cb, scope) -> comic(root).join("creatorMappings", JoinType.LEFT).join("creator", JoinType.LEFT).get("name"))));
+                        named((root, query, cb, scope) -> comic(root).join("creatorMappings", JoinType.LEFT).join("creator", JoinType.LEFT)))));
     }
 
     private static FacetFilter<BookEntity> any(Function<List<String>, Specification<BookEntity>> filter) {
@@ -167,7 +170,7 @@ public class BookFacetRegistry {
         var cb = entityManager.getCriteriaBuilder();
         var query = cb.createQuery(Long.class);
         var root = query.from(type);
-        query.select(root.get("id")).where(cb.equal(cb.lower(root.get("name")), name));
+        query.select(root.get("id")).where(cb.equal(root.get("normalizedName"), NameNormalizer.normalize(name)));
         return entityManager.createQuery(query).getResultList();
     }
 

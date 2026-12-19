@@ -795,6 +795,22 @@ class BookRuleEvaluatorServiceIntegrationTest {
         }
 
         @Test
+        void spellingsOfTheSameSeriesNameFormOneSeries() {
+            BookEntity read = createBook("Straße S1", "Die Straße", 1f, 2);
+            BookEntity unread = createBook("Straße S2", "die strasse", 2f, 2);
+            BookEntity readYi = createBook("Yi S1", "Її", 1f, 2);
+            BookEntity unreadI = createBook("I S2", "Іі", 2f, 2);
+            createProgress(read, ReadStatus.READ);
+            createProgress(readYi, ReadStatus.READ);
+            em.flush();
+            em.clear();
+
+            List<Long> ids = findMatchingIds(singleRule(RuleField.SERIES_STATUS, RuleOperator.EQUALS, "fully_read"));
+            assertThat(ids).contains(readYi.getId());
+            assertThat(ids).doesNotContain(read.getId(), unread.getId(), unreadI.getId());
+        }
+
+        @Test
         void reReading_countsAsReading() {
             BookEntity b1 = createBook("ReRead S1", "ReRead Series", 1f, 2);
             BookEntity b2 = createBook("ReRead S2", "ReRead Series", 2f, 2);

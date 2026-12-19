@@ -13,6 +13,7 @@ import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookMetadataEntity;
 import org.booklore.model.entity.UserBookProgressEntity;
 import org.booklore.model.enums.ReadStatus;
+import org.booklore.util.NameNormalizer;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +25,7 @@ import static org.booklore.service.browse.FacetDef.choices;
 import static org.booklore.service.browse.FacetDef.names;
 import static org.booklore.service.browse.FacetDef.number;
 import static org.booklore.service.browse.FacetDef.values;
+import static org.booklore.service.browse.FacetValueSource.named;
 
 @Component
 public class AuthorFacetRegistry {
@@ -51,7 +53,7 @@ public class AuthorFacetRegistry {
                 choices("has_description", "Description", anyValue(
                         (root, query, cb, scope, value) -> booleanPredicate(hasDescription(root, cb), value, "has_description")), "true", "false"),
                 names("genre", "Genre", anyValue(this::genre),
-                        (root, query, cb, scope) -> visibleMetadata(root, query, cb, scope).join("categories", JoinType.LEFT).get("name")),
+                        named((root, query, cb, scope) -> visibleMetadata(root, query, cb, scope).join("categories", JoinType.LEFT))),
                 names("language", "Language", anyValue(this::language),
                         (root, query, cb, scope) -> visibleMetadata(root, query, cb, scope).get("language")),
                 values("library", "Library", anyValue(this::library),
@@ -144,11 +146,11 @@ public class AuthorFacetRegistry {
 
     private Predicate genre(Root<AuthorEntity> root, CriteriaQuery<?> query, CriteriaBuilder cb,
                             BrowseScope scope, String value) {
-        String lowered = value.trim().toLowerCase(Locale.ROOT);
+        String normalized = NameNormalizer.normalize(value);
         return visibleBooks.exists(root.get("id"), query, cb, scope,
                 (book, metadata, q, criteria) -> {
                     Join<?, ?> category = metadata.join("categories", JoinType.INNER);
-                    return criteria.equal(criteria.lower(category.get("name")), lowered);
+                    return criteria.equal(category.get("normalizedName"), normalized);
                 });
     }
 

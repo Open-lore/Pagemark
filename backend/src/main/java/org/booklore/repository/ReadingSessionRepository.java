@@ -126,8 +126,8 @@ public interface ReadingSessionRepository extends JpaRepository<ReadingSessionEn
             JOIN rs.book b
             JOIN b.metadata.categories c
             WHERE rs.user.id = :userId
-            GROUP BY c.name
-            ORDER BY totalSessions DESC
+            GROUP BY c.id, c.name, c.normalizedName
+            ORDER BY totalSessions DESC, c.normalizedName
             """)
     List<GenreStatisticsDto> findGenreStatisticsByUser(@Param("userId") Long userId);
 
@@ -320,8 +320,8 @@ public interface ReadingSessionRepository extends JpaRepository<ReadingSessionEn
             JOIN b.metadata.categories c
             WHERE rs.user.id = :userId
             AND rs.bookType = org.booklore.model.enums.BookFileType.AUDIOBOOK
-            GROUP BY c.name
-            ORDER BY totalDurationSeconds DESC
+            GROUP BY c.id, c.name, c.normalizedName
+            ORDER BY totalDurationSeconds DESC, c.normalizedName
             """)
     List<GenreStatisticsDto> findListeningGenreStatisticsByUser(@Param("userId") Long userId);
 
@@ -336,8 +336,8 @@ public interface ReadingSessionRepository extends JpaRepository<ReadingSessionEn
             JOIN m.authors a
             WHERE rs.user.id = :userId
             AND rs.bookType = org.booklore.model.enums.BookFileType.AUDIOBOOK
-            GROUP BY a.name
-            ORDER BY totalDurationSeconds DESC
+            GROUP BY a.id, a.name, a.normalizedName
+            ORDER BY totalDurationSeconds DESC, a.normalizedName
             """)
     List<ListeningAuthorDto> findListeningAuthorStatsByUser(@Param("userId") Long userId);
 

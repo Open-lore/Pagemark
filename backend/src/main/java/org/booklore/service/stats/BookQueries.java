@@ -3,6 +3,7 @@ package org.booklore.service.stats;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Tuple;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -239,6 +240,7 @@ final class BookQueries {
     Rows<TopName> top(Kind kind, Measure measure) {
         JpaCriteriaQuery<Tuple> ranking = cb.createTupleQuery();
         NamedBooks books = kind == Kind.AUTHOR ? authorBooks(ranking) : namedBooks(ranking, kind);
+        Expression<String> normalized = books.normalized();
         Expression<String> name = books.name();
         Expression<Long> count = cb.count(cb.literal(1));
         Expression<Long> read = cb.sumAsLong(books.read());
@@ -246,27 +248,39 @@ final class BookQueries {
         Expression<Double> rating = cb.avg(cb.toDouble(books.rating()));
         List<Selection<?>> columns = new ArrayList<>(List.of(name, count, read, rating));
         STATUSES.forEach(status -> columns.add(cb.sumAsLong(books.statuses().get(status)).alias("status" + status.ordinal())));
-        ranking.multiselect(columns).where(books.where().toArray(Predicate[]::new)).groupBy(name);
+        ranking.multiselect(columns).where(books.where().toArray(Predicate[]::new)).groupBy(normalized);
         switch (measure) {
-            case BOOKS -> ranking.orderBy(cb.desc(count), cb.asc(name));
-            case READ -> ranking.having(cb.gt(read, 0L)).orderBy(cb.desc(read), cb.desc(count), cb.asc(name));
-            case RATING -> ranking.having(cb.ge(rated, (long) RATED_AT_LEAST)).orderBy(cb.desc(rating), cb.desc(rated), cb.asc(name));
+            case BOOKS -> ranking.orderBy(cb.desc(count), cb.asc(normalized));
+            case READ -> ranking.having(cb.gt(read, 0L)).orderBy(cb.desc(read), cb.desc(count), cb.asc(normalized));
+            case RATING -> ranking.having(cb.ge(rated, (long) RATED_AT_LEAST)).orderBy(cb.desc(rating), cb.desc(rated), cb.asc(normalized));
         }
         return new Rows<>(entityManager.createQuery(ranking).setMaxResults(TOP_NAMES).getResultList().stream()
                 .map(row -> new TopName(row.get(0, String.class), row.get(1, Long.class), statuses(row), row.get(3, Double.class)))
                 .toList());
     }
 
-    private record NamedBooks(Expression<String> name, Expression<Integer> read, Expression<Integer> rating,
+    private record NamedBooks(Expression<String> name, Expression<String> normalized, Expression<Integer> read, Expression<Integer> rating,
                               Map<ReadStatus, Expression<Integer>> statuses, List<Predicate> where) {}
 
     private NamedBooks namedBooks(JpaCriteriaQuery<Tuple> ranking, Kind kind) {
         BookSql books = new BookSql(cb, ranking, scope);
-        Expression<String> name = name(books, kind);
-        books.where.add(name.isNotNull());
+        Expression<String> normalized;
+        Expression<String> shown;
+        switch (kind) {
+            case SERIES, PUBLISHER -> {
+                normalized = books.metadata().get(kind == Kind.SERIES ? "normalizedSeriesName" : "normalizedPublisher");
+                shown = cb.least(books.metadata().<String>get(kind.attribute));
+            }
+            default -> {
+                Join<?, ?> named = books.metadata().join(kind.attribute);
+                normalized = named.get("normalizedName");
+                shown = cb.least(named.<String>get("name"));
+            }
+        }
+        books.where.add(normalized.isNotNull());
         Map<ReadStatus, Expression<Integer>> statuses = new EnumMap<>(ReadStatus.class);
         STATUSES.forEach(status -> statuses.put(status, BookSql.flag(cb, cb.equal(books.status(), status))));
-        return new NamedBooks(name, BookSql.flag(cb, books.isRead()), books.rating(), statuses, books.where);
+        return new NamedBooks(shown, normalized, BookSql.flag(cb, books.isRead()), books.rating(), statuses, books.where);
     }
 
     private NamedBooks authorBooks(JpaCriteriaQuery<Tuple> ranking) {
@@ -282,7 +296,7 @@ final class BookQueries {
         Root<AuthorEntity> named = ranking.from(AuthorEntity.class);
         Map<ReadStatus, Expression<Integer>> statuses = new EnumMap<>(ReadStatus.class);
         STATUSES.forEach(status -> statuses.put(status, book.get("status" + status.ordinal())));
-        return new NamedBooks(named.get("name"), book.get("readBook"), book.get("rating"), statuses,
+        return new NamedBooks(cb.least(named.<String>get("name")), named.get("normalizedName"), book.get("readBook"), book.get("rating"), statuses,
                 List.of(cb.equal(named.get("id"), book.get("author")), named.get("name").isNotNull()));
     }
 
@@ -292,13 +306,6 @@ final class BookQueries {
                 .filter(status -> status.books() > 0)
                 .sorted(Comparator.comparingLong(StatusCount::books).reversed().thenComparing(StatusCount::status))
                 .toList();
-    }
-
-    private static Expression<String> name(BookSql books, Kind kind) {
-        return switch (kind) {
-            case SERIES, PUBLISHER -> books.metadata().get(kind.attribute);
-            default -> books.metadata().join(kind.attribute).get("name");
-        };
     }
 
     private List<Count> counts(Dimension dimension) {

@@ -88,13 +88,16 @@ public class BookSeriesCollapsePageFetcher implements PageFetcher<BookEntity, Bo
         var query = cb.createTupleQuery();
         Root<BookEntity> root = query.from(BookEntity.class);
         var metadata = root.join("metadata", JoinType.LEFT);
-        Expression<String> series = cb.nullif(metadata.<String>get("seriesName"), "");
+        Expression<String> normalizedSeries = metadata.get("normalizedSeriesName");
+        Expression<String> seriesOrTitle = cb.<String>selectCase()
+                .when(cb.isNull(normalizedSeries), metadata.<String>get("title"))
+                .otherwise(metadata.<String>get("seriesName"));
 
         query.where(matching.toPredicate(root, query, cb));
         List<Order> orders = new ArrayList<>();
         for (SortTerm term : sortTerms) {
             switch (term.key()) {
-                case "title" -> orders.add(groupOrder(cb, order(cb, cb.coalesce(series, metadata.<String>get("title")), term.descending())));
+                case "title" -> orders.add(groupOrder(cb, order(cb, seriesOrTitle, term.descending())));
                 case "random" -> orders.add(order(cb,
                         BookSortRegistry.randomOrderExpression(cb, cb.min(root.<Long>get("id")), randomSeed),
                         term.descending()));
@@ -102,8 +105,8 @@ public class BookSeriesCollapsePageFetcher implements PageFetcher<BookEntity, Bo
                         .forEach(order -> orders.add(groupOrder(cb, order)));
             }
         }
-        query.multiselect(cb.min(root.<Long>get("id")), cb.greatest(series))
-                .groupBy(standaloneId(root, cb, series), series)
+        query.multiselect(cb.min(root.<Long>get("id")), normalizedSeries)
+                .groupBy(standaloneId(root, cb, normalizedSeries), normalizedSeries)
                 .orderBy(orders);
 
         return entityManager.createQuery(query)
@@ -128,7 +131,7 @@ public class BookSeriesCollapsePageFetcher implements PageFetcher<BookEntity, Bo
         query.multiselect(anchor.get("id"), member.get("id"), memberMetadata.get("seriesNumber"))
                 .distinct(true)
                 .where(anchor.get("id").in(anchorIds),
-                        cb.equal(anchor.join("metadata").get("seriesName"), memberMetadata.get("seriesName")),
+                        cb.equal(anchor.join("metadata").get("normalizedSeriesName"), memberMetadata.get("normalizedSeriesName")),
                         matching.toPredicate(member, query, cb));
 
         Map<Long, List<Member>> members = new HashMap<>();
@@ -143,10 +146,10 @@ public class BookSeriesCollapsePageFetcher implements PageFetcher<BookEntity, Bo
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         var query = cb.createTupleQuery();
         Root<BookEntity> root = query.from(BookEntity.class);
-        Expression<String> series = cb.nullif(root.join("metadata", JoinType.LEFT).<String>get("seriesName"), "");
+        Expression<String> normalizedSeries = root.join("metadata", JoinType.LEFT).get("normalizedSeriesName");
 
         query.where(matching.toPredicate(root, query, cb));
-        query.multiselect(cb.sum(cb.countDistinct(standaloneId(root, cb, series)), cb.countDistinct(series)),
+        query.multiselect(cb.sum(cb.countDistinct(standaloneId(root, cb, normalizedSeries)), cb.countDistinct(normalizedSeries)),
                 cb.countDistinct(root.get("id")));
         Tuple row = entityManager.createQuery(query).getSingleResult();
         return new Counts(row.get(0, Long.class), row.get(1, Long.class));

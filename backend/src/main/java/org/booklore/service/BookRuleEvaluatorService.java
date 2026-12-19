@@ -10,6 +10,7 @@ import org.booklore.model.dto.RuleOperator;
 import org.booklore.model.entity.*;
 import org.booklore.model.enums.ComicCreatorRole;
 import org.booklore.model.enums.ReadStatus;
+import org.booklore.util.NameNormalizer;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
@@ -219,10 +220,7 @@ public class BookRuleEvaluatorService {
     private Predicate buildCompositeFieldPredicate(Rule rule, CriteriaQuery<?> query, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin, Long userId) {
         boolean negate = rule.getOperator() == RuleOperator.NOT_EQUALS;
         String value = rule.getValue() != null ? rule.getValue().toString().toLowerCase() : "";
-        Predicate hasSeries = cb.and(
-                cb.isNotNull(root.get("metadata").get("seriesName")),
-                cb.notEqual(cb.trim(root.get("metadata").get("seriesName").as(String.class)), "")
-        );
+        Predicate hasSeries = cb.isNotNull(root.get("metadata").get("normalizedSeriesName"));
 
         Predicate result = switch (rule.getField()) {
             case SERIES_STATUS -> buildSeriesStatusPredicate(value, query, cb, root, hasSeries, userId);
@@ -355,7 +353,7 @@ public class BookRuleEvaluatorService {
                 .toList();
 
         sub.select(cb.literal(1L)).where(
-                cb.equal(subRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(subRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 subProgress.get("readStatus").in(readStatuses)
         );
         return cb.exists(sub);
@@ -368,7 +366,7 @@ public class BookRuleEvaluatorService {
         var nrProgress = joinProgress(nrRoot, cb, JoinType.LEFT, userId);
 
         notReadSub.select(cb.literal(1L)).where(
-                cb.equal(nrRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(nrRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.or(
                         cb.isNull(nrProgress.get("readStatus")),
                         cb.notEqual(nrProgress.get("readStatus"), ReadStatus.READ)
@@ -385,14 +383,14 @@ public class BookRuleEvaluatorService {
         Subquery<Integer> totalSub = query.subquery(Integer.class);
         Root<BookEntity> totalRoot = totalSub.from(BookEntity.class);
         totalSub.select(cb.max(totalRoot.get("metadata").get("seriesTotal"))).where(
-                cb.equal(totalRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(totalRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.isNotNull(totalRoot.get("metadata").get("seriesTotal"))
         );
 
         Subquery<Long> existsSub = query.subquery(Long.class);
         Root<BookEntity> subRoot = existsSub.from(BookEntity.class);
         existsSub.select(cb.literal(1L)).where(
-                cb.equal(subRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(subRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.equal(
                         cb.function("FLOOR", Integer.class, subRoot.get("metadata").get("seriesNumber")),
                         totalSub
@@ -405,7 +403,7 @@ public class BookRuleEvaluatorService {
         Subquery<Long> sub = query.subquery(Long.class);
         Root<BookEntity> subRoot = sub.from(BookEntity.class);
         sub.select(cb.literal(1L)).where(
-                cb.equal(subRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(subRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.isNotNull(subRoot.get("metadata").get("seriesTotal"))
         );
         return cb.exists(sub);
@@ -426,14 +424,14 @@ public class BookRuleEvaluatorService {
         Subquery<Long> countSub = query.subquery(Long.class);
         Root<BookEntity> cRoot = countSub.from(BookEntity.class);
         countSub.select(cb.countDistinct(cb.function("FLOOR", Integer.class, cRoot.get("metadata").get("seriesNumber")))).where(
-                cb.equal(cRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(cRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.isNotNull(cRoot.get("metadata").get("seriesNumber"))
         );
 
         Subquery<Integer> maxSub = query.subquery(Integer.class);
         Root<BookEntity> mRoot = maxSub.from(BookEntity.class);
         maxSub.select(cb.max(cb.function("FLOOR", Integer.class, mRoot.get("metadata").get("seriesNumber")))).where(
-                cb.equal(mRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(mRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.isNotNull(mRoot.get("metadata").get("seriesNumber"))
         );
 
@@ -444,7 +442,7 @@ public class BookRuleEvaluatorService {
         Subquery<Long> sub = query.subquery(Long.class);
         Root<BookEntity> subRoot = sub.from(BookEntity.class);
         sub.select(cb.literal(1L)).where(
-                cb.equal(subRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(subRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.equal(cb.function("FLOOR", Integer.class, subRoot.get("metadata").get("seriesNumber")), 1)
         );
         return cb.not(cb.exists(sub));
@@ -454,14 +452,14 @@ public class BookRuleEvaluatorService {
         Subquery<Long> totalSub = query.subquery(Long.class);
         Root<BookEntity> tRoot = totalSub.from(BookEntity.class);
         totalSub.select(cb.count(tRoot)).where(
-                cb.equal(tRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(tRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.isNotNull(tRoot.get("metadata").get("seriesNumber"))
         );
 
         Subquery<Long> distinctSub = query.subquery(Long.class);
         Root<BookEntity> dRoot = distinctSub.from(BookEntity.class);
         distinctSub.select(cb.countDistinct(dRoot.get("metadata").get("seriesNumber"))).where(
-                cb.equal(dRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(dRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.isNotNull(dRoot.get("metadata").get("seriesNumber"))
         );
 
@@ -483,7 +481,7 @@ public class BookRuleEvaluatorService {
         Subquery<Float> minSub = query.subquery(Float.class);
         Root<BookEntity> mRoot = minSub.from(BookEntity.class);
         minSub.select(cb.min(mRoot.get("metadata").get("seriesNumber"))).where(
-                cb.equal(mRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(mRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.isNotNull(mRoot.get("metadata").get("seriesNumber"))
         );
         return cb.equal(root.get("metadata").get("seriesNumber"), minSub);
@@ -493,7 +491,7 @@ public class BookRuleEvaluatorService {
         Subquery<Float> maxSub = query.subquery(Float.class);
         Root<BookEntity> mRoot = maxSub.from(BookEntity.class);
         maxSub.select(cb.max(mRoot.get("metadata").get("seriesNumber"))).where(
-                cb.equal(mRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(mRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.isNotNull(mRoot.get("metadata").get("seriesNumber"))
         );
         return cb.equal(root.get("metadata").get("seriesNumber"), maxSub);
@@ -509,7 +507,7 @@ public class BookRuleEvaluatorService {
         Root<BookEntity> luRoot = lowerUnreadSub.from(BookEntity.class);
         var luProgress = joinProgress(luRoot, cb, JoinType.LEFT, userId);
         lowerUnreadSub.select(cb.literal(1L)).where(
-                cb.equal(luRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(luRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.isNotNull(luRoot.get("metadata").get("seriesNumber")),
                 cb.lt(luRoot.get("metadata").get("seriesNumber"), root.get("metadata").get("seriesNumber")),
                 cb.or(
@@ -523,7 +521,7 @@ public class BookRuleEvaluatorService {
         Root<BookEntity> prRoot = priorReadSub.from(BookEntity.class);
         var prProgress = joinProgress(prRoot, cb, JoinType.INNER, userId);
         priorReadSub.select(cb.literal(1L)).where(
-                cb.equal(prRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
+                cb.equal(prRoot.get("metadata").get("normalizedSeriesName"), root.get("metadata").get("normalizedSeriesName")),
                 cb.isNotNull(prRoot.get("metadata").get("seriesNumber")),
                 cb.lt(prRoot.get("metadata").get("seriesNumber"), root.get("metadata").get("seriesNumber")),
                 cb.equal(prProgress.get("readStatus"), ReadStatus.READ)
@@ -560,7 +558,7 @@ public class BookRuleEvaluatorService {
         } else if (value instanceof Number) {
             return cb.equal(field, value);
         }
-        return cb.equal(cb.lower(toTextExpression(field)), value.toString().toLowerCase());
+        return cb.equal(text(rule.getField(), field, cb), exact(rule.getField(), rule.getValue().toString()));
     }
 
     private Predicate buildNotEquals(Rule rule, CriteriaQuery<?> query, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin) {
@@ -572,21 +570,21 @@ public class BookRuleEvaluatorService {
     }
 
     private Predicate buildContains(Rule rule, CriteriaQuery<?> query, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin) {
-        String ruleVal = rule.getValue().toString().toLowerCase();
+        String ruleVal = partial(rule.getField(), rule.getValue().toString());
         return buildStringPredicate(rule.getField(), query, root, progressJoin, cb,
-                nameField -> cb.like(cb.lower(nameField), "%" + escapeLike(ruleVal) + "%"));
+                nameField -> cb.like(nameField, "%" + escapeLike(ruleVal) + "%"));
     }
 
     private Predicate buildStartsWith(Rule rule, CriteriaQuery<?> query, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin) {
-        String ruleVal = rule.getValue().toString().toLowerCase();
+        String ruleVal = partial(rule.getField(), rule.getValue().toString());
         return buildStringPredicate(rule.getField(), query, root, progressJoin, cb,
-                nameField -> cb.like(cb.lower(nameField), escapeLike(ruleVal) + "%"));
+                nameField -> cb.like(nameField, escapeLike(ruleVal) + "%"));
     }
 
     private Predicate buildEndsWith(Rule rule, CriteriaQuery<?> query, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin) {
-        String ruleVal = rule.getValue().toString().toLowerCase();
+        String ruleVal = partial(rule.getField(), rule.getValue().toString());
         return buildStringPredicate(rule.getField(), query, root, progressJoin, cb,
-                nameField -> cb.like(cb.lower(nameField), "%" + escapeLike(ruleVal)));
+                nameField -> cb.like(nameField, "%" + escapeLike(ruleVal)));
     }
 
     private Predicate buildStringPredicate(RuleField field, CriteriaQuery<?> query, Root<BookEntity> root,
@@ -600,7 +598,7 @@ public class BookRuleEvaluatorService {
             Expression<String> nameField = getArrayFieldNameExpression(field, arrayJoin);
             subquery.select(cb.literal(1L)).where(
                     cb.equal(subRoot.get("id"), root.get("id")),
-                    predicateBuilder.apply(nameField)
+                    predicateBuilder.apply(text(field, nameField, cb))
             );
             return cb.exists(subquery);
         }
@@ -608,7 +606,7 @@ public class BookRuleEvaluatorService {
         Expression<?> fieldExpr = getFieldExpression(field, cb, root, progressJoin);
         if (fieldExpr == null) return cb.conjunction();
 
-        return predicateBuilder.apply(toTextExpression(fieldExpr));
+        return predicateBuilder.apply(text(field, fieldExpr, cb));
     }
 
     private Predicate buildGreaterThan(Rule rule, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin) {
@@ -774,8 +772,8 @@ public class BookRuleEvaluatorService {
             }
         }
 
-        List<String> lowerList = ruleList.stream().map(String::toLowerCase).toList();
-        return cb.lower(toTextExpression(field)).in(lowerList);
+        List<String> exactValues = ruleList.stream().map(value -> exact(ruleField, value)).toList();
+        return text(ruleField, field, cb).in(exactValues);
     }
 
     private Expression<?> getFieldExpression(RuleField field, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin) {
@@ -790,11 +788,11 @@ public class BookRuleEvaluatorService {
             case METADATA_SCORE -> root.get("metadataMatchScore");
             case TITLE -> root.get("metadata").get("title");
             case SUBTITLE -> root.get("metadata").get("subtitle");
-            case PUBLISHER -> root.get("metadata").get("publisher");
+            case PUBLISHER -> root.get("metadata").get("normalizedPublisher");
             case PUBLISHED_DATE -> root.get("metadata").get("publishedDate");
             case PAGE_COUNT -> root.get("metadata").get("pageCount");
             case LANGUAGE -> root.get("metadata").get("language");
-            case SERIES_NAME -> root.get("metadata").get("seriesName");
+            case SERIES_NAME -> root.get("metadata").get("normalizedSeriesName");
             case SERIES_NUMBER -> root.get("metadata").get("seriesNumber");
             case SERIES_TOTAL -> root.get("metadata").get("seriesTotal");
             case ISBN13 -> root.get("metadata").get("isbn13");
@@ -856,7 +854,26 @@ public class BookRuleEvaluatorService {
         if (field == RuleField.SHELF) {
             return arrayJoin.get("id").cast(String.class);
         }
-        return arrayJoin.get("name");
+        return arrayJoin.get("normalizedName");
+    }
+
+    private static boolean isName(RuleField field) {
+        return switch (field) {
+            case AUTHORS, CATEGORIES, GENRE, MOODS, TAGS, SERIES_NAME, PUBLISHER -> true;
+            default -> false;
+        };
+    }
+
+    private static Expression<String> text(RuleField field, Expression<?> expression, CriteriaBuilder cb) {
+        return isName(field) ? toTextExpression(expression) : cb.lower(toTextExpression(expression));
+    }
+
+    private static String exact(RuleField field, String value) {
+        return isName(field) ? NameNormalizer.normalize(value) : value.toLowerCase();
+    }
+
+    private static String partial(RuleField field, String value) {
+        return isName(field) ? NameNormalizer.fold(value) : value.toLowerCase();
     }
 
     private Join<?, ?> joinArrayField(RuleField field, Join<Object, Object> metadataJoin) {
@@ -883,7 +900,7 @@ public class BookRuleEvaluatorService {
                         Expression<String> nameField = getArrayFieldNameExpression(field, arrayJoin);
                         subquery.select(cb.literal(1L)).where(
                                 cb.equal(subRoot.get("id"), root.get("id")),
-                                cb.equal(cb.lower(nameField), value.toLowerCase())
+                                cb.equal(nameField, exact(field, value))
                         );
                         return cb.exists(subquery);
                     })
@@ -896,13 +913,13 @@ public class BookRuleEvaluatorService {
             Join<?, ?> arrayJoin = createArrayFieldJoin(field, subRoot);
             Expression<String> nameField = getArrayFieldNameExpression(field, arrayJoin);
 
-            List<String> lowerValues = values.stream()
-                    .map(String::toLowerCase)
+            List<String> exactValues = values.stream()
+                    .map(value -> exact(field, value))
                     .toList();
 
             subquery.select(cb.literal(1L)).where(
                     cb.equal(subRoot.get("id"), root.get("id")),
-                    cb.lower(nameField).in(lowerValues)
+                    nameField.in(exactValues)
             );
             return cb.exists(subquery);
         }

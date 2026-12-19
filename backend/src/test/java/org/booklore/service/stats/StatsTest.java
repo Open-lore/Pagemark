@@ -235,6 +235,38 @@ class StatsTest {
     }
 
     @Test
+    void seriesAndPublishersCountSpellingsOfTheSameNameAsOne() {
+        seed.progress(seed.book("One", m -> {
+            series(m, "Die Straße", 1f);
+            m.setPublisher("Æon Books");
+        }), p -> p.readStatus(ReadStatus.READ));
+        seed.book("Two", m -> {
+            series(m, "die strasse", 2f);
+            m.setPublisher("aeon books");
+        });
+        seed.flush();
+
+        SeriesPage seriesPage = statsService.series(NO_FILTER, "STRASSE", null, "name", 0);
+        assertThat(seriesPage.matching()).isEqualTo(1);
+        assertThat(seriesPage.rows()).singleElement().satisfies(row -> {
+            assertThat(row.series()).isIn("Die Straße", "die strasse");
+            assertThat(row).isEqualTo(new SeriesRow(row.series(), "in-progress", 2, 1, 0, 2, 0.5, null, "Two"));
+        });
+        assertThat(statsService.seriesSummary(NO_FILTER).top()).singleElement().satisfies(bar -> {
+            assertThat(bar.series()).isIn("Die Straße", "die strasse");
+            assertThat(bar.books()).isEqualTo(2L);
+        });
+        assertThat(statsService.top(NO_FILTER, "series", "books").rows()).singleElement().satisfies(top -> {
+            assertThat(top.name()).isIn("Die Straße", "die strasse");
+            assertThat(top.books()).isEqualTo(2L);
+        });
+        assertThat(statsService.top(NO_FILTER, "publisher", "books").rows()).singleElement().satisfies(top -> {
+            assertThat(top.name()).isIn("Æon Books", "aeon books");
+            assertThat(top.books()).isEqualTo(2L);
+        });
+    }
+
+    @Test
     void eachStatsPermissionOpensOnlyItsOwnPage() {
         seed.book("Dune", m -> {});
         seed.flush();

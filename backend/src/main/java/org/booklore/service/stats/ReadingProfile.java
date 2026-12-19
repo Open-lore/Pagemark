@@ -112,7 +112,7 @@ final class ReadingProfile {
         BookSql book = new BookSql(cb, perBook, query, scope);
         Expression<ReadStatus> status = book.status();
         Expression<Integer> rating = book.rating();
-        Path<String> series = book.metadata().get("seriesName");
+        Path<String> series = book.metadata().get("normalizedSeriesName");
         Path<Float> number = book.metadata().get("seriesNumber");
         Instant recentFrom = scope.now().atZone(scope.zone()).minusMonths(RECENT_MONTHS).toInstant();
         int currentYear = scope.now().atZone(scope.zone()).getYear();
@@ -204,7 +204,7 @@ final class ReadingProfile {
         BookSql book = new BookSql(cb, finishes, query, scope);
         Expression<Instant> finished = book.finishedAt();
         Path<Float> number = book.metadata().get("seriesNumber");
-        Path<String> series = book.metadata().get("seriesName");
+        Path<String> series = book.metadata().get("normalizedSeriesName");
         JpaWindow bySeries = cb.createWindow().partitionBy(series).orderBy(cb.asc(number), cb.asc(book.id()));
         book.where.addAll(List.of(series.isNotNull(), cb.notEqual(number, 0f), finished.isNotNull()));
         finishes.multiselect(
@@ -257,7 +257,7 @@ final class ReadingProfile {
         JpaSubQuery<Tuple> classified = perBook.subquery(Tuple.class);
         Root<CategoryEntity> category = classified.from(CategoryEntity.class);
         Path<Long> id = category.get("id");
-        Expression<String> name = cb.lower(cb.trim(category.get("name")));
+        Path<String> name = category.get("normalizedName");
         List<Selection<?>> kinds = new ArrayList<>(List.of(id.alias("genre")));
         List<Predicate> any = new ArrayList<>();
         GENRE_LISTS.forEach((kind, keywords) -> {

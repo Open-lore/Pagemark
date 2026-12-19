@@ -57,9 +57,9 @@ public class AuthorVisibleBooks {
         Subquery<Long> sq = query.subquery(Long.class);
         Root<BookEntity> book = sq.from(BookEntity.class);
         Join<?, ?> metadata = book.join("metadata");
-        sq.select(cb.countDistinct(metadata.get("seriesName")));
+        sq.select(cb.countDistinct(metadata.get("normalizedSeriesName")));
         List<Predicate> predicates = predicates(authorId, book, metadata, query, cb, scope);
-        predicates.add(cb.isNotNull(metadata.get("seriesName")));
+        predicates.add(cb.isNotNull(metadata.get("normalizedSeriesName")));
         sq.where(predicates.toArray(Predicate[]::new));
         return sq;
     }

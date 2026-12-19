@@ -1050,6 +1050,23 @@ class BookRuleEvaluatorFieldCoverageTest {
         }
 
         @Test
+        void matchesIgnoringCapitalsAndAccentsButNotOtherLetters() {
+            BookEntity strasse = createBook("Strasse Book");
+            strasse.getMetadata().setSeriesName("Die Straße");
+            em.merge(strasse.getMetadata());
+
+            BookEntity yi = createBook("Yi Book");
+            yi.getMetadata().setSeriesName("Її");
+            em.merge(yi.getMetadata());
+            em.flush();
+            em.clear();
+
+            assertThat(findMatchingIds(singleRule(RuleField.SERIES_NAME, RuleOperator.EQUALS, "DIE STRASSE"))).containsExactly(strasse.getId());
+            assertThat(findMatchingIds(singleRule(RuleField.SERIES_NAME, RuleOperator.CONTAINS, "strasse"))).containsExactly(strasse.getId());
+            assertThat(findMatchingIds(singleRule(RuleField.SERIES_NAME, RuleOperator.EQUALS, "Іі"))).isEmpty();
+        }
+
+        @Test
         void isEmpty_matchesNoSeriesName() {
             BookEntity noSeries = createBook("No Series");
 

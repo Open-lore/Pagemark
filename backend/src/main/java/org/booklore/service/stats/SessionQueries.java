@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.Tuple;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
@@ -135,12 +136,13 @@ final class SessionQueries {
                 .groupBy(book);
         JpaDerivedRoot<Tuple> read = query.from(perBook);
         Root<BookMetadataEntity> metadata = query.from(BookMetadataEntity.class);
-        Expression<String> genre = metadata.join("categories").get("name");
+        Join<?, ?> genre = metadata.join("categories");
+        Path<String> normalized = genre.get("normalizedName");
         Expression<Long> seconds = cb.sum(read.<Long>get("seconds"));
-        query.multiselect(genre, seconds)
+        query.multiselect(cb.least(genre.<String>get("name")), seconds)
                 .where(cb.equal(metadata.get("bookId"), read.get("book")))
-                .groupBy(genre)
-                .orderBy(cb.desc(seconds), cb.asc(genre));
+                .groupBy(normalized)
+                .orderBy(cb.desc(seconds), cb.asc(normalized));
         return new Rows<>(entityManager.createQuery(query).setMaxResults(TOP_GENRES).getResultList().stream()
                 .map(row -> new GenreTime(row.get(0, String.class), row.get(1, Long.class)))
                 .toList());

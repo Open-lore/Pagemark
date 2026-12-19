@@ -8,6 +8,7 @@ import org.booklore.model.entity.BookMetadataEntity;
 import org.booklore.model.entity.UserContentRestrictionEntity;
 import org.booklore.model.enums.ContentRestrictionMode;
 import org.booklore.model.enums.ContentRestrictionType;
+import org.booklore.util.NameNormalizer;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
@@ -69,19 +70,21 @@ public final class ContentRestrictionSpecification {
         }
     }
 
-    private static Specification<BookEntity> hasAnyCollectionValue(String collectionAttribute, Set<String> loweredValues) {
+    private static Specification<BookEntity> hasAnyCollectionValue(String collectionAttribute, Set<String> names) {
+        Set<String> normalizedNames = names.stream().map(NameNormalizer::normalize).collect(Collectors.toSet());
         return (root, query, cb) -> {
             Subquery<Long> sq = query.subquery(Long.class);
             Root<BookMetadataEntity> m = sq.from(BookMetadataEntity.class);
             Join<Object, Object> value = m.join(collectionAttribute);
             sq.select(m.get("bookId")).where(
                     cb.equal(m.get("bookId"), root.get("id")),
-                    cb.lower(value.get("name")).in(loweredValues));
+                    value.get("normalizedName").in(normalizedNames));
             return cb.exists(sq);
         };
     }
 
-    private static Specification<BookEntity> hasContentRatingIn(Set<String> loweredValues) {
+    private static Specification<BookEntity> hasContentRatingIn(Set<String> ratings) {
+        Set<String> loweredValues = ratings.stream().map(String::toLowerCase).collect(Collectors.toSet());
         return (root, query, cb) -> {
             Subquery<Long> sq = query.subquery(Long.class);
             Root<BookMetadataEntity> m = sq.from(BookMetadataEntity.class);
@@ -107,7 +110,7 @@ public final class ContentRestrictionSpecification {
                                       ContentRestrictionType type, ContentRestrictionMode mode) {
         return restrictions.stream()
                 .filter(r -> r.getRestrictionType() == type && r.getMode() == mode)
-                .map(r -> r.getValue().toLowerCase())
+                .map(UserContentRestrictionEntity::getValue)
                 .collect(Collectors.toSet());
     }
 

@@ -12,6 +12,7 @@ import org.booklore.model.dto.stats.StatsResponses.SeriesPage;
 import org.booklore.model.dto.stats.StatsResponses.SeriesRow;
 import org.booklore.model.dto.stats.StatsResponses.SeriesSummary;
 import org.booklore.model.enums.ReadStatus;
+import org.booklore.util.NameNormalizer;
 import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.hibernate.query.criteria.JpaCriteriaQuery;
 import org.hibernate.query.criteria.JpaDerivedRoot;
@@ -22,7 +23,6 @@ import org.hibernate.query.criteria.JpaWindow;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import static org.booklore.model.enums.ReadStatus.ABANDONED;
@@ -74,7 +74,7 @@ public final class SeriesQueries {
                 cb.sum(BookSql.flag(cb, cb.equal(series.state, "completed")), all).alias("completed"),
                 cb.sum(BookSql.flag(cb, cb.equal(series.state, "in-progress")), all).alias("inProgress"),
                 cb.sum(BookSql.flag(cb, cb.equal(series.state, "not-started")), all).alias("notStarted")));
-        query.multiselect(columns).orderBy(cb.asc(rank), cb.desc(series.books), cb.asc(series.name));
+        query.multiselect(columns).orderBy(cb.asc(rank), cb.desc(series.books), cb.asc(series.normalized));
         List<Tuple> rows = entityManager.createQuery(query).setMaxResults(CHART_SERIES).getResultList();
         if (rows.isEmpty()) {
             return new SeriesSummary(List.of(), 0, null, 0, 0, 0, 0);
@@ -90,7 +90,7 @@ public final class SeriesQueries {
     }
 
     SeriesPage page(String search, String state, Sort sort, int page) {
-        String term = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        String term = search == null ? "" : NameNormalizer.normalize(search);
 
         JpaCriteriaQuery<Tuple> query = cb.createTupleQuery();
         Columns series = columns(query.from(perSeries(query)));
@@ -98,21 +98,21 @@ public final class SeriesQueries {
             case PROGRESS -> List.of(cb.desc(series.completion, false));
             case RATING -> List.of(cb.desc(series.rating, false));
             case BOOKS -> List.<Order>of();
-            case NAME -> List.of(cb.asc(series.name));
+            case NAME -> List.of(cb.asc(series.normalized));
         });
-        ordering.addAll(List.of(cb.desc(series.books), cb.asc(series.name)));
+        ordering.addAll(List.of(cb.desc(series.books), cb.asc(series.normalized)));
         query.multiselect(series.name.alias("series"), series.state, series.books, series.read, series.reading, series.intended,
-                        series.completion, series.rating, cb.count(cb.literal(1), cb.createWindow()).alias("matching"))
+                        series.completion, series.rating, cb.count(cb.literal(1), cb.createWindow()).alias("matching"), series.normalized.alias("normalized"))
                 .where(filters(series, term, state))
                 .orderBy(ordering);
         List<Tuple> rows = entityManager.createQuery(query).setFirstResult(page * PAGE_SIZE).setMaxResults(PAGE_SIZE).getResultList();
 
         long matching = rows.isEmpty() ? (page == 0 ? 0 : matching(term, state)) : rows.getFirst().get("matching", Long.class);
-        Map<String, String> next = nextToRead(rows.stream().map(row -> row.get("series", String.class)).toList());
+        Map<String, String> next = nextToRead(rows.stream().map(row -> row.get("normalized", String.class)).toList());
         return new SeriesPage(rows.stream()
                 .map(row -> new SeriesRow(row.get("series", String.class), row.get(1, String.class), row.get(2, Long.class),
                         row.get(3, Long.class), row.get(4, Long.class), row.get(5, Long.class), row.get(6, Double.class),
-                        row.get(7, Double.class), next.get(row.get("series", String.class))))
+                        row.get(7, Double.class), next.get(row.get("normalized", String.class))))
                 .toList(), matching);
     }
 
@@ -125,7 +125,7 @@ public final class SeriesQueries {
     private JpaSubQuery<Tuple> perSeries(JpaCriteriaQuery<?> query) {
         JpaSubQuery<Tuple> grouped = query.subquery(Tuple.class);
         BookSql books = new BookSql(cb, grouped, query, scope);
-        Path<String> name = books.metadata().get("seriesName");
+        Path<String> normalized = books.metadata().get("normalizedSeriesName");
         Expression<ReadStatus> status = books.status();
         Expression<String> group = cb.<String>selectCase()
                 .when(books.finished(), "readBooks")
@@ -135,11 +135,11 @@ public final class SeriesQueries {
                 .when(cb.equal(status, ABANDONED), "abandoned")
                 .when(cb.equal(status, WONT_READ), "wontRead")
                 .otherwise("unread");
-        List<Selection<?>> columns = new ArrayList<>(List.of(name.alias("series"), cb.count(cb.literal(1)).alias("books"),
+        List<Selection<?>> columns = new ArrayList<>(List.of(cb.least(books.metadata().<String>get("seriesName")).alias("series"), normalized.alias("normalized"), cb.count(cb.literal(1)).alias("books"),
                 cb.avg(cb.toDouble(books.rating())).alias("rating")));
         GROUPS.forEach(each -> columns.add(cb.sumAsLong(BookSql.flag(cb, cb.equal(group, each))).alias(each)));
-        books.where.add(name.isNotNull());
-        return grouped.multiselect(columns).where(books.where.toArray(Predicate[]::new)).groupBy(name);
+        books.where.add(normalized.isNotNull());
+        return grouped.multiselect(columns).where(books.where.toArray(Predicate[]::new)).groupBy(normalized);
     }
 
     private Columns columns(JpaDerivedRoot<Tuple> row) {
@@ -157,13 +157,13 @@ public final class SeriesQueries {
                 .when(cb.gt(row.<Long>get("paused"), 0L), "paused")
                 .when(cb.gt(cb.sum(read, row.<Long>get("partiallyRead")), 0L), "in-progress")
                 .otherwise("not-started");
-        return new Columns(row.get("series"), books, read, reading, intended, completion, state, row.get("rating"));
+        return new Columns(row.get("series"), row.get("normalized"), books, read, reading, intended, completion, state, row.get("rating"));
     }
 
     private Predicate[] filters(Columns series, String term, String state) {
         List<Predicate> filters = new ArrayList<>();
         if (!term.isEmpty()) {
-            filters.add(cb.gt(cb.locate(cb.lower(series.name), term), 0));
+            filters.add(cb.gt(cb.locate(series.normalized, term), 0));
         }
         if (state != null) {
             filters.add(cb.equal(series.state, state));
@@ -171,20 +171,20 @@ public final class SeriesQueries {
         return filters.toArray(Predicate[]::new);
     }
 
-    private Map<String, String> nextToRead(List<String> series) {
-        if (series.isEmpty()) {
+    private Map<String, String> nextToRead(List<String> normalizedSeries) {
+        if (normalizedSeries.isEmpty()) {
             return Map.of();
         }
         JpaCriteriaQuery<Tuple> query = cb.createTupleQuery();
         JpaSubQuery<Tuple> ranked = query.subquery(Tuple.class);
         BookSql books = new BookSql(cb, ranked, query, scope);
-        Path<String> name = books.metadata().get("seriesName");
+        Path<String> normalized = books.metadata().get("normalizedSeriesName");
         Path<Float> number = books.metadata().get("seriesNumber");
         Expression<String> title = books.title();
-        JpaWindow inOrder = cb.createWindow().partitionBy(name).orderBy(cb.asc(number, false), cb.asc(title), cb.asc(books.id()));
-        books.where.addAll(List.of(name.in(series),
+        JpaWindow inOrder = cb.createWindow().partitionBy(normalized).orderBy(cb.asc(number, false), cb.asc(title), cb.asc(books.id()));
+        books.where.addAll(List.of(normalized.in(normalizedSeries),
                 books.status().in(STILL_TO_READ), books.finishedAt().isNull()));
-        ranked.multiselect(name.alias("series"), title.alias("title"), cb.rowNumber(inOrder).alias("position"))
+        ranked.multiselect(normalized.alias("series"), title.alias("title"), cb.rowNumber(inOrder).alias("position"))
                 .where(books.where.toArray(Predicate[]::new));
         JpaDerivedRoot<Tuple> row = query.from(ranked);
         query.multiselect(row.get("series"), row.get("title")).where(cb.equal(row.get("position"), 1L));
@@ -197,7 +197,7 @@ public final class SeriesQueries {
         return ((Number) value).longValue();
     }
 
-    private record Columns(Expression<String> name, Expression<Long> books, Expression<Long> read, Expression<Long> reading,
+    private record Columns(Expression<String> name, Expression<String> normalized, Expression<Long> books, Expression<Long> read, Expression<Long> reading,
                            Expression<Long> intended, Expression<Double> completion, Expression<String> state, Expression<Double> rating) {
     }
 }

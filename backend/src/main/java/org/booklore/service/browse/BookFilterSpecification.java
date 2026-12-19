@@ -13,7 +13,6 @@ import jakarta.persistence.criteria.Subquery;
 import org.booklore.browse.NumericRange;
 import org.booklore.exception.APIException;
 import org.booklore.exception.ApiError;
-import org.booklore.model.entity.AuthorEntity;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookFileEntity;
 import org.booklore.model.entity.BookMetadataEntity;
@@ -23,6 +22,7 @@ import org.booklore.model.entity.UserBookProgressEntity;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.ComicCreatorRole;
 import org.booklore.model.enums.ReadStatus;
+import org.booklore.util.NameNormalizer;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 
@@ -136,33 +136,6 @@ public class BookFilterSpecification {
         return (root, query, cb) -> {
             Instant cutoff = Instant.now().minus(days, ChronoUnit.DAYS);
             return cb.greaterThanOrEqualTo(root.get("addedOn"), cutoff);
-        };
-    }
-
-    public static Specification<BookEntity> searchText(String searchQuery) {
-        return (root, query, cb) -> {
-            if (searchQuery == null || searchQuery.trim().isEmpty()) {
-                return cb.conjunction();
-            }
-            String pattern = "%" + searchQuery.toLowerCase().trim() + "%";
-
-            Join<BookEntity, BookMetadataEntity> metadataJoin = root.join("metadata", JoinType.LEFT);
-
-            // Use EXISTS subquery for author search to avoid DISTINCT and cartesian products
-            Subquery<Long> authorSubquery = query.subquery(Long.class);
-            Root<BookMetadataEntity> metaRoot = authorSubquery.from(BookMetadataEntity.class);
-            Join<BookMetadataEntity, AuthorEntity> authorJoin = metaRoot.join("authors", JoinType.INNER);
-            authorSubquery.select(cb.literal(1L))
-                    .where(
-                            cb.equal(metaRoot.get("id"), root.get("id")),
-                            cb.like(cb.lower(authorJoin.get("name")), pattern)
-                    );
-
-            return cb.or(
-                    cb.like(cb.lower(metadataJoin.get("title")), pattern),
-                    cb.like(cb.lower(metadataJoin.get("seriesName")), pattern),
-                    cb.exists(authorSubquery)
-            );
         };
     }
 
@@ -366,10 +339,10 @@ public class BookFilterSpecification {
      */
     public static Specification<BookEntity> inSeriesMulti(List<String> seriesNames) {
         return (root, query, cb) -> {
-            List<String> cleaned = cleanLowerCase(seriesNames);
-            if (cleaned.isEmpty()) return cb.conjunction();
+            List<String> normalized = normalizedNames(seriesNames);
+            if (normalized.isEmpty()) return cb.conjunction();
 
-            return buildMetadataFieldSpec(root, query, cb, cleaned, "seriesName");
+            return getOrCreateJoin(root, "metadata", JoinType.INNER).get("normalizedSeriesName").in(normalized);
         };
     }
 
@@ -378,19 +351,20 @@ public class BookFilterSpecification {
      */
     public static Specification<BookEntity> withPublishers(List<String> publishers) {
         return (root, query, cb) -> {
-            List<String> cleaned = cleanLowerCase(publishers);
-            if (cleaned.isEmpty()) return cb.conjunction();
+            List<String> normalized = normalizedNames(publishers);
+            if (normalized.isEmpty()) return cb.conjunction();
 
-            return buildMetadataFieldSpec(root, query, cb, cleaned, "publisher");
+            return getOrCreateJoin(root, "metadata", JoinType.INNER).get("normalizedPublisher").in(normalized);
         };
     }
 
     public static Specification<BookEntity> withMetadataCollection(
             String collectionAttr, List<String> names, Function<String, List<Long>> idsForName) {
         return (root, query, cb) -> {
-            List<String> cleaned = cleanLowerCase(names);
-            if (cleaned.isEmpty()) return cb.conjunction();
-            return buildManyToManySpec(root, query, cb, cleaned, collectionAttr, idsForName);
+            List<String> given = names == null ? List.of()
+                    : names.stream().filter(name -> name != null && !name.isBlank()).toList();
+            if (given.isEmpty()) return cb.conjunction();
+            return buildManyToManySpec(root, query, cb, given, collectionAttr, idsForName);
         };
     }
 
@@ -606,7 +580,7 @@ public class BookFilterSpecification {
             List<Predicate> predicates = new ArrayList<>();
             for (String val : values) {
                 String[] parts = val.split(":");
-                String name = parts[0].trim().toLowerCase();
+                String name = parts[0];
                 String roleName = parts.length > 1 ? parts[1].trim() : null;
 
                 Subquery<Long> sub = query.subquery(Long.class);
@@ -643,6 +617,14 @@ public class BookFilterSpecification {
         };
     }
 
+    private static List<String> normalizedNames(List<String> values) {
+        if (values == null) return List.of();
+        return values.stream()
+                .filter(s -> s != null && !s.isBlank())
+                .map(NameNormalizer::normalize)
+                .toList();
+    }
+
     private static List<String> cleanLowerCase(List<String> values) {
         if (values == null) return List.of();
         return values.stream()
@@ -652,7 +634,7 @@ public class BookFilterSpecification {
     }
 
     /**
-     * Builds a specification for a scalar field on BookMetadataEntity (language, seriesName, publisher, narrator).
+     * Builds a specification for a scalar field on BookMetadataEntity (language, narrator, contentRating).
      */
     private static Predicate buildMetadataFieldSpec(
             Root<BookEntity> root, CriteriaQuery<?> query, CriteriaBuilder cb,

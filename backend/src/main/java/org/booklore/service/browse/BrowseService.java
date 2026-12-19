@@ -22,6 +22,7 @@ import org.booklore.exception.ApiError;
 import org.booklore.model.dto.browse.FacetGroupsResponse;
 import org.booklore.model.dto.browse.FacetGroupsResponse.FacetGroup;
 import org.booklore.model.dto.browse.FacetGroupsResponse.Metadata;
+import org.booklore.util.NameNormalizer;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -268,7 +269,7 @@ public class BrowseService<E, T> {
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<Integer> cq = cb.createQuery(Integer.class);
         Root<E> root = cq.from(entity.type());
-        Expression<?> value = source.resolve(root, cq, cb, scope);
+        Expression<?> value = source.grouping(root, cq, cb, scope).by();
 
         List<Predicate> predicates = new ArrayList<>();
         Predicate basePredicate = base.toPredicate(root, cq, cb);
@@ -291,23 +292,26 @@ public class BrowseService<E, T> {
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<Tuple> cq = cb.createTupleQuery();
         Root<E> root = cq.from(entity.type());
-        Expression<?> value = source.resolve(root, cq, cb, scope);
+        FacetValueSource.Grouping grouping = source.grouping(root, cq, cb, scope);
 
         List<Predicate> predicates = new ArrayList<>();
         Predicate basePredicate = base.toPredicate(root, cq, cb);
         if (basePredicate != null) {
             predicates.add(basePredicate);
         }
-        predicates.add(cb.isNotNull(value));
+        predicates.add(cb.isNotNull(grouping.by()));
         if (term != null) {
-            predicates.add(cb.like(cb.lower((Expression<String>) value), containing(term), LIKE_ESCAPE));
+            Expression<String> text = (Expression<String>) grouping.by();
+            predicates.add(grouping.normalized()
+                    ? cb.like(text, containing(NameNormalizer.normalize(term)), LIKE_ESCAPE)
+                    : cb.like(cb.lower(text), containing(term), LIKE_ESCAPE));
         }
 
         Expression<Long> count = countRoots(root.get("id"), root, cb);
-        cq.multiselect(value.alias("value"), count.alias("count"));
+        cq.multiselect(grouping.shown().alias("value"), count.alias("count"));
         cq.where(predicates.toArray(Predicate[]::new));
-        cq.groupBy(value);
-        cq.orderBy(cb.desc(count), cb.asc(value));
+        cq.groupBy(grouping.by());
+        cq.orderBy(cb.desc(count), cb.asc(grouping.by()));
 
         return entityManager.createQuery(cq)
                 .setFirstResult(offset)

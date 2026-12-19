@@ -14,6 +14,7 @@ import org.booklore.model.enums.ContentRestrictionMode;
 import org.booklore.model.enums.ContentRestrictionType;
 import org.booklore.repository.UserContentRestrictionRepository;
 import org.booklore.repository.UserRepository;
+import org.booklore.util.NameNormalizer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -157,7 +158,7 @@ public class ContentRestrictionService {
                                                  ContentRestrictionMode mode) {
         return restrictions.stream()
                 .filter(r -> r.getRestrictionType() == type && r.getMode() == mode)
-                .map(r -> r.getValue().toLowerCase())
+                .map(r -> type == ContentRestrictionType.CONTENT_RATING ? r.getValue().toLowerCase() : NameNormalizer.normalize(r.getValue()))
                 .collect(Collectors.toSet());
     }
 
@@ -189,7 +190,7 @@ public class ContentRestrictionService {
 
         if (!excludedCategories.isEmpty() && metadata.getCategories() != null) {
             boolean hasExcludedCategory = metadata.getCategories().stream()
-                    .anyMatch(c -> excludedCategories.contains(c.getName().toLowerCase()));
+                    .anyMatch(c -> excludedCategories.contains(c.getNormalizedName()));
             if (hasExcludedCategory) {
                 return true;
             }
@@ -197,7 +198,7 @@ public class ContentRestrictionService {
 
         if (!excludedTags.isEmpty() && metadata.getTags() != null) {
             boolean hasExcludedTag = metadata.getTags().stream()
-                    .anyMatch(t -> excludedTags.contains(t.getName().toLowerCase()));
+                    .anyMatch(t -> excludedTags.contains(t.getNormalizedName()));
             if (hasExcludedTag) {
                 return true;
             }
@@ -205,7 +206,7 @@ public class ContentRestrictionService {
 
         if (!excludedMoods.isEmpty() && metadata.getMoods() != null) {
             boolean hasExcludedMood = metadata.getMoods().stream()
-                    .anyMatch(m -> excludedMoods.contains(m.getName().toLowerCase()));
+                    .anyMatch(m -> excludedMoods.contains(m.getNormalizedName()));
             if (hasExcludedMood) {
                 return true;
             }
@@ -240,7 +241,7 @@ public class ContentRestrictionService {
                 return false;
             }
             boolean hasAllowedCategory = metadata.getCategories().stream()
-                    .anyMatch(c -> allowedCategories.contains(c.getName().toLowerCase()));
+                    .anyMatch(c -> allowedCategories.contains(c.getNormalizedName()));
             if (!hasAllowedCategory) {
                 return false;
             }
@@ -251,7 +252,7 @@ public class ContentRestrictionService {
                 return false;
             }
             boolean hasAllowedTag = metadata.getTags().stream()
-                    .anyMatch(t -> allowedTags.contains(t.getName().toLowerCase()));
+                    .anyMatch(t -> allowedTags.contains(t.getNormalizedName()));
             if (!hasAllowedTag) {
                 return false;
             }
@@ -262,7 +263,7 @@ public class ContentRestrictionService {
                 return false;
             }
             boolean hasAllowedMood = metadata.getMoods().stream()
-                    .anyMatch(m -> allowedMoods.contains(m.getName().toLowerCase()));
+                    .anyMatch(m -> allowedMoods.contains(m.getNormalizedName()));
             if (!hasAllowedMood) {
                 return false;
             }

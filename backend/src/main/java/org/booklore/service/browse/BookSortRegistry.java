@@ -47,14 +47,18 @@ public class BookSortRegistry {
                 "applebooksRating", "applebooksReviewCount",
                 "doubanRating", "doubanReviewCount",
                 "narrator", "pageCount", "language")) {
-            builders.put(field, metadataField(field));
+            builders.put(field, metadataField(switch (field) {
+                case "seriesName" -> "normalizedSeriesName";
+                case "publisher" -> "normalizedPublisher";
+                default -> field;
+            }));
         }
 
         for (String field : List.of("personalRating", "lastReadTime", "readStatus", "dateFinished")) {
             builders.put(field, progressField(field));
         }
 
-        builders.put("authorName", authorField("name"));
+        builders.put("authorName", authorField("normalizedName"));
         builders.put("authorSortName", authorField("sortName"));
 
         builders.put("readingProgress", readingProgress());

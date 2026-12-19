@@ -251,7 +251,7 @@ class BookRepositoryDataJpaTest {
 
         assertThat(bookOpdsRepository.findBookIdsByShelfIds(libs, shelves, page).getContent()).containsExactly(book2.getId(), book1.getId());
         assertThat(bookOpdsRepository.findBookIdsByMetadataSearchAndShelfIds("dune", libs, shelves, page).getContent()).containsExactly(book2.getId(), book1.getId());
-        assertThat(bookOpdsRepository.findBookIdsByAuthorName("Alpha", page).getContent()).containsExactly(book2.getId(), book1.getId());
+        assertThat(bookOpdsRepository.findBookIdsByNormalizedAuthorName("alpha", page).getContent()).containsExactly(book2.getId(), book1.getId());
         assertThat(userBookProgressRepository.findTopContinueReadingBookIds(user.getId(), libs, page)).containsExactly(book2.getId(), book1.getId());
         assertThat(userBookProgressRepository.findTopContinueListeningBookIds(user.getId(), libs, page)).containsExactly(audio.getId());
     }
