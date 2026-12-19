@@ -30,16 +30,19 @@ import org.booklore.service.metadata.extractor.CbxMetadataExtractor;
 import org.booklore.service.metadata.extractor.MetadataExtractorFactory;
 import org.booklore.service.metadata.parser.BookParser;
 import org.booklore.service.metadata.parser.DetailedMetadataProvider;
+import org.hibernate.exception.SnapshotIsolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.sql.SQLException;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -619,6 +622,68 @@ class BookMetadataServiceTest {
                 BookMetadata md = ctx.getMetadataUpdateWrapper().getMetadata();
                 return md.getCategories().isEmpty() && md.getMoods().isEmpty() && md.getTags().isEmpty();
             }));
+        }
+
+        @Nested
+        class RetryOnSnapshotIsolation {
+
+            private JpaSystemException ex;
+            private BulkMetadataUpdateRequest request;
+            private Set<Long> bookIds;
+
+            @BeforeEach
+            void setUp() {
+                var sqlError = new SQLException();
+                var hibernateError = new SnapshotIsolationException("Record has changed since last read in table 'book'; try restarting transaction",
+                        sqlError, "update book set metadata_match_score=?,metadata_updated_at=? where id=?");
+                this.ex = new JpaSystemException(hibernateError);
+                this.request = new BulkMetadataUpdateRequest();
+                this.bookIds = new LinkedHashSet<>();
+                bookIds.add(1L);
+                bookIds.add(2L);
+                request.setBookIds(bookIds);
+
+                MetadataClearFlags clearFlags = new MetadataClearFlags();
+                when(metadataClearFlagsMapper.toClearFlags(request)).thenReturn(clearFlags);
+
+                var txStatus = mock(TransactionStatus.class);
+                when(transactionManager.getTransaction(any())).thenReturn(txStatus);
+
+                BookEntity book1 = BookEntity.builder().id(1L).build();
+                BookEntity book2 = BookEntity.builder().id(2L).build();
+
+                when(bookRepository.findByIdFull(1L)).thenReturn(Optional.of(book1));
+                when(bookRepository.findByIdFull(2L)).thenReturn(Optional.of(book2));
+            }
+
+            @Test
+            void retriesProcessingWhenSnapshotIsolationException() {
+                doThrow(ex).doNothing().when(bookMetadataUpdater).setBookMetadata(any());
+
+                service.bulkUpdateMetadata(request, false, false, false);
+
+                verify(bookMetadataUpdater, times(3)).setBookMetadata(any());
+            }
+
+            @Test
+            void skipsBookWhenSnapshotIsolationRetriesRunOut() {
+                doThrow(ex).doThrow(ex).doThrow(ex).doThrow(ex).doNothing().when(bookMetadataUpdater).setBookMetadata(any());
+
+                service.bulkUpdateMetadata(request, false, false, false);
+
+                verify(bookRepository, times(4)).findByIdFull(1L);
+                verify(bookRepository, times(1)).findByIdFull(2L);
+            }
+
+            @Test
+            void doesNotRetryOtherExceptions() {
+                doThrow(ex).doThrow(new RuntimeException("any other ex")).doNothing().when(bookMetadataUpdater).setBookMetadata(any());
+
+                service.bulkUpdateMetadata(request, false, false, false);
+
+                verify(bookRepository, times(2)).findByIdFull(1L);
+                verify(bookRepository, times(1)).findByIdFull(2L);
+            }
         }
     }
 
