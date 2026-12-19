@@ -276,6 +276,7 @@ describe('MetadataViewerComponent', () => {
 
     const readItems = component.readMenuItems();
     expect(readItems.map(item => item.separator ? 'separator' : item.label)).toEqual([
+      'book.menu.readIncognito',
       'metadata.viewer.menuStreamingReader',
       'separator',
       'EPUB',
@@ -283,8 +284,10 @@ describe('MetadataViewerComponent', () => {
     ]);
     expect(readItems[0].command).toBeDefined();
     runMenuCommand(readItems[0].command);
-    expect(readBook).toHaveBeenCalledWith(richBook, {streaming: true});
-    runMenuCommand(readItems[2].items?.[0].command);
+    expect(readBook).toHaveBeenCalledWith(richBook, {peek: true});
+    runMenuCommand(readItems[1].command);
+    expect(readBook).toHaveBeenLastCalledWith(richBook, {streaming: true});
+    runMenuCommand(readItems[3].items?.[0].command);
     expect(readBook).toHaveBeenLastCalledWith(richBook, {bookType: 'EPUB'});
 
     const downloadItems = component.downloadMenuItems();

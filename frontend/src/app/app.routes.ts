@@ -86,14 +86,32 @@ export const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    path: 'pdf-reader/incognito/book/:bookId',
+    loadComponent: () => import('./features/readers/pdf-reader/pdf-reader.component').then(m => m.PdfReaderComponent),
+    canActivate: [AuthGuard],
+    data: {trackingEnabled: false}
+  },
+  {
     path: 'ebook-reader/book/:bookId',
     loadComponent: () => import('./features/readers/ebook-reader/ebook-reader.component').then(m => m.EbookReaderComponent),
     canActivate: [AuthGuard]
   },
   {
+    path: 'ebook-reader/incognito/book/:bookId',
+    loadComponent: () => import('./features/readers/ebook-reader/ebook-reader.component').then(m => m.EbookReaderComponent),
+    canActivate: [AuthGuard],
+    data: {trackingEnabled: false}
+  },
+  {
     path: 'cbx-reader/book/:bookId',
     loadComponent: () => import('./features/readers/cbx-reader/cbx-reader.component').then(m => m.CbxReaderComponent),
     canActivate: [AuthGuard]
+  },
+  {
+    path: 'cbx-reader/incognito/book/:bookId',
+    loadComponent: () => import('./features/readers/cbx-reader/cbx-reader.component').then(m => m.CbxReaderComponent),
+    canActivate: [AuthGuard],
+    data: {trackingEnabled: false}
   },
   {
     path: 'audiobook-player/book/:bookId',

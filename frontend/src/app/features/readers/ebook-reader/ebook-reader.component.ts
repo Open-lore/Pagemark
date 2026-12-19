@@ -246,7 +246,8 @@ export class EbookReaderComponent implements OnInit {
         ]);
       }),
       switchMap(([, , {book, bookType, bookFileId}]) => {
-        this.progressService.initialize(this.bookId, bookType, bookFileId);
+        const trackingEnabled = this.route.snapshot.data['trackingEnabled'] !== false;
+        this.progressService.initialize(this.bookId, bookType, bookFileId, trackingEnabled);
         this.selectionService.initialize(this.bookId);
         this.headerService.initialize(this.bookId, book.metadata?.title || '');
 

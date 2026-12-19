@@ -58,6 +58,7 @@ export class ReaderProgressService {
   private bookType!: BookType;
   private bookFileId?: number;
   private hasStartedSession = false;
+  private trackingEnabled = true;
 
   private _currentCfi: string | null = null;
   private _currentChapterName: string | null = null;
@@ -88,11 +89,12 @@ export class ReaderProgressService {
     return this._currentPageInfo;
   }
 
-  initialize(bookId: number, bookType: BookType, bookFileId?: number): void {
+  initialize(bookId: number, bookType: BookType, bookFileId?: number, trackingEnabled = true): void {
     this.bookId = bookId;
     this.bookType = bookType;
     this.bookFileId = bookFileId;
     this.hasStartedSession = false;
+    this.trackingEnabled = trackingEnabled;
   }
 
   handleRelocateEvent(detail: RelocateProgressData): void {
@@ -102,12 +104,12 @@ export class ReaderProgressService {
     const href = detail?.pageItem?.href ?? detail?.tocItem?.href ?? null;
     const percentage = typeof detail?.fraction === 'number' ? detail.fraction * 100 : null;
 
-    if (!this.hasStartedSession && cfi && percentage !== null) {
+    if (this.trackingEnabled && !this.hasStartedSession && cfi && percentage !== null) {
       this.hasStartedSession = true;
       this.readingSessionService.startSession(this.bookId, this.bookType, cfi, percentage);
     }
 
-    if (cfi && percentage !== null) {
+    if (this.trackingEnabled && cfi && percentage !== null) {
       this.bookPatchService.saveEpubProgress(this.bookId, cfi, href ?? '', percentage, this.bookFileId);
       this.readingSessionService.updateProgress(cfi, percentage);
     }
@@ -184,7 +186,7 @@ export class ReaderProgressService {
   }
 
   endSession(): void {
-    if (this.readingSessionService.isSessionActive()) {
+    if (this.trackingEnabled && this.readingSessionService.isSessionActive()) {
       const progress = typeof this._currentProgressData?.fraction === 'number'
         ? Math.round(this._currentProgressData.fraction * 100 * 100) / 100
         : undefined;

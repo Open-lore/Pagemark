@@ -1,6 +1,11 @@
 <app-menu [ariaLabel]="'book.menu.label' | transloco" (closed)="clearOpenBook()">
   @if (readable() && readLabelKey(); as labelKey) {
     <app-menu-item value="read" [trailingIcon]="readIcon()" [trailingText]="readProgress()" (selected)="onRead()">{{ labelKey | transloco }}</app-menu-item>
+  }
+  @if (peekable()) {
+    <app-menu-item value="read-incognito" (selected)="onReadIncognito()">{{ 'book.menu.readIncognito' | transloco }}</app-menu-item>
+  }
+  @if (readable() && readLabelKey()) {
     <app-menu-separator />
   }
   @if (openInNewTab() && book(); as menuBook) {

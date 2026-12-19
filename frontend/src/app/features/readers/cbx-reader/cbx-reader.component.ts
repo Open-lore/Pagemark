@@ -115,6 +115,7 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
   private readonly wakeLockService = inject(WakeLockService);
   private readonly readerPreferencesService = inject(ReaderPreferencesService);
   private readonly progressSaveSubject$ = new Subject<void>();
+  private trackingEnabled = true;
 
   readonly bookType = signal<BookType | null>(null);
   readonly bookId = signal<number | null>(null);
@@ -400,9 +401,9 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
     setTimeout(() => this.wakeLockService.enable(), 1000);
 
     this.route.paramMap.pipe(
-      takeUntilDestroyed(this.destroyRef),
       switchMap((params: ParamMap) => {
         this.isLoading.set(true);
+        this.trackingEnabled = this.route.snapshot.data['trackingEnabled'] !== false;
         this.bookId.set(+params.get('bookId')!);
         this.altBookType.set(this.route.snapshot.queryParamMap.get('bookType') ?? undefined);
 
@@ -453,7 +454,8 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
             );
           })
         );
-      })
+      }),
+      takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       next: ({ book, bookSettings, myself, pages, dimensions }) => {
         const userSettings = myself.userSettings;
@@ -543,8 +545,12 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
         this.updateCurrentImageUrls();
         this.preloadAdjacentPages();
 
-        const percentage = this.pages().length > 0 ? Math.round(((this.currentPage() + 1) / this.pages().length) * 1000) / 10 : 0;
-        this.readingSessionService.startSession(this.bookId()!, "CBX", (this.currentPage() + 1).toString(), percentage);
+        if (this.trackingEnabled) {
+          const percentage = this.pages().length > 0
+            ? Math.round(((this.currentPage() + 1) / this.pages().length) * 1000) / 10
+            : 0;
+          this.readingSessionService.startSession(this.bookId()!, "CBX", (this.currentPage() + 1).toString(), percentage);
+        }
       },
       error: (err) => {
         const errorMessage = err?.error?.message || this.t.translate('shared.reader.failedToLoadBook');
@@ -1750,6 +1756,7 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
   }
 
   updateProgress(): void {
+    if (!this.trackingEnabled) return;
     const percentage = this.pages().length > 0
       ? Math.round(((this.currentPage() + 1) / this.pages().length) * 1000) / 10
       : 0;
@@ -1758,6 +1765,7 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
   }
 
   private updateSessionProgress(): void {
+    if (!this.trackingEnabled) return;
     const percentage = this.pages().length > 0
       ? Math.round(((this.currentPage() + 1) / this.pages().length) * 1000) / 10
       : 0;
@@ -2169,14 +2177,16 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
   navigateToPreviousBook(): void {
     if (this.previousBookInSeries()) {
       this.endReadingSession();
-      this.router.navigate(['/cbx-reader/book', this.previousBookInSeries()?.id], { replaceUrl: true });
+      const readerPath = this.trackingEnabled ? '/cbx-reader/book' : '/cbx-reader/incognito/book';
+      this.router.navigate([readerPath, this.previousBookInSeries()?.id], {replaceUrl: true});
     }
   }
 
   navigateToNextBook(): void {
     if (this.nextBookInSeries()) {
       this.endReadingSession();
-      this.router.navigate(['/cbx-reader/book', this.nextBookInSeries()?.id], { replaceUrl: true });
+      const readerPath = this.trackingEnabled ? '/cbx-reader/book' : '/cbx-reader/incognito/book';
+      this.router.navigate([readerPath, this.nextBookInSeries()?.id], {replaceUrl: true});
     }
   }
 
@@ -2534,7 +2544,7 @@ export class CbxReaderComponent implements OnInit, OnDestroy {
   }
 
   private endReadingSession(): void {
-    if (this.readingSessionService.isSessionActive()) {
+    if (this.trackingEnabled && this.readingSessionService.isSessionActive()) {
       const percentage = this.pages().length > 0 ? Math.round(((this.currentPage() + 1) / this.pages().length) * 1000) / 10 : 0;
       this.readingSessionService.endSession((this.currentPage() + 1).toString(), percentage);
     }
