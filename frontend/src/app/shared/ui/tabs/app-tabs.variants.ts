@@ -19,7 +19,7 @@ export const appTabsRootVariants = cva('relative', {
 export const appTabsListVariants = cva('relative flex min-w-0', {
   variants: {
     variant: {
-      underline: 'items-stretch gap-3 border-b border-border/70 md:gap-5',
+      underline: 'items-stretch gap-1 border-b border-border/70 md:gap-2',
       segmented: 'items-center gap-1 rounded-lg bg-text/5 p-1 dark:bg-text/5',
     },
     placement: {

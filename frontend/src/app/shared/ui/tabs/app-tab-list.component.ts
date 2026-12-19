@@ -14,7 +14,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { Tab as NgTab, TabList } from '@angular/aria/tabs';
-import { LucideDynamicIcon, type LucideIconData } from '@lucide/angular';
+import { LucideChevronLeft, LucideChevronRight, LucideDynamicIcon, type LucideIconData } from '@lucide/angular';
 import { AppSelectComponent } from '../select/app-select.component';
 import { type SelectOption } from '../select/app-select.options';
 import { cn } from '../cn';
@@ -50,10 +50,12 @@ const COLLAPSE_HYSTERESIS = 8;
     NgTab,
     AppSelectComponent,
     LucideDynamicIcon,
+    LucideChevronLeft,
+    LucideChevronRight,
     AppControlTransitionDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'relative block min-w-0' },
+  host: { '[class]': 'hostClass()' },
   template: `
     @if (tabs().length) {
       @if (collapsed()) {
@@ -65,8 +67,10 @@ const COLLAPSE_HYSTERESIS = 8;
           [ariaLabel]="ariaLabel()" />
       }
       <div
+        #row
         data-tabs-row
         [class]="rowClass()"
+        (scroll)="updateScrollState()"
         [attr.aria-hidden]="collapsed() ? 'true' : null"
         [attr.inert]="collapsed() ? '' : null">
         <div [class]="rootClass()">
@@ -93,6 +97,30 @@ const COLLAPSE_HYSTERESIS = 8;
           </div>
         </div>
       </div>
+      @if (canScrollBack()) {
+        <button
+          type="button"
+          tabindex="-1"
+          aria-hidden="true"
+          class="left-0"
+          [class]="scrollArrowClass"
+          (mousedown)="$event.preventDefault()"
+          (click)="scrollTabs(-1)">
+          <svg lucideChevronLeft aria-hidden="true" strokeWidth="1.75" class="size-5"></svg>
+        </button>
+      }
+      @if (canScrollForward()) {
+        <button
+          type="button"
+          tabindex="-1"
+          aria-hidden="true"
+          class="right-0"
+          [class]="scrollArrowClass"
+          (mousedown)="$event.preventDefault()"
+          (click)="scrollTabs(1)">
+          <svg lucideChevronRight aria-hidden="true" strokeWidth="1.75" class="size-5"></svg>
+        </button>
+      }
     }
   `,
 })
@@ -109,27 +137,51 @@ export class AppTabListComponent {
 
   private readonly tabDirectives = viewChildren(NgTab);
   private readonly tabListRef = viewChild<unknown, ElementRef<HTMLElement>>('tabList', { read: ElementRef });
+  private readonly rowRef = viewChild<ElementRef<HTMLElement>>('row');
 
   protected readonly activeTabId = computed(() => this.resolveTabId(this.selectedTabId()));
   protected readonly collapsedOptions = computed<SelectOption<string>[]>(() =>
     this.tabs().map((tab) => ({ label: tab.label, value: tab.id })),
   );
   protected readonly collapsed = signal(false);
+  protected readonly canScrollBack = signal(false);
+  protected readonly canScrollForward = signal(false);
+  protected readonly scrollArrowClass =
+    'absolute inset-y-0 z-20 flex w-8 items-center justify-center bg-page text-text-secondary transition-colors ' +
+    'hover:text-text-strong pointer-coarse:hidden';
   protected readonly indicatorLeft = signal(0);
   protected readonly indicatorWidth = signal(0);
   private readonly indicatorReady = signal(false);
 
+  protected readonly hostClass = computed(() =>
+    cn(
+      'relative block min-w-0',
+      this.collapse() === 'scroll' && this.variant() === 'underline' && 'border-b border-border/70',
+    ),
+  );
   protected readonly rowClass = computed(() => {
     if (this.collapsed()) {
       return 'pointer-events-none invisible absolute left-0 top-0 w-max max-w-full overflow-hidden';
     }
     if (this.collapse() === 'scroll') {
-      return 'block overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+      return cn(
+        'block scroll-px-24 overflow-x-auto overflow-y-hidden motion-safe:scroll-smooth pointer-coarse:scroll-px-16',
+        '[-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        this.canScrollBack() &&
+          'mask-l-from-[calc(100%-6rem)] mask-l-to-[calc(100%-2rem)] pointer-coarse:mask-l-from-[calc(100%-4rem)] pointer-coarse:mask-l-to-100%',
+        this.canScrollForward() &&
+          'mask-r-from-[calc(100%-6rem)] mask-r-to-[calc(100%-2rem)] pointer-coarse:mask-r-from-[calc(100%-4rem)] pointer-coarse:mask-r-to-100%',
+      );
     }
     return 'block';
   });
   protected readonly rootClass = computed(() => appTabsRootVariants({ placement: this.placement() }));
-  protected readonly listClass = computed(() => appTabsListVariants({ variant: this.variant(), placement: this.placement() }));
+  protected readonly listClass = computed(() =>
+    cn(
+      appTabsListVariants({ variant: this.variant(), placement: this.placement() }),
+      this.collapse() === 'scroll' && 'border-b-0',
+    ),
+  );
   protected readonly tabClass = computed(() => appTabVariants({ variant: this.variant(), size: this.size() }));
   protected readonly tabIconClass = computed(() => cn('shrink-0 leading-none', TAB_ICON_SIZE_CLASS[this.size()]));
   protected readonly indicatorClass = computed(() => {
@@ -146,34 +198,72 @@ export class AppTabListComponent {
   constructor() {
     let resizeObserver: ResizeObserver | null = null;
 
-    afterRenderEffect(() => {
-      this.tabs();
-      this.variant();
-      this.size();
-      this.placement();
-      this.collapse();
-      this.activeTabId();
-      this.measureLayout();
+    afterRenderEffect({
+      earlyRead: () => {
+        this.tabs();
+        this.variant();
+        this.size();
+        this.placement();
+        this.collapse();
+        this.activeTabId();
+        this.measureLayout();
 
-      if (typeof ResizeObserver === 'undefined') return;
-      resizeObserver ??= new ResizeObserver(() => this.measureLayout());
-      resizeObserver.disconnect();
-      resizeObserver.observe(this.host.nativeElement);
-      for (const tab of this.tabDirectives()) {
-        resizeObserver.observe(tab.element);
-      }
+        if (typeof ResizeObserver === 'undefined') return;
+        resizeObserver ??= new ResizeObserver(() => this.measureLayout());
+        resizeObserver.disconnect();
+        resizeObserver.observe(this.host.nativeElement);
+        for (const tab of this.tabDirectives()) {
+          resizeObserver.observe(tab.element);
+        }
+      },
     });
 
     this.destroyRef.onDestroy(() => resizeObserver?.disconnect());
+
+    afterRenderEffect(() => {
+      const activeId = this.activeTabId();
+      if (this.collapse() !== 'scroll') return;
+      const row = this.rowRef()?.nativeElement;
+      if (!row || row.scrollWidth <= row.clientWidth) return;
+      const active = this.tabDirectives().find((tab) => tab.value() === activeId);
+      active?.element.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    });
   }
 
   protected selectTab(value: string | null | undefined): void {
     this.selectedTabId.set(this.resolveTabId(value ?? undefined));
   }
 
+  protected scrollTabs(direction: -1 | 1): void {
+    const row = this.rowRef()?.nativeElement;
+    if (!row) return;
+    const padding = parseFloat(getComputedStyle(row).scrollPaddingLeft) || 0;
+    const view = row.getBoundingClientRect();
+    const start = view.left + padding;
+    const end = view.right - padding;
+    const tabs = this.tabDirectives().map((tab) => ({ element: tab.element, rect: tab.element.getBoundingClientRect() }));
+    const target =
+      direction > 0
+        ? tabs.find(({ rect }) => rect.right > end + 1 && rect.left > start + 1)
+        : [...tabs].reverse().find(({ rect }) => rect.left < start - 1 && rect.right < end - 1);
+    target?.element.scrollIntoView({ inline: direction > 0 ? 'start' : 'end', block: 'nearest' });
+  }
+
+  protected updateScrollState(): void {
+    const row = this.rowRef()?.nativeElement;
+    if (!row || this.collapse() !== 'scroll') {
+      this.canScrollBack.set(false);
+      this.canScrollForward.set(false);
+      return;
+    }
+    this.canScrollBack.set(row.scrollLeft > 1);
+    this.canScrollForward.set(row.scrollWidth - row.clientWidth - row.scrollLeft > 1);
+  }
+
   private measureLayout(): void {
     this.measure();
     this.measureFit();
+    this.updateScrollState();
   }
 
   private measureFit(): void {
