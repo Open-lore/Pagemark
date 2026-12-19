@@ -612,6 +612,272 @@ class EpubMetadataWriterTest {
     }
 
     @Nested
+    @DisplayName("EPUB3 Title Tests")
+    class Epub3TitleTests {
+        @Test
+        @DisplayName("Should add title dc:title with title-type refinement in EPUB3")
+        void epub3_shouldAddTitleWithRefinement() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                        </metadata>
+                    </package>""";
+
+            metadata.setTitle("Main Title");
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, new MetadataClearFlags());
+
+            String content = readOpfContent(epubFile);
+            assertThat(content).contains("Main Title");
+            assertThat(content).contains("property=\"title-type\"");
+            assertThat(content).contains(">main</opf:meta>");
+        }
+
+        @Test
+        @DisplayName("Should edit title dc:title when subtitle exists in EPUB3")
+        void epub3_shouldEditTitleWhenTitleAndSubtitleExist() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                            <dc:title>Test Book</dc:title>
+                            <dc:title id="subtitle-12b45ebf">My Subtitle</dc:title>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#subtitle-12b45ebf">subtitle</opf:meta>
+                        </metadata>
+                    </package>""";
+
+            metadata.setTitle("Main Title");
+            metadata.setSubtitle("My Subtitle");
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, new MetadataClearFlags());
+
+            String content = readOpfContent(epubFile);
+            assertThat(content).contains("Main Title");
+            assertThat(content).contains("property=\"title-type\"");
+            assertThat(content).contains(">main</opf:meta>");
+            assertThat(content).contains(">subtitle</opf:meta>");
+        }
+
+        @Test
+        @DisplayName("Should always list primary title first in EPUB3")
+        void epub3_shouldHavePrimaryTitleFirst() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                            <dc:title id="example">Magic</dc:title>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#example">useless</opf:meta>
+                            <dc:title id="main">Main Title</dc:title>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#main">main</opf:meta>
+                        </metadata>
+                    </package>""";
+
+            metadata.setTitle("Main Title");
+            metadata.setSubtitle("My Subtitle");
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, new MetadataClearFlags());
+
+            String content = readOpfContent(epubFile);
+
+            System.out.println(content);
+
+            int titleIndex = content.indexOf("id=\"main\"");
+            int otherIndex = content.indexOf(">Magic<");
+
+            assertThat(titleIndex).isGreaterThanOrEqualTo(0);
+            assertThat(otherIndex).isGreaterThanOrEqualTo(0);
+            assertThat(titleIndex).isLessThan(otherIndex);
+        }
+
+        @Test
+        @DisplayName("Should ignore duplicate title types in EPUB3")
+        void epub3_shouldIgnoreDuplicateTitleTypes() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                            <dc:title id="example1">Main 1</dc:title>
+                            <dc:title id="example2">Main 2</dc:title>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#example1">main</opf:meta>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#example2">main</opf:meta>
+                        </metadata>
+                    </package>""";
+
+            metadata.setTitle("Main Title");
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, new MetadataClearFlags());
+
+            String content = readOpfContent(epubFile);
+
+            assertThat(content).contains(">Main Title<");
+            assertThat(content).doesNotContain(">Main 1<");
+            assertThat(content).doesNotContain(">Main 2<");
+        }
+
+        @Test
+        @DisplayName("Should always use first title when no main title exists in EPUB3")
+        void epub3_shouldAlwaysUseFirstTitle() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                            <dc:title id="example1">Subtitle</dc:title>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#example1">subtitle</opf:meta>
+                        </metadata>
+                    </package>""";
+
+            metadata.setTitle("Main Title");
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, new MetadataClearFlags());
+
+            String content = readOpfContent(epubFile);
+
+            assertThat(content).doesNotContain("<dc:title id=\"example1\"");
+            assertThat(content).contains(">Main Title</");
+        }
+
+        @Test
+        @DisplayName("Should remove scheme when changing title type")
+        void epub3_shouldRemoveScheme() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                            <dc:title id="example1">Example</dc:title>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" scheme="example" refines="#example1">example</opf:meta>
+                        </metadata>
+                    </package>""";
+
+            metadata.setTitle("Main Title");
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, new MetadataClearFlags());
+
+            String content = readOpfContent(epubFile);
+
+            assertThat(content).doesNotContain("scheme=\"example\"");
+        }
+
+        @Test
+        @DisplayName("Should reuse title prioritizing exact matches in EPUB3")
+        void epub3_shouldReuseExactMatchTitles() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                            <dc:title id="example1">Main 1</dc:title>
+                            <dc:title id="example2">Main 2</dc:title>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#example1">main</opf:meta>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#example2">main</opf:meta>
+                        </metadata>
+                    </package>""";
+
+            metadata.setTitle("Main 2");
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, new MetadataClearFlags());
+
+            String content = readOpfContent(epubFile);
+
+            assertThat(content).doesNotContain("<dc:title id=\"example1\">Main 1</dc:title>");
+            assertThat(content).contains("<dc:title id=\"example2\">Main 2</dc:title>");
+        }
+
+        @Test
+        @DisplayName("Should add title dc:title when no title-type refinement in EPUB3")
+        void epub3_shouldAddTitleWhenNoRefinement() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                            <dc:title>Main Title</dc:title>
+                        </metadata>
+                    </package>""";
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, new MetadataClearFlags());
+
+            String content = readOpfContent(epubFile);
+            assertThat(content).contains(">Test Book<");
+            assertThat(content).doesNotContain(">Main Title<");
+            assertThat(content).contains("property=\"title-type\"");
+            assertThat(content).contains(">main</opf:meta>");
+        }
+
+        @Test
+        @DisplayName("Should update title dc:title with title-type refinement in EPUB3")
+        void epub3_shouldUpdateTitleWithRefinement() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                            <dc:title id="title-12b45ebf">Main Title</dc:title>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#title-12b45ebf">main</opf:meta>
+                        </metadata>
+                    </package>""";
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, new MetadataClearFlags());
+
+            String content = readOpfContent(epubFile);
+            assertThat(content).contains(">Test Book<");
+            assertThat(content).doesNotContain(">Main Title<");
+            assertThat(content).contains("property=\"title-type\"");
+            assertThat(content).contains(">main</opf:meta>");
+        }
+
+        @Test
+        @DisplayName("Should remove refinement when title is removed")
+        void epub3_shouldRemoveRefinementWhenRemovingTitle() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                            <dc:title id="title-12b45ebf">Main Title</dc:title>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#title-12b45ebf">main</opf:meta>
+                        </metadata>
+                    </package>""";
+
+            var clearFlags = new MetadataClearFlags();
+            clearFlags.setTitle(true);
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, clearFlags);
+
+            String content = readOpfContent(epubFile);
+            assertThat(content).doesNotContain(">main</opf:meta>");
+        }
+
+        @Test
+        @DisplayName("Should do nothing when no title and title is removed")
+        void epub3_shouldSaveNoTitleWhenAlreadyNoTitle() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                        </metadata>
+                    </package>""";
+
+            var flags = new MetadataClearFlags();
+            flags.setTitle(true);
+            metadata.setTitle(null);
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+
+            writer.saveMetadataToFile(epubFile, metadata, flags);
+
+            String content = readOpfContent(epubFile);
+            assertThat(content).doesNotContain(">main</opf:meta>");
+        }
+    }
+
+    @Nested
     @DisplayName("EPUB3 Subtitle Tests")
     class Epub3SubtitleTests {
 
