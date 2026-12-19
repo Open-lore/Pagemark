@@ -1682,8 +1682,7 @@
         "nextIssue": ""
       },
       "rating": {
-        "valueText": "",
-        "setRatingTo": ""
+        "valueText": ""
       },
       "select": {
         "clearSelection": "",
@@ -1771,6 +1770,7 @@
       "settings": "",
       "libraryStats": "",
       "readingStats": "",
+      "stats": "",
       "metadataManager": "",
       "bookdrop": "",
       "createLibrary": "",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "Детали аудиокниги",
       "comicBookDetails": "Детали комикса",
       "providerMetadata": "Метаданные провайдера",
-      "closeBtn": "Закрыть",
-      "previousBookBtn": "Предыдущая книга",
-      "nextBookBtn": "Следующая книга",
       "autoFetchBtn": "Автоматическое получение",
       "fetchingBtn": "Получение...",
       "unlockAllBtn": "Разблокировать все",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "Из файла",
       "fetchFromFileTooltip": "Загрузить метаданные, встроенные в файл книги",
       "writtenToFileTooltip": "",
-      "previousBookTooltip": "Перейти к предыдущей книге",
-      "nextBookTooltip": "Перейти к следующей книге",
       "autoFetchTooltip": "Автоматически получить метаданные из источников по умолчанию",
       "unlockAllTooltip": "",
       "lockAllTooltip": "",
-      "navigationPosition": "{{ current }} из {{ total }}",
       "booleanUnknown": "Неизвестно",
       "booleanYes": "Да",
       "booleanNo": "Нет",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "Аннотация",
       "showLess": "Скрыть",
       "showMore": "Показать больше",
+      "showMoreCount": "",
       "comicDetailsTitle": "Детали комикса",
       "creatorsTitle": "Создатели",
       "universeTitle": "Вселенная",
@@ -3268,6 +3263,7 @@
       "noDescription": "Описание недоступно.",
       "showLess": "Показать меньше",
       "showMore": "Показать больше",
+      "showMoreCount": "",
       "noBooksFound": "Книги для этой серии не найдены.",
       "booksInSeries": "",
       "loadingSeriesDetails": "Загрузка деталей серии...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "Библиотека",
+      "reading": "Читаю"
+    },
     "card": {
       "loading": "",
       "noData": "Нет доступных данных",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "",
-      "searchFields": "",
-      "searchAuthors": "",
       "clearSearch": "Очистить поиск",
       "searchScope": {
         "allBooks": "",

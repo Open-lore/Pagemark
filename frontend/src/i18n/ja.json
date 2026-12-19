@@ -1682,8 +1682,7 @@
         "nextIssue": ""
       },
       "rating": {
-        "valueText": "",
-        "setRatingTo": ""
+        "valueText": ""
       },
       "select": {
         "clearSelection": "",
@@ -1771,6 +1770,7 @@
       "settings": "",
       "libraryStats": "",
       "readingStats": "",
+      "stats": "",
       "metadataManager": "",
       "bookdrop": "",
       "createLibrary": "",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "オーディオブック詳細",
       "comicBookDetails": "コミックブック詳細",
       "providerMetadata": "プロバイダーメタデータ",
-      "closeBtn": "閉じる",
-      "previousBookBtn": "前の本",
-      "nextBookBtn": "次の本",
       "autoFetchBtn": "自動取得",
       "fetchingBtn": "取得中...",
       "unlockAllBtn": "すべてロック解除",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "ファイルから",
       "fetchFromFileTooltip": "ブックファイルに埋め込まれたメタデータを読み込み",
       "writtenToFileTooltip": "",
-      "previousBookTooltip": "前の本へ",
-      "nextBookTooltip": "次の本へ",
       "autoFetchTooltip": "デフォルトソースを使用してメタデータを自動取得",
       "unlockAllTooltip": "",
       "lockAllTooltip": "",
-      "navigationPosition": "{{ current }} / {{ total }}",
       "booleanUnknown": "不明",
       "booleanYes": "はい",
       "booleanNo": "いいえ",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "あらすじ",
       "showLess": "折りたたむ",
       "showMore": "もっと見る",
+      "showMoreCount": "",
       "comicDetailsTitle": "コミック詳細",
       "creatorsTitle": "クリエイター",
       "universeTitle": "ユニバース",
@@ -3268,6 +3263,7 @@
       "noDescription": "説明はありません。",
       "showLess": "折りたたむ",
       "showMore": "もっと見る",
+      "showMoreCount": "",
       "noBooksFound": "このシリーズの本が見つかりません。",
       "booksInSeries": "シリーズ冊数",
       "loadingSeriesDetails": "シリーズ詳細を読み込み中...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "ライブラリ",
+      "reading": "読書中"
+    },
     "card": {
       "loading": "",
       "noData": "データがありません",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "",
-      "searchFields": "",
-      "searchAuthors": "",
       "clearSearch": "検索をクリア",
       "searchScope": {
         "allBooks": "",

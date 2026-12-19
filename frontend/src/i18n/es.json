@@ -1682,8 +1682,7 @@
         "nextIssue": ""
       },
       "rating": {
-        "valueText": "",
-        "setRatingTo": ""
+        "valueText": ""
       },
       "select": {
         "clearSelection": "",
@@ -1771,6 +1770,7 @@
       "settings": "Ajustes",
       "libraryStats": "Estadísticas de Biblioteca",
       "readingStats": "Estadísticas de Lectura",
+      "stats": "",
       "metadataManager": "Gestor de Metadatos",
       "bookdrop": "",
       "createLibrary": "Crear Biblioteca",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "Detalles del audiolibro",
       "comicBookDetails": "Detalles del cómic",
       "providerMetadata": "Metadatos del proveedor",
-      "closeBtn": "Cerrar",
-      "previousBookBtn": "Libro anterior",
-      "nextBookBtn": "Libro siguiente",
       "autoFetchBtn": "Obtener automáticamente",
       "fetchingBtn": "Obteniendo...",
       "unlockAllBtn": "Desbloquear todo",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "Del archivo",
       "fetchFromFileTooltip": "Cargar metadatos incrustados en el archivo del libro",
       "writtenToFileTooltip": "Este campo se escribe en el archivo físico",
-      "previousBookTooltip": "Ir al libro anterior",
-      "nextBookTooltip": "Ir al libro siguiente",
       "autoFetchTooltip": "Obtener metadatos automáticamente usando fuentes predeterminadas",
       "unlockAllTooltip": "",
       "lockAllTooltip": "",
-      "navigationPosition": "{{ current }} de {{ total }}",
       "booleanUnknown": "Desconocido",
       "booleanYes": "Sí",
       "booleanNo": "",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "Sinopsis",
       "showLess": "Mostrar menos",
       "showMore": "Mostrar más",
+      "showMoreCount": "",
       "comicDetailsTitle": "Detalles del cómic",
       "creatorsTitle": "Creadores",
       "universeTitle": "Universo",
@@ -3268,6 +3263,7 @@
       "noDescription": "No hay descripción disponible.",
       "showLess": "Mostrar menos",
       "showMore": "Mostrar más",
+      "showMoreCount": "",
       "noBooksFound": "No se encontraron libros para esta serie.",
       "booksInSeries": "Libros en la serie",
       "loadingSeriesDetails": "Cargando detalles de la serie...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "Biblioteca",
+      "reading": "Leyendo"
+    },
     "card": {
       "loading": "",
       "noData": "No hay datos disponibles",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "",
-      "searchFields": "",
-      "searchAuthors": "",
       "clearSearch": "Borrar búsqueda",
       "searchScope": {
         "allBooks": "",

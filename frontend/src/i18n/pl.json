@@ -1682,8 +1682,7 @@
         "nextIssue": ""
       },
       "rating": {
-        "valueText": "",
-        "setRatingTo": ""
+        "valueText": ""
       },
       "select": {
         "clearSelection": "",
@@ -1771,6 +1770,7 @@
       "settings": "",
       "libraryStats": "",
       "readingStats": "",
+      "stats": "",
       "metadataManager": "",
       "bookdrop": "",
       "createLibrary": "",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "Szczegóły audiobooka",
       "comicBookDetails": "Szczegóły komiksu",
       "providerMetadata": "Metadane dostawcy",
-      "closeBtn": "Zamknij",
-      "previousBookBtn": "Poprzednia książka",
-      "nextBookBtn": "Następna książka",
       "autoFetchBtn": "Pobierz automatycznie",
       "fetchingBtn": "Pobieranie...",
       "unlockAllBtn": "Odblokuj wszystkie",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "Z pliku",
       "fetchFromFileTooltip": "Wczytaj metadane osadzone w pliku książki",
       "writtenToFileTooltip": "",
-      "previousBookTooltip": "Przejdź do poprzedniej książki",
-      "nextBookTooltip": "Przejdź do następnej książki",
       "autoFetchTooltip": "Automatycznie pobierz metadane z domyślnych źródeł",
       "unlockAllTooltip": "",
       "lockAllTooltip": "",
-      "navigationPosition": "{{ current }} z {{ total }}",
       "booleanUnknown": "Nieznane",
       "booleanYes": "Tak",
       "booleanNo": "Nie",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "Streszczenie",
       "showLess": "Pokaż mniej",
       "showMore": "Pokaż więcej",
+      "showMoreCount": "",
       "comicDetailsTitle": "Szczegóły komiksu",
       "creatorsTitle": "Twórcy",
       "universeTitle": "Uniwersum",
@@ -3268,6 +3263,7 @@
       "noDescription": "Brak opisu.",
       "showLess": "Pokaż mniej",
       "showMore": "Pokaż więcej",
+      "showMoreCount": "",
       "noBooksFound": "Nie znaleziono książek dla tej serii.",
       "booksInSeries": "",
       "loadingSeriesDetails": "Ładowanie szczegółów serii...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "Biblioteka",
+      "reading": "Czytam"
+    },
     "card": {
       "loading": "",
       "noData": "Brak dostępnych danych",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "",
-      "searchFields": "",
-      "searchAuthors": "",
       "clearSearch": "Wyczyść wyszukiwanie",
       "searchScope": {
         "allBooks": "",

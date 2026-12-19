@@ -1682,8 +1682,7 @@
         "nextIssue": ""
       },
       "rating": {
-        "valueText": "",
-        "setRatingTo": ""
+        "valueText": ""
       },
       "select": {
         "clearSelection": "",
@@ -1771,6 +1770,7 @@
       "settings": "",
       "libraryStats": "",
       "readingStats": "",
+      "stats": "",
       "metadataManager": "",
       "bookdrop": "",
       "createLibrary": "",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "Detalhes do Audiolivro",
       "comicBookDetails": "Detalhes de Quadrinhos",
       "providerMetadata": "Metadados do Provedor",
-      "closeBtn": "Fechar",
-      "previousBookBtn": "Livro Anterior",
-      "nextBookBtn": "Próximo Livro",
       "autoFetchBtn": "Busca Automática",
       "fetchingBtn": "Buscando...",
       "unlockAllBtn": "Desbloquear Todos",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "Do Arquivo",
       "fetchFromFileTooltip": "Carregar metadados incorporados no arquivo do livro",
       "writtenToFileTooltip": "",
-      "previousBookTooltip": "Ir para o livro anterior",
-      "nextBookTooltip": "Ir para o próximo livro",
       "autoFetchTooltip": "Buscar metadados automaticamente usando fontes padrão",
       "unlockAllTooltip": "",
       "lockAllTooltip": "",
-      "navigationPosition": "{{ current }} de {{ total }}",
       "booleanUnknown": "Desconhecido",
       "booleanYes": "Sim",
       "booleanNo": "Não",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "Sinopse",
       "showLess": "Mostrar menos",
       "showMore": "Mostrar mais",
+      "showMoreCount": "",
       "comicDetailsTitle": "Detalhes do Quadrinho",
       "creatorsTitle": "Criadores",
       "universeTitle": "Universo",
@@ -3268,6 +3263,7 @@
       "noDescription": "Nenhuma descrição disponível.",
       "showLess": "Mostrar menos",
       "showMore": "Mostrar mais",
+      "showMoreCount": "",
       "noBooksFound": "Nenhum livro encontrado para esta série.",
       "booksInSeries": "",
       "loadingSeriesDetails": "Carregando detalhes da série...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "Biblioteca",
+      "reading": "Lendo"
+    },
     "card": {
       "loading": "",
       "noData": "Nenhum dado disponível",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "",
-      "searchFields": "",
-      "searchAuthors": "",
       "clearSearch": "Limpar Pesquisa",
       "searchScope": {
         "allBooks": "",

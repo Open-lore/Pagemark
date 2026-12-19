@@ -1682,8 +1682,7 @@
         "nextIssue": ""
       },
       "rating": {
-        "valueText": "",
-        "setRatingTo": ""
+        "valueText": ""
       },
       "select": {
         "clearSelection": "",
@@ -1771,6 +1770,7 @@
       "settings": "",
       "libraryStats": "",
       "readingStats": "",
+      "stats": "",
       "metadataManager": "",
       "bookdrop": "",
       "createLibrary": "",
@@ -2140,9 +2140,6 @@
       "audiobookDetails": "Dettagli audiolibro",
       "comicBookDetails": "Dettagli fumetto",
       "providerMetadata": "Metadati provider",
-      "closeBtn": "Chiudi",
-      "previousBookBtn": "Libro precedente",
-      "nextBookBtn": "Libro successivo",
       "autoFetchBtn": "Recupero automatico",
       "fetchingBtn": "Recupero in corso...",
       "unlockAllBtn": "Sblocca tutto",
@@ -2151,12 +2148,9 @@
       "fetchFromFileBtn": "Da file",
       "fetchFromFileTooltip": "Carica metadati incorporati nel file del libro",
       "writtenToFileTooltip": "",
-      "previousBookTooltip": "Vai al libro precedente",
-      "nextBookTooltip": "Vai al libro successivo",
       "autoFetchTooltip": "Recupera automaticamente i metadati usando le fonti predefinite",
       "unlockAllTooltip": "",
       "lockAllTooltip": "",
-      "navigationPosition": "{{ current }} di {{ total }}",
       "booleanUnknown": "Sconosciuto",
       "booleanYes": "Sì",
       "booleanNo": "",
@@ -2331,6 +2325,7 @@
       "synopsisTitle": "Sinossi",
       "showLess": "Mostra meno",
       "showMore": "Mostra di più",
+      "showMoreCount": "",
       "comicDetailsTitle": "Dettagli fumetto",
       "creatorsTitle": "Creatori",
       "universeTitle": "Universo",
@@ -3268,6 +3263,7 @@
       "noDescription": "Nessuna descrizione disponibile.",
       "showLess": "Mostra meno",
       "showMore": "Mostra di più",
+      "showMoreCount": "",
       "noBooksFound": "Nessun libro trovato per questa serie.",
       "booksInSeries": "",
       "loadingSeriesDetails": "Caricamento dettagli serie...",
@@ -3932,6 +3928,11 @@
     }
   },
   "stats": {
+    "title": "",
+    "tabs": {
+      "library": "Libreria",
+      "reading": "In lettura"
+    },
     "card": {
       "loading": "",
       "noData": "Nessun dato disponibile",
@@ -4758,8 +4759,6 @@
     },
     "rail": {
       "searchValues": "",
-      "searchFields": "",
-      "searchAuthors": "",
       "clearSearch": "Cancella ricerca",
       "searchScope": {
         "allBooks": "",
