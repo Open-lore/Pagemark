@@ -2,14 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: 1.3125rem;
-  padding: 0;
   width: 100%;
   min-height: 100%;
   animation: fade-in 0.3s ease-in;
-
-  @media (width >= 768px) {
-    padding: 0.4375rem;
-  }
 }
 
 .sidecar-header {

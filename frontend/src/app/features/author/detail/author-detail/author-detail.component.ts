@@ -1,28 +1,28 @@
-import { Component, computed, effect, ElementRef, inject, linkedSignal, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Tab, TabList, TabPanel, TabPanels, Tabs } from '@openng/optimus-ui/tabs';
-import { ProgressSpinner } from '@openng/optimus-ui/progressspinner';
 import { Button } from '@openng/optimus-ui/button';
+import { ProgressSpinner } from '@openng/optimus-ui/progressspinner';
 import { Tag } from '@openng/optimus-ui/tag';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { translateSignal, TranslocoDirective } from '@jsverse/transloco';
+import { LucidePencil, LucideSearch, LucideUser } from '@lucide/angular';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { AuthorQueryService } from '../../data/author-query.service';
-import { CoverScalePreferenceService } from '../../../../shared/service/cover-scale-preference.service';
 import { UrlHelperService } from '../../../../shared/service/url-helper.service';
 import { UserService } from '../../../settings/user-management/user.service';
 import { AuthorMatchComponent } from '../author-match/author-match.component';
 import { AuthorEditorComponent } from '../author-editor/author-editor.component';
 import { injectAuthorQuickMatch } from '../../components/author-quick-match';
 import { PageTitleService } from '../../../../shared/service/page-title.service';
-import { createVirtualGrid } from '../../../../shared/util/virtual-grid.util';
 import { createBrowseResults } from '../../../../shared/browse/results';
 import { BookQueryService } from '../../../book/data/book-query.service';
 import { DEFAULT_BOOK_SORT_TERMS } from '../../../book/data/book-query-params';
 import { injectInfiniteQuery, injectQuery } from '@tanstack/angular-query';
-import { BookCardComponent } from '../../../book/components/cards/book-card.component';
-import { bookCardHeightForWidth } from '../../../book/components/cards/book-card.layout';
-import { BookNavigationService } from '../../../book/service/book-navigation.service';
-import { BookMenuComponent } from '../../../book/components/book-menu/book-menu.component';
+import { BookGridComponent } from '../../../book/components/book-grid/book-grid.component';
+import { AppPageHeaderComponent } from '../../../../shared/layout/page-header/app.page-header.component';
+import { type PageHeader } from '../../../../shared/layout/page-header/page-header.service';
+import { type TabItem } from '../../../../shared/ui/tabs/app-tab-list.component';
+import { AppTabContentDirective, AppTabPanelDirective, AppTabsDirective } from '../../../../shared/ui/tabs/app-tabs.directives';
+import { injectQueryTab } from '../../../../shared/ui/tabs/query-tab';
 
 @Component({
   selector: 'app-author-detail',
@@ -30,50 +30,35 @@ import { BookMenuComponent } from '../../../book/components/book-menu/book-menu.
   templateUrl: './author-detail.component.html',
   styleUrls: ['./author-detail.component.scss'],
   imports: [
-    Tabs,
-    TabList,
-    Tab,
-    TabPanels,
-    TabPanel,
-    ProgressSpinner,
+    AppPageHeaderComponent,
+    AppTabsDirective,
+    AppTabPanelDirective,
+    AppTabContentDirective,
     Button,
+    ProgressSpinner,
     Tag,
     TranslocoDirective,
     Tooltip,
     AuthorMatchComponent,
     AuthorEditorComponent,
-    BookCardComponent,
-    BookMenuComponent
+    BookGridComponent,
   ]
 })
-export class AuthorDetailComponent implements OnInit {
+export class AuthorDetailComponent {
   private readonly urlHelper = inject(UrlHelperService);
   private readonly authorQueries = inject(AuthorQueryService);
 
-  private static readonly GRID_GAP = 16;
-
   private readonly route = inject(ActivatedRoute);
-  protected readonly bookNavigation = inject(BookNavigationService);
   private readonly bookQueryService = inject(BookQueryService);
-  private readonly coverScalePreferenceService = inject(CoverScalePreferenceService);
   protected userService = inject(UserService);
   private readonly pageTitle = inject(PageTitleService);
 
-  private readonly tabPanels = viewChild<TabPanels, ElementRef<HTMLElement>>(TabPanels, {read: ElementRef});
-  private readonly authorHeader = viewChild<ElementRef<HTMLElement>>('authorHeader');
-  private readonly gridContent = viewChild<ElementRef<HTMLElement>>('gridContent');
-  private readonly gridOffset = signal(0);
-  protected readonly bookMenu = viewChild(BookMenuComponent);
-
   private readonly authorId = Number(this.route.snapshot.paramMap.get('authorId'));
   protected readonly authorQuery = injectQuery(() => this.authorQueries.detail(this.authorId));
-  tab = 'books';
   isExpanded = false;
   readonly photoTimestamp = signal(Date.now());
   readonly hasPhoto = linkedSignal({source: this.photoTimestamp, computation: () => true});
   protected readonly authorQuickMatch = injectAuthorQuickMatch();
-
-  readonly menuOpenBookId = computed(() => this.bookMenu()?.openBookId() ?? null);
 
   readonly booksQuery = injectInfiniteQuery(() => ({
     ...this.bookQueryService.infinitePage({
@@ -93,15 +78,27 @@ export class AuthorDetailComponent implements OnInit {
     scrollToTop: () => undefined,
   });
 
-  readonly virtualGrid = createVirtualGrid({
-    items: this.results.items,
-    scrollElement: this.tabPanels,
-    scrollMargin: this.gridOffset,
-    minItemWidth: computed(() => this.coverScalePreferenceService.currentCardSize().width),
-    estimateItemHeight: width => bookCardHeightForWidth(width, {square: false, metaLines: 2}),
-    gap: AuthorDetailComponent.GRID_GAP,
-    fillItemWidth: true,
-  });
+
+  private readonly authorsLabel = translateSignal('layout.menu.authors');
+  private readonly booksTabLabel = translateSignal('authorBrowser.detail.booksTab');
+  private readonly editTabLabel = translateSignal('authorBrowser.detail.editTab');
+  private readonly matchTabLabel = translateSignal('authorBrowser.detail.matchTab');
+  private readonly tabs = computed<TabItem[]>(() => [
+    {id: 'books', label: this.booksTabLabel(), icon: LucideUser.icon},
+    ...(this.canEditMetadata
+      ? [
+          {id: 'edit', label: this.editTabLabel(), icon: LucidePencil.icon},
+          {id: 'match', label: this.matchTabLabel(), icon: LucideSearch.icon},
+        ]
+      : []),
+  ]);
+  readonly tab = injectQueryTab(() => this.tabs().map(tab => tab.id), 'books');
+  protected readonly pageHeader = computed<PageHeader>(() => ({
+    title: this.authorQuery.data()?.name,
+    breadcrumbs: [{label: this.authorsLabel(), commands: ['/authors']}],
+    tabs: this.tabs(),
+    selectedTabId: this.tab.active(),
+  }));
 
   get photoUrl(): string {
     const author = this.authorQuery.data();
@@ -115,29 +112,6 @@ export class AuthorDetailComponent implements OnInit {
   }
 
   constructor() {
-    effect(onCleanup => {
-      const scroller = this.tabPanels()?.nativeElement;
-      const header = this.authorHeader()?.nativeElement;
-      const grid = this.gridContent()?.nativeElement;
-      if (!scroller || !header || !grid) {
-        return;
-      }
-      const observer = new ResizeObserver(() => this.gridOffset.set(Math.round(
-        grid.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
-      )));
-      observer.observe(header);
-      onCleanup(() => observer.disconnect());
-    });
-
-    effect(() => {
-      const virtualItems = this.virtualGrid.virtualizer.getVirtualItems();
-      const first = virtualItems.at(0);
-      const last = virtualItems.at(-1);
-      if (first && last) {
-        untracked(() => this.results.onRenderedRange({start: first.index, end: last.index}));
-      }
-    });
-
     effect(() => {
       const author = this.authorQuery.data();
       if (author) {
@@ -145,14 +119,6 @@ export class AuthorDetailComponent implements OnInit {
       }
     });
   }
-
-  ngOnInit(): void {
-    const tabParam = this.route.snapshot.queryParamMap.get('tab');
-    if (tabParam) {
-      this.tab = tabParam;
-    }
-  }
-
 
   onPhotoError(): void {
     this.hasPhoto.set(false);

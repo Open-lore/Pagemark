@@ -1,77 +1,72 @@
-<div class="book-metadata-center-container" *transloco="let t; prefix: 'metadata.center'">
+<div appTabs [class]="layout.container">
   @if (config) {
-    <div class="panel-header">
-      <div class="header-icon-wrapper">
-        <i class="pi pi-book header-icon"></i>
+    <div class="flex min-h-9 items-center gap-3 px-4 pt-4 pb-2 md:px-5 md:pt-5">
+      <div class="flex min-w-0 grow items-center">
+        <app-page-header-breadcrumbs
+          [breadcrumbs]="pageHeader().breadcrumbs ?? []"
+          [current]="pageHeader().title"
+          [mobile]="isMobile()" />
       </div>
-      <div class="header-text">
-        <h2 class="panel-title">{{ t('title') }}</h2>
-        <p class="panel-description">{{ t('description') }}</p>
-      </div>
-      <p-button
-        icon="pi pi-times"
-        [rounded]="true"
-        [text]="true"
-        severity="secondary"
-        (click)="ref?.close()"
-        class="close-button" />
+      <app-button
+        variant="ghost"
+        iconOnly
+        [ariaLabel]="'common.close' | transloco"
+        (clicked)="ref?.close()">
+        <svg lucideX aria-hidden="true"></svg>
+      </app-button>
     </div>
+    <app-tab-list
+      class="px-4 md:px-5"
+      [tabs]="tabs()"
+      [ariaLabel]="'layout.pageHeader.tabsAriaLabel' | transloco"
+      [selectedTabId]="activeTab()"
+      (selectedTabIdChange)="selectTab($event, scrollElement)"
+      size="md"
+      placement="below"
+      collapse="scroll" />
+    <div #scrollElement class="min-h-0 flex-1 overflow-y-auto px-4 md:px-5">
+      <ng-container [ngTemplateOutlet]="panels" />
+    </div>
+  } @else {
+    <app-page-header [pageHeader]="pageHeader()" titleInTrail (tabChange)="selectTab($event)" />
+    <ng-container [ngTemplateOutlet]="panels" />
   }
-  <div class="tabs-wrapper" [class.dialog-mode]="config">
-    <p-tabs [(value)]="tab" lazy="true" scrollable>
-    <p-tablist>
-      <p-tab [value]="BookMetadataTab.View">
-        <i [class]="'pi pi-book'"></i>
-        {{ t('tabView') }}
-      </p-tab>
-      @if (canOpenTab(BookMetadataTab.Edit)) {
-        <p-tab [value]="BookMetadataTab.Edit">
-          <i [class]="'pi pi-pencil'"></i>
-          {{ t('tabEdit') }}
-        </p-tab>
-      }
-      @if (canOpenTab(BookMetadataTab.Match)) {
-        <p-tab [value]="BookMetadataTab.Match">
-          <i [class]="'pi pi-search'"></i>
-          {{ t('tabSearch') }}
-        </p-tab>
-      }
-      @if (canOpenTab(BookMetadataTab.Sidecar)) {
-        <p-tab [value]="BookMetadataTab.Sidecar">
-          <i [class]="'pi pi-file'"></i>
-          {{ t('tabSidecar') }}
-        </p-tab>
-      }
-    </p-tablist>
-    <p-tabpanels class="tabpanels-responsive">
-      <p-tabpanel [value]="BookMetadataTab.View">
+
+  <ng-template #panels>
+    <div [appTabPanel]="BookMetadataTab.View" [class]="layout.panel" [preserveContent]="true">
+      <ng-template appTabContent>
         <app-metadata-viewer
           [book]="book()"
           [position]="libraryPosition()"
           (previousBookClicked)="stepLibrary(-1)"
           (nextBookClicked)="stepLibrary(1)"
           (openBook)="showBook($event)" />
-      </p-tabpanel>
-      @if (canOpenTab(BookMetadataTab.Edit)) {
-        <p-tabpanel [value]="BookMetadataTab.Edit">
+      </ng-template>
+    </div>
+    @if (canOpenTab(BookMetadataTab.Edit)) {
+      <div [appTabPanel]="BookMetadataTab.Edit" [class]="layout.editPanel" [preserveContent]="true">
+        <ng-template appTabContent>
           <app-metadata-editor
             [book]="book()"
             [position]="libraryPosition()"
             (previousBookClicked)="stepLibrary(-1)"
             (nextBookClicked)="stepLibrary(1)" />
-        </p-tabpanel>
-      }
-      @if (canOpenTab(BookMetadataTab.Match)) {
-        <p-tabpanel [value]="BookMetadataTab.Match">
-          <app-metadata-searcher [book]="book()" [isActiveTab]="tab === BookMetadataTab.Match" />
-        </p-tabpanel>
-      }
-      @if (canOpenTab(BookMetadataTab.Sidecar)) {
-        <p-tabpanel [value]="BookMetadataTab.Sidecar">
+        </ng-template>
+      </div>
+    }
+    @if (canOpenTab(BookMetadataTab.Match)) {
+      <div [appTabPanel]="BookMetadataTab.Match" [class]="layout.panel" [preserveContent]="true">
+        <ng-template appTabContent>
+          <app-metadata-searcher [book]="book()" [isActiveTab]="activeTab() === BookMetadataTab.Match" />
+        </ng-template>
+      </div>
+    }
+    @if (canOpenTab(BookMetadataTab.Sidecar)) {
+      <div [appTabPanel]="BookMetadataTab.Sidecar" [class]="layout.panel" [preserveContent]="true">
+        <ng-template appTabContent>
           <app-sidecar-viewer [book]="book()" />
-        </p-tabpanel>
-      }
-    </p-tabpanels>
-  </p-tabs>
-  </div>
+        </ng-template>
+      </div>
+    }
+  </ng-template>
 </div>

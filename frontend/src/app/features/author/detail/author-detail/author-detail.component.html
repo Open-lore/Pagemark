@@ -1,4 +1,7 @@
 <ng-container *transloco="let t; prefix: 'authorBrowser.detail'">
+<div appTabs class="app-page app-page-fill">
+  <app-page-header [pageHeader]="pageHeader()" titleInTrail (tabChange)="tab.select($event)" />
+
   @if (authorQuery.isPending()) {
     <div class="loading-state">
       <p-progressSpinner strokeWidth="4" fill="transparent" animationDuration=".8s" />
@@ -6,142 +9,99 @@
     </div>
   }
 
-  @if (authorQuery.data(); as author) {
-    <div class="author-wrapper">
-      <p-tabs [value]="tab" lazy="true" scrollable>
-        <p-tablist>
-          <p-tab value="books">
-            <i class="pi pi-user"></i>
-            {{ t('booksTab') }}
-          </p-tab>
-          @if (canEditMetadata) {
-            <p-tab value="edit">
-              <i class="pi pi-pencil"></i>
-              {{ t('editTab') }}
-            </p-tab>
-            <p-tab value="match">
-              <i class="pi pi-search"></i>
-              {{ t('matchTab') }}
-            </p-tab>
-          }
-        </p-tablist>
-        <p-tabpanels class="tabpanels-responsive virtual-scroller">
-          <p-tabpanel value="books">
-            <div #authorHeader class="author-header">
-              <div class="author-photo-section">
-                @if (hasPhoto()) {
-                  <img
-                    [src]="photoUrl"
-                    class="author-photo-large"
-                    [alt]="author.name"
-                    (error)="onPhotoError()"/>
-                } @else {
-                  <div class="author-photo-placeholder-large">
-                    <i class="pi pi-user"></i>
-                  </div>
-                }
-              </div>
-              <div class="author-info">
-                <div class="author-title-row">
-                  <h2 class="author-title">{{ author.name }}</h2>
-                  @if (author.asin) {
-                    <a [href]="'https://www.amazon.com/stores/author/' + author.asin + '/about'"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="asin-link">
-                      <p-tag [value]="'ASIN: ' + author.asin" severity="info" />
-                    </a>
-                    <a [href]="'https://www.audible.com/author/' + author.asin"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="asin-link">
-                      <p-tag value="Audible" severity="warn" />
-                    </a>
-                  }
-                  @if (canEditMetadata) {
-                    <p-button
-                      [icon]="authorQuickMatch.isPending() ? 'pi pi-spin pi-spinner' : 'pi pi-bolt'"
-                      [outlined]="true"
-                      severity="warn"
-                      size="small"
-                      [disabled]="authorQuickMatch.isPending()"
-                      (onClick)="quickMatch()"
-                      [pTooltip]="t('quickMatchTooltip')"
-                      tooltipPosition="top" />
-                  }
+  <div appTabPanel="books" class="pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-8">
+      <ng-template appTabContent>
+        @if (authorQuery.data(); as author) {
+          <div class="author-header">
+            <div class="author-photo-section">
+              @if (hasPhoto()) {
+                <img
+                  [src]="photoUrl"
+                  class="author-photo-large"
+                  [alt]="author.name"
+                  (error)="onPhotoError()"/>
+              } @else {
+                <div class="author-photo-placeholder-large">
+                  <i class="pi pi-user"></i>
                 </div>
-
-                @if (author.description) {
-                  <div class="description-box expandable">
-                    <div [class.line-clamp-5]="!isExpanded"
-                      class="expandable-content">
-                      <div class="readonly-editor">{{ author.description }}</div>
-                    </div>
-                    <button type="button" class="expandable-toggle mt-1.5 cursor-pointer text-xs font-medium text-primary-text hover:underline"
-                      [attr.aria-expanded]="isExpanded" (click)="isExpanded = !isExpanded">
-                      {{ isExpanded ? t('showLess') : t('showMore') }}
-                    </button>
-                  </div>
-                }
-              </div>
+              }
             </div>
-
-            @if (results.status() === 'success') {
-              <div class="books-section">
-                <app-book-menu
-                  openInNewTab
-                  [books]="results.items()"
-                />
-
-                <h3 class="section-title">{{ t('booksBy', {name: author.name}) }} ({{ results.total() }})</h3>
-                @if (results.items().length === 0) {
-                  <div class="empty-books">
-                    <i class="pi pi-book"></i>
-                    <p>{{ t('noBooksFound') }}</p>
-                  </div>
-                } @else {
-                  <div #gridContent class="virtual-content" [style.height.px]="virtualGrid.virtualizer.getTotalSize()">
-                    @for (virtualItem of virtualGrid.virtualizer.getVirtualItems(); track virtualItem.key) {
-                      @if (results.items()[virtualItem.index]; as book) {
-                        <div
-                          class="virtual-cell"
-                          [style.width.px]="virtualGrid.itemWidth()"
-                          [style.height.px]="virtualItem.size"
-                          [style.transform]="virtualGrid.itemTransform(virtualItem)">
-                          <app-book-card
-                            [book]="book"
-                            [showFormatPill]="true"
-                            [detailMode]="'link'"
-                            (action)="bookNavigation.readBook(book)"
-                            [menuOpen]="menuOpenBookId() === book.id"
-                            (menuRequested)="bookMenu()?.openFor(book, $event)"
-                          />
-                        </div>
-                      }
-                    }
-                  </div>
+            <div class="author-info">
+              <div class="author-title-row">
+                <h2 class="author-title">{{ author.name }}</h2>
+                @if (author.asin) {
+                  <a [href]="'https://www.amazon.com/stores/author/' + author.asin + '/about'"
+                     target="_blank"
+                     rel="noopener noreferrer"
+                     class="asin-link">
+                    <p-tag [value]="'ASIN: ' + author.asin" severity="info" />
+                  </a>
+                  <a [href]="'https://www.audible.com/author/' + author.asin"
+                     target="_blank"
+                     rel="noopener noreferrer"
+                     class="asin-link">
+                    <p-tag value="Audible" severity="warn" />
+                  </a>
+                }
+                @if (canEditMetadata) {
+                  <p-button
+                    [icon]="authorQuickMatch.isPending() ? 'pi pi-spin pi-spinner' : 'pi pi-bolt'"
+                    [outlined]="true"
+                    severity="warn"
+                    size="small"
+                    [disabled]="authorQuickMatch.isPending()"
+                    (onClick)="quickMatch()"
+                    [pTooltip]="t('quickMatchTooltip')"
+                    tooltipPosition="top" />
                 }
               </div>
-            }
-          </p-tabpanel>
 
-          @if (canEditMetadata) {
-            <p-tabpanel value="edit">
-              <app-author-editor
-                [authorId]="author.id"
-                [author]="author"
-                [photoTimestamp]="photoTimestamp()"
-                (authorUpdated)="onAuthorUpdated()" />
-            </p-tabpanel>
-            <p-tabpanel value="match">
-              <app-author-match
-                [authorId]="author.id"
-                [authorName]="author.name"
-                (authorMatched)="onAuthorUpdated()" />
-            </p-tabpanel>
-          }
-        </p-tabpanels>
-      </p-tabs>
+              @if (author.description) {
+                <div class="description-box expandable">
+                  <div [class.line-clamp-5]="!isExpanded"
+                    class="expandable-content">
+                    <div class="readonly-editor">{{ author.description }}</div>
+                  </div>
+                  <button type="button" class="expandable-toggle mt-1.5 cursor-pointer text-xs font-medium text-primary-text hover:underline"
+                    [attr.aria-expanded]="isExpanded" (click)="isExpanded = !isExpanded">
+                    {{ isExpanded ? t('showLess') : t('showMore') }}
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+
+          <h3 class="section-title">{{ t('booksBy', {name: author.name}) }} @if (results.total() !== null) {({{ results.total() }})}</h3>
+          <app-book-grid
+            openInNewTab
+            [results]="results"
+            [emptyMessage]="t('noBooksFound')" />
+        }
+      </ng-template>
     </div>
-  }
+
+    @if (canEditMetadata) {
+      <div appTabPanel="edit" class="flex flex-1 flex-col" [preserveContent]="true">
+        <ng-template appTabContent>
+          @if (authorQuery.data(); as author) {
+            <app-author-editor
+              [authorId]="author.id"
+              [author]="author"
+              [photoTimestamp]="photoTimestamp()"
+              (authorUpdated)="onAuthorUpdated()" />
+          }
+        </ng-template>
+      </div>
+      <div appTabPanel="match" class="pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-8" [preserveContent]="true">
+        <ng-template appTabContent>
+          @if (authorQuery.data(); as author) {
+            <app-author-match
+              [authorId]="author.id"
+              [authorName]="author.name"
+              (authorMatched)="onAuthorUpdated()" />
+          }
+        </ng-template>
+      </div>
+    }
+</div>
 </ng-container>

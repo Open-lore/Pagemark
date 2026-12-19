@@ -61,7 +61,8 @@
           [initialErrorMessage]="messages().loadError | transloco"
           [nextPageErrorMessage]="messages().pageError | transloco"
           (retryInitial)="page().results.retryInitial()"
-          (retryNextPage)="page().results.retryNextPage()">
+          (retryNextPage)="page().results.retryNextPage()"
+          (renderedRange)="page().results.onRenderedRange($event)">
           <ng-template [appBrowseGridItemOf]="itemDef().items()" let-item let-index="index">
             <ng-container *ngTemplateOutlet="itemDef().templateRef; context: {$implicit: item, index}" />
           </ng-template>

@@ -116,6 +116,7 @@
 }
 
 @utility expandable {
+  position: relative;
   timeline-scope: --expandable;
 }
 

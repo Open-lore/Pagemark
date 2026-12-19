@@ -4,9 +4,11 @@ import {
   ElementRef,
   computed,
   contentChild,
+  effect,
   inject,
   input,
   output,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {TranslocoPipe} from '@jsverse/transloco';
@@ -16,7 +18,7 @@ import {LayoutService} from '../../layout/layout.service';
 import {AppButtonComponent} from '../../ui/button/app-button.component';
 import {type GridDensityGrid} from '../../util/grid-density.util';
 import {type VirtualGridScrollMode} from '../../util/virtual-grid.util';
-import {type BrowseStatus} from '../results';
+import {type BrowseRenderedRange, type BrowseStatus} from '../results';
 import {createBrowseSkeletonDelay} from '../skeleton-delay';
 import {BrowseGridViewportComponent} from './grid-viewport.component';
 import {BrowseEmptyDef, BrowseGridItemDef, BrowseGridSkeletonDef} from './grid.directives';
@@ -28,10 +30,10 @@ type BrowseGridViewState = 'idle' | 'skeleton' | 'empty' | 'initial-error' | 'gr
   imports: [AppButtonComponent, NgTemplateOutlet, TranslocoPipe, BrowseGridViewportComponent],
   host: {
     class: 'block min-w-0',
-    '[class.min-h-0]': "scrollMode() === 'element'",
-    '[class.flex-1]': "scrollMode() === 'element'",
-    '[class.overflow-y-auto]': "scrollMode() === 'element'",
-    '[class.overscroll-y-contain]': "scrollMode() === 'element'",
+    '[class.min-h-0]': 'ownsScroll()',
+    '[class.flex-1]': 'ownsScroll()',
+    '[class.overflow-y-auto]': 'ownsScroll()',
+    '[class.overscroll-y-contain]': 'ownsScroll()',
   },
   template: `
     @if (viewState() === 'empty') {
@@ -54,7 +56,7 @@ type BrowseGridViewState = 'idle' | 'skeleton' | 'empty' | 'initial-error' | 'gr
       <ng-template #viewport let-scrollMode="scrollMode">
         <app-browse-grid-viewport
           [scrollMode]="scrollMode"
-          [scrollHost]="hostRef"
+          [scrollHost]="scrollHost()"
           [items]="items()"
           [itemKey]="itemKey()"
           [hasNextPage]="hasNextPage()"
@@ -99,8 +101,9 @@ export class BrowseGridComponent<T> {
   readonly estimateItemHeight = input.required<(itemWidth: number) => number>();
   readonly initialErrorMessage = input.required<string>();
   readonly nextPageErrorMessage = input.required<string>();
+  readonly scrollContainer = input<HTMLElement>();
 
-  readonly renderedRange = computed(() => this.viewport()?.renderedRange() ?? null);
+  readonly renderedRange = output<BrowseRenderedRange>();
   readonly retryInitial = output<void>();
   readonly retryNextPage = output<void>();
 
@@ -111,6 +114,11 @@ export class BrowseGridComponent<T> {
   private readonly viewport = viewChild(BrowseGridViewportComponent);
 
   protected readonly scrollMode = computed<VirtualGridScrollMode>(() => this.layout.isDesktop() ? 'element' : 'window');
+  protected readonly ownsScroll = computed(() => this.scrollMode() === 'element' && !this.scrollContainer());
+  protected readonly scrollHost = computed(() => {
+    const container = this.scrollContainer();
+    return container ? new ElementRef(container) : this.hostRef;
+  });
   private readonly hasLoadedItems = computed(() => this.items().length > 0);
   private readonly skeletonVisible = createBrowseSkeletonDelay(this.status, this.hasLoadedItems);
 
@@ -127,6 +135,15 @@ export class BrowseGridComponent<T> {
         return this.skeletonVisible() ? 'skeleton' : 'idle';
     }
   });
+
+  constructor() {
+    effect(() => {
+      const range = this.viewport()?.renderedRange();
+      if (range) {
+        untracked(() => this.renderedRange.emit(range));
+      }
+    });
+  }
 
   densityGrid(): GridDensityGrid | null {
     return this.viewport()?.densityGrid() ?? null;

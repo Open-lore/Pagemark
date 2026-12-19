@@ -2079,7 +2079,6 @@
   "metadata": {
     "center": {
       "title": "Book Details",
-      "description": "View and edit book metadata",
       "tabView": "Book Details",
       "tabEdit": "Edit Metadata",
       "tabSearch": "Search Metadata",

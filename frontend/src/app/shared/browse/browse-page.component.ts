@@ -8,7 +8,6 @@ import {
   inject,
   input,
   TemplateRef,
-  untracked,
   viewChild,
 } from '@angular/core';
 import {TranslocoPipe} from '@jsverse/transloco';
@@ -162,13 +161,6 @@ export class BrowsePageComponent<Item extends {id: number}, FacetKey extends str
         scrollToTop: () => this.grid()?.scrollToTop(),
         densityGrid: () => this.grid()?.densityGrid() ?? null,
       }));
-    });
-
-    effect(() => {
-      const range = this.grid()?.renderedRange();
-      if (range) {
-        untracked(() => this.page().results.onRenderedRange(range));
-      }
     });
 
     effect(() => {

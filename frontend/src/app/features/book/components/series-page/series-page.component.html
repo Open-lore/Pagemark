@@ -1,405 +1,376 @@
 <ng-container *transloco="let t; prefix: 'book.seriesPage'">
-@if (isBooksLoading()) {
-  <div class="loading-state">
-    <p-progressSpinner strokeWidth="4" fill="transparent" animationDuration=".8s" />
-    <p style="color: var(--primary-color);">
-      {{ t('loadingSeriesDetails') }}
-    </p>
-  </div>
-} @else {
+<div appTabs class="app-page">
+  <app-page-header [pageHeader]="pageHeader()" titleInTrail (tabChange)="tab.select($event)" />
+
+  @if (isBooksLoading()) {
+    <div class="loading-state">
+      <p-progressSpinner strokeWidth="4" fill="transparent" animationDuration=".8s" />
+      <p style="color: var(--primary-color);">
+        {{ t('loadingSeriesDetails') }}
+      </p>
+    </div>
+  }
+
   @let books = filteredBooks();
-  <app-book-menu [books]="seriesBooks.items()" />
-  <div class="series-wrapper">
-    <p-tabs [value]="tab" lazy="true" scrollable>
-      <p-tablist>
-        <p-tab value="view">
-          <i [class]="'pi pi-crown'"></i>
-          {{ t('seriesDetailsTab') }}
-        </p-tab>
-        <p-tab value="list">
-          <i [class]="'pi pi-list'"></i>
-          {{ t('bookListTab') }}
-        </p-tab>
-      </p-tablist>
-      <p-tabpanels class="tabpanels-responsive virtual-scroller">
-        <p-tabpanel value="view">
+  <div appTabPanel="view">
+      <ng-template appTabContent>
+        @if (!isBooksLoading()) {
+          @if (books.length > 0) {
+            <div class="series-details">
 
-          @if (books[0]; as firstBook) {
-            <div class="series-main">
-              <div #seriesDetails class="series-details">
+              <!-- HERO: Cover + Identity info -->
+              <div class="series-hero">
+                @if (coverBook(); as coverBook) {
+                  <div class="hero-cover-section">
+                    <app-cover
+                      class="hero-cover-img"
+                      [src]="getBookCoverUrl(coverBook)"
+                      [title]="coverBook.metadata?.title"
+                      [authors]="coverBook.metadata?.authors ?? []"
+                      size="lg"
+                      [alt]="coverBook.metadata?.title ?? ''"
+                      loading="lazy" />
+                  </div>
+                }
 
-                <!-- HERO: Cover + Identity info -->
-                <div class="series-hero">
-                  @if (coverBook(); as coverBook) {
-                    <div class="hero-cover-section">
-                      <app-cover
-                        class="hero-cover-img"
-                        [src]="getBookCoverUrl(coverBook)"
-                        [title]="coverBook.metadata?.title"
-                        [authors]="coverBook.metadata?.authors ?? []"
-                        size="lg"
-                        [alt]="coverBook.metadata?.title ?? ''"
-                        loading="lazy" />
-                    </div>
-                  }
+                <div class="hero-info">
+                  <h2 class="series-title">{{ seriesTitle() }}</h2>
 
-                  <div class="hero-info">
-                    <h2 class="series-title">{{ seriesTitle() }}</h2>
-
-                    @if (allAuthors(); as authors) {
-                      <p class="series-authors">
-                        @for (author of authors; track $index; let isLast = $last) {
-                          <a
-                            class="author-link"
-                            role="button"
-                            tabindex="0"
-                            (click)="goToAuthorBooks(author)"
-                            (keydown.enter)="goToAuthorBooks(author)">{{ author }}</a>
-                          @if (!isLast) {<span>, </span>}
-                        }
-                      </p>
-                    }
-
-                    @if (allCategories(); as categories) {
-                      @if (categories.length) {
-                        <div class="categories-list">
-                          @for (category of categoriesExpanded() ? categories : categories.slice(0, tagLimit); track category) {
-                            <a
-                              class="category-link"
-                              role="button"
-                              tabindex="0"
-                              (click)="goToCategory(category)"
-                              (keydown.enter)="goToCategory(category)">
-                              <app-tag color="red" size="xs"><span class="whitespace-normal">{{ category }}</span></app-tag>
-                            </a>
-                          }
-                          @if (categories.length > tagLimit) {
-                            <app-button
-                              class="flex h-[22px] shrink-0"
-                              variant="ghost"
-                              size="sm"
-                              styleClass="h-[22px] px-2 pointer-coarse:h-[22px] pointer-coarse:before:absolute pointer-coarse:before:-inset-1.5 pointer-coarse:before:content-['']"
-                              [label]="categoriesExpanded() ? t('showLess') : t('showMoreCount', {count: categories.length - tagLimit})"
-                              [ariaExpanded]="categoriesExpanded()"
-                              (clicked)="categoriesExpanded.update(expanded => !expanded)" />
-                          }
-                        </div>
-                      }
-                    }
-
-                    <div class="metadata-cards">
-                      @if (allPublishers(); as publishers) {
-                        @if (publishers.length) {
-                          <span
-                            class="meta-card meta-card-publisher"
-                            role="button"
-                            tabindex="0"
-                            (click)="goToPublisher(publishers[0])"
-                            (keydown.enter)="goToPublisher(publishers[0])">
-                            <i class="pi pi-building"></i>
-                            @for (pub of publishers; track pub; let isLast = $last) {
-                              {{ pub }}{{ isLast ? '' : ', ' }}
-                            }
-                          </span>
-                        }
-                      }
-                      <span class="meta-card meta-card-books">
-                        <i class="pi pi-book"></i>
-                        {{ books.length }} {{ books.length === 1 ? t('book') : t('books') }}
-                      </span>
-                      @if (yearsRange(); as years) {
-                        <span class="meta-card meta-card-years">
-                          <i class="pi pi-calendar"></i>
-                          {{ years }}
-                        </span>
-                      }
-                      @if (seriesStats(); as stats) {
-                        @if (stats.totalPages > 0) {
-                          <span class="meta-card meta-card-pages">
-                            <i class="pi pi-file"></i>
-                            {{ stats.totalPages | number }} {{ t('stats.totalPages') }}
-                          </span>
-                        }
-                        @if (stats.formatCounts.size > 0) {
-                          <span class="meta-card meta-card-format">
-                            <i class="pi pi-tag"></i>
-                            @for (entry of stats.formatCounts | keyvalue; track entry.key) {
-                              {{ entry.key }}{{ $last ? '' : ', ' }}
-                            }
-                          </span>
-                        }
-                        @if (stats.totalAudioDurationSeconds > 0) {
-                          <span class="meta-card meta-card-audio">
-                            <i class="pi pi-headphones"></i>
-                            {{ formatDuration(stats.totalAudioDurationSeconds) }}
-                          </span>
-                        }
-                      }
-                      @if (allLanguages(); as languages) {
-                        @if (languages.length) {
-                          <span class="meta-card meta-card-language">
-                            <i class="pi pi-globe"></i>
-                            {{ languages.join(', ') }}
-                          </span>
-                        }
-                      }
-                      @if (seriesCompletion(); as completion) {
-                        <span class="meta-card meta-card-owned">
-                          <i class="pi pi-check-circle"></i>
-                          {{ completion.owned }}/{{ completion.total }} {{ t('stats.owned') }}
-                        </span>
-                      }
-                    </div>
-
-                    <!-- Ratings -->
-                    @if (seriesStats(); as stats) {
-                      @if ((stats.avgPersonalRating !== null && stats.avgPersonalRating !== undefined) || (stats.avgGoodreads !== null && stats.avgGoodreads !== undefined) || (stats.avgAmazon !== null && stats.avgAmazon !== undefined) || (stats.avgHardcover !== null && stats.avgHardcover !== undefined)) {
-                        <div class="ratings-row">
-                          @if (stats.avgPersonalRating !== null && stats.avgPersonalRating !== undefined) {
-                            <div class="rating-chip">
-                              <i class="pi pi-star-fill rating-icon personal"></i>
-                              <span class="rating-value">{{ stats.avgPersonalRating | number:'1.1-1' }}/10</span>
-                              <span class="rating-label">{{ t('stats.avgPersonalRating') }}</span>
-                            </div>
-                          }
-                          @if (stats.avgGoodreads !== null && stats.avgGoodreads !== undefined) {
-                            <div class="rating-chip">
-                              <i class="pi pi-star-fill rating-icon goodreads"></i>
-                              <span class="rating-value">{{ getRatingPercent(stats.avgGoodreads) }}%</span>
-                              <span class="rating-label">{{ t('stats.avgGoodreads') }}</span>
-                            </div>
-                          }
-                          @if (stats.avgAmazon !== null && stats.avgAmazon !== undefined) {
-                            <div class="rating-chip">
-                              <i class="pi pi-star-fill rating-icon amazon"></i>
-                              <span class="rating-value">{{ getRatingPercent(stats.avgAmazon) }}%</span>
-                              <span class="rating-label">{{ t('stats.avgAmazon') }}</span>
-                            </div>
-                          }
-                          @if (stats.avgHardcover !== null && stats.avgHardcover !== undefined) {
-                            <div class="rating-chip">
-                              <i class="pi pi-star-fill rating-icon hardcover"></i>
-                              <span class="rating-value">{{ getRatingPercent(stats.avgHardcover) }}%</span>
-                              <span class="rating-label">{{ t('stats.avgHardcover') }}</span>
-                            </div>
-                          }
-                        </div>
-                      }
-                    }
-
-                    <!-- Next Up + Progress (pushed to bottom, aligned with cover) -->
-                    <div class="hero-status">
-                      @if (nextUp(); as nextUp) {
-                        <div
-                          class="next-up-card"
+                  @if (allAuthors(); as authors) {
+                    <p class="series-authors">
+                      @for (author of authors; track $index; let isLast = $last) {
+                        <a
+                          class="author-link"
                           role="button"
                           tabindex="0"
-                          (click)="readBook(nextUp.book)"
-                          (keydown.enter)="readBook(nextUp.book)">
-                          <app-cover
-                            class="next-up-thumb"
-                            aria-hidden="true"
-                            [src]="nextUp.thumbnailUrl"
-                            [title]="nextUp.book.metadata?.title"
-                            [authors]="nextUp.book.metadata?.authors ?? []"
-                            size="sm"
-                            loading="lazy" />
-                          <div class="next-up-info">
-                            <span class="next-up-label">
-                              <i class="pi pi-bookmark-fill"></i>
-                              {{ nextUp.isReading ? t('continueReading') : t('nextUp') }}
-                            </span>
-                            <span class="next-up-title">{{ nextUp.book.metadata?.title || '' }}</span>
-                            @if (nextUp.isReading && nextUp.progressPercent !== null && nextUp.progressPercent !== undefined) {
-                              <div class="next-up-progress-row">
-                                <p-progressBar
-                                  [value]="nextUp.progressPercent"
-                                  [showValue]="false"
-                                  class="next-up-progress" />
-                                <span class="next-up-percent">{{ nextUp.progressPercent }}%</span>
-                              </div>
-                            }
-                          </div>
-                        </div>
+                          (click)="goToAuthorBooks(author)"
+                          (keydown.enter)="goToAuthorBooks(author)">{{ author }}</a>
+                        @if (!isLast) {<span>, </span>}
                       }
+                    </p>
+                  }
 
-                      @if (readStatusBreakdown(); as segments) {
-                        @if (segments.length) {
-                          <div class="read-progress-card">
-                            <div class="read-progress-section">
-                              <div class="read-progress-bar">
-                                @for (seg of segments; track seg.status) {
-                                  <div class="read-progress-segment"
-                                    [style]="{'width': seg.percent + '%', 'background-color': getStatusColor(seg.status)}"
-                                    [pTooltip]="getStatusLabel(seg.status) + ': ' + seg.count">
-                                  </div>
-                                }
-                              </div>
-                              <div class="read-progress-legend">
-                                @for (seg of segments; track seg.status) {
-                                  <span class="legend-item"
-                                    [style.border-color]="getStatusColor(seg.status)">
-                                    <span class="legend-dot"
-                                      [style.background-color]="getStatusColor(seg.status)"></span>
-                                    {{ getStatusLabel(seg.status) }} ({{ seg.count }})
-                                  </span>
-                                }
-                                @let readProg = seriesReadProgress();
-                                @if (readProg) {
-                                  <span class="read-percent-label">
-                                    {{ t('readPercent', { progress: readProg }) }}
-                                  </span>
-                                }
-                              </div>
-                            </div>
-                          </div>
+                  @if (allCategories(); as categories) {
+                    @if (categories.length) {
+                      <div class="categories-list">
+                        @for (category of categoriesExpanded() ? categories : categories.slice(0, tagLimit); track category) {
+                          <a
+                            class="category-link"
+                            role="button"
+                            tabindex="0"
+                            (click)="goToCategory(category)"
+                            (keydown.enter)="goToCategory(category)">
+                            <app-tag color="red" size="xs"><span class="whitespace-normal">{{ category }}</span></app-tag>
+                          </a>
                         }
-                      }
-                    </div>
-
-                  </div>
-                </div>
-
-                <div class="description-section">
-                  <div class="description-header">
-                    <i class="pi pi-align-left"></i>
-                    <span>{{ t('synopsis') }}</span>
-                  </div>
-                  <div class="description-body expandable">
-                    <div [class.line-clamp-2]="!isExpanded()" class="expandable-content">
-                      <div class="description-html"
-                        [innerHTML]="firstDescription() || t('noDescription')"></div>
-                    </div>
-                    @if (firstDescription()) {
-                      <button type="button" class="expandable-toggle mt-1.5 cursor-pointer text-xs font-medium text-primary-text hover:underline"
-                        [attr.aria-expanded]="isExpanded()" (click)="isExpanded.set(!isExpanded())">
-                        {{ isExpanded() ? t('showLess') : t('showMore') }}
-                      </button>
-                    }
-                  </div>
-                </div>
-
-                <h3 class="section-title">
-                  <i class="pi pi-objects-column"></i>
-                  {{ t('booksInSeries') }}
-                </h3>
-                <div #seriesGridContent class="virtual-content" [style.height.px]="seriesVirtualGrid.virtualizer.getTotalSize()">
-                  @for (virtualItem of seriesVirtualGrid.virtualizer.getVirtualItems(); track virtualItem.key) {
-                    @if (seriesBooks.items()[virtualItem.index]; as book) {
-                      <div
-                        class="virtual-cell"
-                        [style.width.px]="seriesVirtualGrid.itemWidth()"
-                        [style.height.px]="virtualItem.size"
-                        [style.transform]="seriesVirtualGrid.itemTransform(virtualItem)">
-                        <app-book-card
-                          [book]="book"
-                          [showFormatPill]="true"
-                          [detailMode]="'link'"
-                          (action)="readBook(book)"
-                          [menuOpen]="menuOpenBookId() === book.id"
-                          (menuRequested)="bookMenu()?.openFor(book, $event)" />
+                        @if (categories.length > tagLimit) {
+                          <app-button
+                            class="flex h-[22px] shrink-0"
+                            variant="ghost"
+                            size="sm"
+                            styleClass="h-[22px] px-2 pointer-coarse:h-[22px] pointer-coarse:before:absolute pointer-coarse:before:-inset-1.5 pointer-coarse:before:content-['']"
+                            [label]="categoriesExpanded() ? t('showLess') : t('showMoreCount', {count: categories.length - tagLimit})"
+                            [ariaExpanded]="categoriesExpanded()"
+                            (clicked)="categoriesExpanded.update(expanded => !expanded)" />
+                        }
                       </div>
                     }
                   }
-                </div>
 
+                  <div class="metadata-cards">
+                    @if (allPublishers(); as publishers) {
+                      @if (publishers.length) {
+                        <span
+                          class="meta-card meta-card-publisher"
+                          role="button"
+                          tabindex="0"
+                          (click)="goToPublisher(publishers[0])"
+                          (keydown.enter)="goToPublisher(publishers[0])">
+                          <i class="pi pi-building"></i>
+                          @for (pub of publishers; track pub; let isLast = $last) {
+                            {{ pub }}{{ isLast ? '' : ', ' }}
+                          }
+                        </span>
+                      }
+                    }
+                    <span class="meta-card meta-card-books">
+                      <i class="pi pi-book"></i>
+                      {{ books.length }} {{ books.length === 1 ? t('book') : t('books') }}
+                    </span>
+                    @if (yearsRange(); as years) {
+                      <span class="meta-card meta-card-years">
+                        <i class="pi pi-calendar"></i>
+                        {{ years }}
+                      </span>
+                    }
+                    @if (seriesStats(); as stats) {
+                      @if (stats.totalPages > 0) {
+                        <span class="meta-card meta-card-pages">
+                          <i class="pi pi-file"></i>
+                          {{ stats.totalPages | number }} {{ t('stats.totalPages') }}
+                        </span>
+                      }
+                      @if (stats.formatCounts.size > 0) {
+                        <span class="meta-card meta-card-format">
+                          <i class="pi pi-tag"></i>
+                          @for (entry of stats.formatCounts | keyvalue; track entry.key) {
+                            {{ entry.key }}{{ $last ? '' : ', ' }}
+                          }
+                        </span>
+                      }
+                      @if (stats.totalAudioDurationSeconds > 0) {
+                        <span class="meta-card meta-card-audio">
+                          <i class="pi pi-headphones"></i>
+                          {{ formatDuration(stats.totalAudioDurationSeconds) }}
+                        </span>
+                      }
+                    }
+                    @if (allLanguages(); as languages) {
+                      @if (languages.length) {
+                        <span class="meta-card meta-card-language">
+                          <i class="pi pi-globe"></i>
+                          {{ languages.join(', ') }}
+                        </span>
+                      }
+                    }
+                    @if (seriesCompletion(); as completion) {
+                      <span class="meta-card meta-card-owned">
+                        <i class="pi pi-check-circle"></i>
+                        {{ completion.owned }}/{{ completion.total }} {{ t('stats.owned') }}
+                      </span>
+                    }
+                  </div>
+
+                  <!-- Ratings -->
+                  @if (seriesStats(); as stats) {
+                    @if ((stats.avgPersonalRating !== null && stats.avgPersonalRating !== undefined) || (stats.avgGoodreads !== null && stats.avgGoodreads !== undefined) || (stats.avgAmazon !== null && stats.avgAmazon !== undefined) || (stats.avgHardcover !== null && stats.avgHardcover !== undefined)) {
+                      <div class="ratings-row">
+                        @if (stats.avgPersonalRating !== null && stats.avgPersonalRating !== undefined) {
+                          <div class="rating-chip">
+                            <i class="pi pi-star-fill rating-icon personal"></i>
+                            <span class="rating-value">{{ stats.avgPersonalRating | number:'1.1-1' }}/10</span>
+                            <span class="rating-label">{{ t('stats.avgPersonalRating') }}</span>
+                          </div>
+                        }
+                        @if (stats.avgGoodreads !== null && stats.avgGoodreads !== undefined) {
+                          <div class="rating-chip">
+                            <i class="pi pi-star-fill rating-icon goodreads"></i>
+                            <span class="rating-value">{{ getRatingPercent(stats.avgGoodreads) }}%</span>
+                            <span class="rating-label">{{ t('stats.avgGoodreads') }}</span>
+                          </div>
+                        }
+                        @if (stats.avgAmazon !== null && stats.avgAmazon !== undefined) {
+                          <div class="rating-chip">
+                            <i class="pi pi-star-fill rating-icon amazon"></i>
+                            <span class="rating-value">{{ getRatingPercent(stats.avgAmazon) }}%</span>
+                            <span class="rating-label">{{ t('stats.avgAmazon') }}</span>
+                          </div>
+                        }
+                        @if (stats.avgHardcover !== null && stats.avgHardcover !== undefined) {
+                          <div class="rating-chip">
+                            <i class="pi pi-star-fill rating-icon hardcover"></i>
+                            <span class="rating-value">{{ getRatingPercent(stats.avgHardcover) }}%</span>
+                            <span class="rating-label">{{ t('stats.avgHardcover') }}</span>
+                          </div>
+                        }
+                      </div>
+                    }
+                  }
+
+                  <!-- Next Up + Progress (pushed to bottom, aligned with cover) -->
+                  <div class="hero-status">
+                    @if (nextUp(); as nextUp) {
+                      <div
+                        class="next-up-card"
+                        role="button"
+                        tabindex="0"
+                        (click)="readBook(nextUp.book)"
+                        (keydown.enter)="readBook(nextUp.book)">
+                        <app-cover
+                          class="next-up-thumb"
+                          aria-hidden="true"
+                          [src]="nextUp.thumbnailUrl"
+                          [title]="nextUp.book.metadata?.title"
+                          [authors]="nextUp.book.metadata?.authors ?? []"
+                          size="sm"
+                          loading="lazy" />
+                        <div class="next-up-info">
+                          <span class="next-up-label">
+                            <i class="pi pi-bookmark-fill"></i>
+                            {{ nextUp.isReading ? t('continueReading') : t('nextUp') }}
+                          </span>
+                          <span class="next-up-title">{{ nextUp.book.metadata?.title || '' }}</span>
+                          @if (nextUp.isReading && nextUp.progressPercent !== null && nextUp.progressPercent !== undefined) {
+                            <div class="next-up-progress-row">
+                              <p-progressBar
+                                [value]="nextUp.progressPercent"
+                                [showValue]="false"
+                                class="next-up-progress" />
+                              <span class="next-up-percent">{{ nextUp.progressPercent }}%</span>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    }
+
+                    @if (readStatusBreakdown(); as segments) {
+                      @if (segments.length) {
+                        <div class="read-progress-card">
+                          <div class="read-progress-section">
+                            <div class="read-progress-bar">
+                              @for (seg of segments; track seg.status) {
+                                <div class="read-progress-segment"
+                                  [style]="{'width': seg.percent + '%', 'background-color': getStatusColor(seg.status)}"
+                                  [pTooltip]="getStatusLabel(seg.status) + ': ' + seg.count">
+                                </div>
+                              }
+                            </div>
+                            <div class="read-progress-legend">
+                              @for (seg of segments; track seg.status) {
+                                <span class="legend-item"
+                                  [style.border-color]="getStatusColor(seg.status)">
+                                  <span class="legend-dot"
+                                    [style.background-color]="getStatusColor(seg.status)"></span>
+                                  {{ getStatusLabel(seg.status) }} ({{ seg.count }})
+                                </span>
+                              }
+                              @let readProg = seriesReadProgress();
+                              @if (readProg) {
+                                <span class="read-percent-label">
+                                  {{ t('readPercent', { progress: readProg }) }}
+                                </span>
+                              }
+                            </div>
+                          </div>
+                        </div>
+                      }
+                    }
+                  </div>
+
+                </div>
               </div>
 
+              <div class="description-section">
+                <div class="description-header">
+                  <i class="pi pi-align-left"></i>
+                  <span>{{ t('synopsis') }}</span>
+                </div>
+                <div class="description-body expandable">
+                  <div [class.line-clamp-2]="!isExpanded()" class="expandable-content">
+                    <div class="description-html"
+                      [innerHTML]="firstDescription() || t('noDescription')"></div>
+                  </div>
+                  @if (firstDescription()) {
+                    <button type="button" class="expandable-toggle mt-1.5 cursor-pointer text-xs font-medium text-primary-text hover:underline"
+                      [attr.aria-expanded]="isExpanded()" (click)="isExpanded.set(!isExpanded())">
+                      {{ isExpanded() ? t('showLess') : t('showMore') }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <h3 class="section-title">
+                <i class="pi pi-objects-column"></i>
+                {{ t('booksInSeries') }}
+              </h3>
+              <app-book-grid
+                [results]="seriesBooks"
+                [emptyMessage]="t('noBooksFound')" />
             </div>
           } @else {
             <div class="empty-state">{{ t('noBooksFound') }}</div>
           }
+        }
+      </ng-template>
+    </div>
 
-      </p-tabpanel>
-
-      <!-- BOOK LIST TAB -->
-      <p-tabpanel value="list">
-        <div class="book-list-container">
-          @for (book of books; track book.id; let i = $index) {
-            <div class="book-list-card">
-              <div class="list-number-col">
-                <span class="list-series-number">
-                  {{ book.metadata?.seriesNumber !== null && book.metadata?.seriesNumber !== undefined ? '#' + book.metadata?.seriesNumber : '-' }}
-                </span>
-              </div>
-              <app-cover
-                class="list-thumb"
-                aria-hidden="true"
-                [src]="getBookThumbnailUrl(book)"
-                [title]="book.metadata?.title"
-                [authors]="book.metadata?.authors ?? []"
-                size="sm"
-                loading="lazy" />
-              <div class="list-book-info">
-                <span class="list-book-title">{{ book.metadata?.title || '' }}</span>
-                <div class="list-book-meta">
-                  @if (book.metadata?.authors?.length) {
-                    <span class="list-book-authors">{{ book.metadata!.authors!.join(', ') }}</span>
-                  }
-                  @if (book.metadata?.publishedDate; as date) {
-                    <span class="list-meta-dot">·</span>
-                    <span class="list-book-year">{{ date }}</span>
-                  }
-                  @if (book.metadata?.pageCount; as pages) {
-                    <span class="list-meta-dot">·</span>
-                    <span class="list-book-pages">{{ pages }} {{ t('listPages') }}</span>
-                  }
-                </div>
-                @if (getBookProgress(book); as progress) {
-                  <div class="list-progress-row">
-                    <div class="list-progress-bar">
-                      <div class="list-progress-fill" [style.width]="progress + '%'"></div>
-                    </div>
-                    <span class="list-progress-text">{{ progress }}%</span>
-                  </div>
-                }
-                @if (book.personalRating) {
-                  <div class="list-rating-row">
-                    @for (star of [1,2,3,4,5]; track star) {
-                      <i class="pi list-star"
-                        [class]="book.personalRating! >= star * 2 ? 'pi-star-fill' : (book.personalRating! >= star * 2 - 1 ? 'pi-star-half-fill' : 'pi-star')">
-                      </i>
-                    }
-                    <span class="list-rating-value">{{ book.personalRating }}/10</span>
-                  </div>
-                }
-              </div>
-              <div class="list-right-col">
-                <div class="list-badges">
-                  <span class="list-status-badge"
-                    [style.background-color]="getStatusColor(book.readStatus)">
-                    {{ getStatusLabel(book.readStatus) }}
+    <div appTabPanel="list" [preserveContent]="true">
+      <ng-template appTabContent>
+        @if (!isBooksLoading()) {
+          <div class="book-list-container">
+            @for (book of books; track book.id; let i = $index) {
+              <div class="book-list-card">
+                <div class="list-number-col">
+                  <span class="list-series-number">
+                    {{ book.metadata?.seriesNumber !== null && book.metadata?.seriesNumber !== undefined ? '#' + book.metadata?.seriesNumber : '-' }}
                   </span>
-                  @if (book.primaryFile?.bookType; as bookType) {
-                    <span class="list-format-badge"
-                      [style.background-color]="'color-mix(in srgb, var(--book-type-' + bookType.toLowerCase() + '-color) 20%, transparent)'"
-                      [style.border-color]="'var(--book-type-' + bookType.toLowerCase() + '-color)'"
-                      [style.color]="'var(--book-type-' + bookType.toLowerCase() + '-color)'">
-                      {{ bookType }}
-                    </span>
+                </div>
+                <app-cover
+                  class="list-thumb"
+                  aria-hidden="true"
+                  [src]="getBookThumbnailUrl(book)"
+                  [title]="book.metadata?.title"
+                  [authors]="book.metadata?.authors ?? []"
+                  size="sm"
+                  loading="lazy" />
+                <div class="list-book-info">
+                  <span class="list-book-title">{{ book.metadata?.title || '' }}</span>
+                  <div class="list-book-meta">
+                    @if (book.metadata?.authors?.length) {
+                      <span class="list-book-authors">{{ book.metadata!.authors!.join(', ') }}</span>
+                    }
+                    @if (book.metadata?.publishedDate; as date) {
+                      <span class="list-meta-dot">·</span>
+                      <span class="list-book-year">{{ date }}</span>
+                    }
+                    @if (book.metadata?.pageCount; as pages) {
+                      <span class="list-meta-dot">·</span>
+                      <span class="list-book-pages">{{ pages }} {{ t('listPages') }}</span>
+                    }
+                  </div>
+                  @if (getBookProgress(book); as progress) {
+                    <div class="list-progress-row">
+                      <div class="list-progress-bar">
+                        <div class="list-progress-fill" [style.width]="progress + '%'"></div>
+                      </div>
+                      <span class="list-progress-text">{{ progress }}%</span>
+                    </div>
+                  }
+                  @if (book.personalRating) {
+                    <div class="list-rating-row">
+                      @for (star of [1,2,3,4,5]; track star) {
+                        <i class="pi list-star"
+                          [class]="book.personalRating! >= star * 2 ? 'pi-star-fill' : (book.personalRating! >= star * 2 - 1 ? 'pi-star-half-fill' : 'pi-star')">
+                        </i>
+                      }
+                      <span class="list-rating-value">{{ book.personalRating }}/10</span>
+                    </div>
                   }
                 </div>
-                <div class="list-actions">
-                  <button type="button" class="list-action-btn btn-read" (click)="readBook(book); $event.stopPropagation()"
-                    [pTooltip]="t('readButton')" tooltipPosition="top">
-                    <i class="pi pi-book"></i>
-                  </button>
-                  <button type="button" class="list-action-btn btn-details" (click)="viewBookDetails(book.id); $event.stopPropagation()"
-                    [pTooltip]="t('viewDetails')" tooltipPosition="top">
-                    <i class="pi pi-info-circle"></i>
-                  </button>
+                <div class="list-right-col">
+                  <div class="list-badges">
+                    <span class="list-status-badge"
+                      [style.background-color]="getStatusColor(book.readStatus)">
+                      {{ getStatusLabel(book.readStatus) }}
+                    </span>
+                    @if (book.primaryFile?.bookType; as bookType) {
+                      <span class="list-format-badge"
+                        [style.background-color]="'color-mix(in srgb, var(--book-type-' + bookType.toLowerCase() + '-color) 20%, transparent)'"
+                        [style.border-color]="'var(--book-type-' + bookType.toLowerCase() + '-color)'"
+                        [style.color]="'var(--book-type-' + bookType.toLowerCase() + '-color)'">
+                        {{ bookType }}
+                      </span>
+                    }
+                  </div>
+                  <div class="list-actions">
+                    <button type="button" class="list-action-btn btn-read" (click)="readBook(book); $event.stopPropagation()"
+                      [pTooltip]="t('readButton')" tooltipPosition="top">
+                      <i class="pi pi-book"></i>
+                    </button>
+                    <button type="button" class="list-action-btn btn-details" (click)="viewBookDetails(book.id); $event.stopPropagation()"
+                      [pTooltip]="t('viewDetails')" tooltipPosition="top">
+                      <i class="pi pi-info-circle"></i>
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          }
-          @empty {
-            <div class="empty-state">{{ t('noBooksFound') }}</div>
-          }
-        </div>
-      </p-tabpanel>
-
-    </p-tabpanels>
-  </p-tabs>
+            }
+            @empty {
+              <div class="empty-state">{{ t('noBooksFound') }}</div>
+            }
+          </div>
+        }
+      </ng-template>
+    </div>
 </div>
-}
 </ng-container>

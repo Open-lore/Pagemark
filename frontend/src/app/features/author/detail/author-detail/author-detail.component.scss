@@ -1,54 +1,6 @@
-.tabpanels-responsive {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-}
-
-.author-wrapper {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  position: relative;
-}
-
-.author-wrapper > p-tabs {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-
-.author-wrapper > p-tabs > p-tablist {
-  flex: 0 0 auto;
-}
-
-::ng-deep .author-wrapper .p-tabs {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-
-::ng-deep .author-wrapper .p-tabpanel-active {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.loading-state {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 100%;
-  gap: 0.875rem;
-}
-
 .author-header {
   display: flex;
   gap: 1.3125rem;
-  padding: 0.4375rem;
   margin-bottom: 1.3125rem;
 
   @media (width <= 767px) {
@@ -150,14 +102,6 @@
   white-space: pre-wrap;
 }
 
-.books-section {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  padding: 0 0.4375rem;
-}
-
 .section-title {
   font-size: 0.9625rem;
   font-weight: 700;
@@ -165,23 +109,11 @@
   color: var(--color-text);
 }
 
-
-.empty-books {
+.loading-state {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: center;
-  padding: 2.625rem;
-  text-align: center;
-
-  i {
-    font-size: 2.1875rem;
-    color: var(--color-text-secondary);
-    margin-bottom: 0.6563rem;
-  }
-
-  p {
-    color: var(--color-text-secondary);
-    font-size: var(--app-text-base);
-    margin: 0;
-  }
+  height: 100%;
+  gap: 0.875rem;
 }

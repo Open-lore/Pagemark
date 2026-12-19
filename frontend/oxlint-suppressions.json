@@ -522,9 +522,6 @@
     }
   },
   "src/app/features/metadata/component/book-metadata-center/book-metadata-center.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 3
-    },
     "typescript/no-unnecessary-condition": {
       "count": 3
     },
@@ -613,7 +610,7 @@
       "count": 2
     },
     "typescript/no-unnecessary-condition": {
-      "count": 23
+      "count": 22
     },
     "typescript/no-unsafe-assignment": {
       "count": 3

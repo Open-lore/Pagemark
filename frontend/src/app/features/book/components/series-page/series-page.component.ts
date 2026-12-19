@@ -1,19 +1,20 @@
 import {FormsModule} from "@angular/forms";
+import {ProgressSpinner} from "@openng/optimus-ui/progressspinner";
 import {ActivatedRoute, Router} from "@angular/router";
 import {toSignal} from '@angular/core/rxjs-interop';
 import {DecimalPipe, KeyValuePipe} from "@angular/common";
 import {map} from "rxjs/operators";
 import {Book, BookType, computeSeriesReadStatus, ReadStatus} from "../../model/book.model";
 import {BookService} from "../../service/book.service";
-import {Tab, TabList, TabPanel, TabPanels, Tabs} from "@openng/optimus-ui/tabs";
-import {ProgressSpinner} from "@openng/optimus-ui/progressspinner";
 import {ProgressBar} from "@openng/optimus-ui/progressbar";
 import {BookNavigationService, type ReadableBook} from "../../service/book-navigation.service";
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {translateSignal, TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {LucideBookCopy, LucideList} from '@lucide/angular';
 import {Tooltip} from "@openng/optimus-ui/tooltip";
 import {TagComponent} from "../../../../shared/components/tag/tag.component";
 import {AppButtonComponent} from "../../../../shared/ui/button/app-button.component";
-import {ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, inject, signal} from '@angular/core';
+import {PageTitleService} from '../../../../shared/service/page-title.service';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {LanguageResolverService} from '../../../../shared/service/language-resolver.service';
 import {CoverComponent} from '../../../../shared/components/cover/cover.component';
@@ -23,15 +24,15 @@ import {BookQueryService} from '../../data/book-query.service';
 import {type BookPageParams} from '../../data/book-query-params';
 import {type BookSummary} from '../../data/book-response.models';
 import {createBrowseResults} from '../../../../shared/browse/results';
-import {createVirtualGrid} from '../../../../shared/util/virtual-grid.util';
-import {CoverScalePreferenceService} from '../../../../shared/service/cover-scale-preference.service';
-import {BookCardComponent} from '../cards/book-card.component';
-import {bookCardHeightForWidth} from '../cards/book-card.layout';
-import {BookMenuComponent} from '../book-menu/book-menu.component';
+import {BookGridComponent} from '../book-grid/book-grid.component';
 import {BOOK_READ_STATUS_LABEL_KEYS, bookReadStatusLabelKey, CLEAR_BOOK_READ_STATUS} from '../../data/book-values';
+import {AppPageHeaderComponent} from '../../../../shared/layout/page-header/app.page-header.component';
+import {type PageHeader} from '../../../../shared/layout/page-header/page-header.service';
+import {type TabItem} from '../../../../shared/ui/tabs/app-tab-list.component';
+import {AppTabContentDirective, AppTabPanelDirective, AppTabsDirective} from '../../../../shared/ui/tabs/app-tabs.directives';
+import {injectQueryTab} from '../../../../shared/ui/tabs/query-tab';
 
 const SERIES_BOOKS_PAGE_SIZE = 60;
-const SERIES_GRID_GAP = 16;
 
 interface ReadStatusSegment {
   status: ReadStatus;
@@ -73,20 +74,18 @@ interface SeriesStats {
     DecimalPipe,
     KeyValuePipe,
     FormsModule,
-    ProgressSpinner,
     ProgressBar,
-    Tabs,
-    TabList,
-    Tab,
-    TabPanels,
-    TabPanel,
+    ProgressSpinner,
+    AppPageHeaderComponent,
+    AppTabsDirective,
+    AppTabPanelDirective,
+    AppTabContentDirective,
     Tooltip,
     TranslocoDirective,
     TagComponent,
     AppButtonComponent,
     CoverComponent,
-    BookCardComponent,
-    BookMenuComponent,
+    BookGridComponent,
   ],
 })
 export class SeriesPageComponent {
@@ -94,16 +93,15 @@ export class SeriesPageComponent {
   private readonly bookService = inject(BookService);
   private readonly languageResolver = inject(LanguageResolverService);
   private readonly router = inject(Router);
+  private readonly pageTitle = inject(PageTitleService);
   private readonly t = inject(TranslocoService);
   protected urlHelper = inject(UrlHelperService);
   private readonly authorQueries = inject(AuthorQueryService);
   private readonly queryClient = inject(QueryClient);
   private readonly bookNavigation = inject(BookNavigationService);
   private readonly bookQuery = inject(BookQueryService);
-  private readonly coverScale = inject(CoverScalePreferenceService);
 
 
-  tab: string = "view";
   readonly isExpanded = signal(false);
   protected readonly tagLimit = 6;
   protected readonly categoriesExpanded = signal(false);
@@ -141,23 +139,6 @@ export class SeriesPageComponent {
     artworkUrls: () => [],
     scrollToTop: () => undefined,
   });
-  protected readonly bookMenu = viewChild(BookMenuComponent);
-  protected readonly menuOpenBookId = computed(() => this.bookMenu()?.openBookId() ?? null);
-
-  private readonly tabPanels = viewChild<TabPanels, ElementRef<HTMLElement>>(TabPanels, {read: ElementRef});
-  private readonly seriesDetails = viewChild<ElementRef<HTMLElement>>('seriesDetails');
-  private readonly seriesGridContent = viewChild<ElementRef<HTMLElement>>('seriesGridContent');
-  private readonly seriesGridOffset = signal(0);
-  protected readonly seriesVirtualGrid = createVirtualGrid({
-    items: this.seriesBooks.items,
-    itemKey: book => book.id,
-    scrollElement: this.tabPanels,
-    scrollMargin: this.seriesGridOffset,
-    minItemWidth: computed(() => this.coverScale.currentCardSize().width),
-    estimateItemHeight: width => bookCardHeightForWidth(width, {square: false, metaLines: 2}),
-    gap: SERIES_GRID_GAP,
-    fillItemWidth: true,
-  });
 
   readonly coverBook = computed(() => this.filteredBooks()[0] ?? null);
   private readonly firstBookId = computed(() => this.coverBook()?.id ?? null);
@@ -167,6 +148,21 @@ export class SeriesPageComponent {
   }));
 
   readonly seriesTitle = computed(() => this.filteredBooks()[0]?.metadata?.seriesName || this.seriesParam());
+
+  private readonly seriesLabel = translateSignal('layout.menu.series');
+  private readonly detailsTabLabel = translateSignal('book.seriesPage.seriesDetailsTab');
+  private readonly listTabLabel = translateSignal('book.seriesPage.bookListTab');
+  private readonly tabs = computed<TabItem[]>(() => [
+    {id: 'view', label: this.detailsTabLabel(), icon: LucideBookCopy.icon},
+    {id: 'list', label: this.listTabLabel(), icon: LucideList.icon},
+  ]);
+  protected readonly tab = injectQueryTab(() => this.tabs().map(tab => tab.id), 'view');
+  protected readonly pageHeader = computed<PageHeader>(() => ({
+    title: this.seriesTitle(),
+    breadcrumbs: [{label: this.seriesLabel(), commands: ['/series']}],
+    tabs: this.tabs(),
+    selectedTabId: this.tab.active(),
+  }));
 
   readonly yearsRange = computed(() => {
     const years = this.filteredBooks()
@@ -354,28 +350,7 @@ export class SeriesPageComponent {
   });
 
   constructor() {
-    effect(onCleanup => {
-      const scroller = this.tabPanels()?.nativeElement;
-      const details = this.seriesDetails()?.nativeElement;
-      const grid = this.seriesGridContent()?.nativeElement;
-      if (!scroller || !details || !grid) {
-        return;
-      }
-      const observer = new ResizeObserver(() => this.seriesGridOffset.set(Math.round(
-        grid.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
-      )));
-      observer.observe(details);
-      onCleanup(() => observer.disconnect());
-    });
-
-    effect(() => {
-      const virtualItems = this.seriesVirtualGrid.virtualizer.getVirtualItems();
-      const first = virtualItems.at(0);
-      const last = virtualItems.at(-1);
-      if (first && last) {
-        untracked(() => this.seriesBooks.onRenderedRange({start: first.index, end: last.index}));
-      }
-    });
+    effect(() => this.pageTitle.setPageTitle(this.seriesTitle()));
   }
 
   goToAuthorBooks(author: string): void {

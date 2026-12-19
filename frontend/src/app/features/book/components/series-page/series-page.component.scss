@@ -1,44 +1,6 @@
-@use "../../../../../assets/layout/styles/layout/variables";
-
-.tabpanels-responsive {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-}
-
-.series-wrapper {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  position: relative;
-}
-
-.series-wrapper > p-tabs {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-
-.series-wrapper > p-tabs > p-tablist {
-  flex: 0 0 auto;
-}
-
-.series-wrapper > p-tabs > p-tabpanels > p-tabpanel {
-  @media #{variables.$mobile-shell-media-query} {
-    padding-inline: var(--space-4);
-  }
-}
-
-.series-main {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  min-height: 100%;
-}
-
 .series-details {
+  container-type: inline-size;
+
   > * + * {
     margin-top: 0.875rem;
   }
@@ -49,13 +11,11 @@
 .series-hero {
   display: flex;
   gap: 1.3125rem;
-  padding: 0.4375rem;
   align-items: stretch;
 
-  @media #{variables.$mobile-shell-media-query} {
+  @container (inline-size < 36rem) {
     flex-direction: column;
     align-items: stretch;
-    padding-inline: 0;
     text-align: center;
   }
 }
@@ -63,7 +23,7 @@
 .hero-cover-section {
   flex-shrink: 0;
 
-  @media (width <= 767px) {
+  @container (inline-size < 36rem) {
     display: flex;
     justify-content: center;
   }
@@ -75,7 +35,7 @@
   border-radius: 12px;
   box-shadow: 0 6px 24px rgb(0 0 0 / 40%);
 
-  @media (width <= 767px) {
+  @container (inline-size < 36rem) {
     width: 180px;
     height: 270px;
   }
@@ -122,7 +82,7 @@
   gap: 0.35rem;
   margin-top: 0.4375rem;
 
-  @media (width <= 767px) {
+  @container (inline-size < 36rem) {
     justify-content: center;
   }
 }
@@ -136,10 +96,12 @@
   font-size: 0.7438rem;
   font-weight: 600;
   border: 1px solid;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 
   i {
     font-size: 0.7rem;
+    flex-shrink: 0;
   }
 }
 
@@ -197,7 +159,7 @@ $meta-card-colors: (
   flex-wrap: wrap;
   gap: 0.35rem;
 
-  @media (width <= 767px) {
+  @container (inline-size < 36rem) {
     justify-content: center;
   }
 }
@@ -239,7 +201,7 @@ $meta-card-colors: (
   flex-wrap: wrap;
   gap: 0.375rem;
 
-  @media (width <= 767px) {
+  @container (inline-size < 36rem) {
     justify-content: center;
   }
 }
@@ -256,15 +218,10 @@ $meta-card-colors: (
   border: 1px solid var(--color-border);
   border-radius: 0.6563rem;
   overflow: hidden;
-  margin: 0 0.4375rem;
   transition: box-shadow 0.3s ease;
 
   &:hover {
     box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
-  }
-
-  @media #{variables.$mobile-shell-media-query} {
-    margin-inline: 0;
   }
 }
 
@@ -301,14 +258,14 @@ $meta-card-colors: (
 
 .hero-status {
   display: flex;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: stretch;
   gap: 0.6563rem;
   width: 100%;
   margin-top: auto;
 
-  @media (width <= 767px) {
+  @container (inline-size < 36rem) {
     flex-direction: column;
-    align-items: stretch;
     margin-top: 0;
   }
 }
@@ -322,12 +279,11 @@ $meta-card-colors: (
   border-radius: 0.4375rem;
   background: var(--color-card);
   border: 1px solid var(--color-border);
-  flex: 1;
   min-width: 0;
 
-  @media (width >= 768px) {
-    min-width: 14rem;
-    max-width: 19.25rem;
+  @container (inline-size >= 36rem) {
+    flex: 1 1 14rem;
+    max-width: min(19.25rem, 100%);
   }
 }
 
@@ -399,16 +355,16 @@ $meta-card-colors: (
   border: 1px solid var(--color-border);
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
-  flex-shrink: 0;
+  min-width: 0;
 
   &:hover {
     background: var(--color-surface-hover);
     border-color: var(--color-primary-text);
   }
 
-  @media (width >= 768px) {
-    min-width: 14rem;
-    max-width: 19.25rem;
+  @container (inline-size >= 36rem) {
+    flex: 1 1 14rem;
+    max-width: min(19.25rem, 100%);
   }
 }
 
@@ -482,7 +438,7 @@ $meta-card-colors: (
   display: flex;
   align-items: center;
   gap: 0.4375rem;
-  padding: 0.6563rem 0.4375rem 0;
+  padding: 0.6563rem 0 0;
   border-top: 1px solid var(--color-border);
 
   i {
@@ -497,8 +453,6 @@ $meta-card-colors: (
   display: flex;
   flex-direction: column;
   gap: 0.4375rem;
-  padding: 0.4375rem;
-  min-height: 100%;
 }
 
 .book-list-card {
@@ -737,8 +691,6 @@ $list-action-btn-colors: (
   padding: 1.75rem;
   color: var(--color-text-secondary);
 }
-
-// ── Loading ──
 
 .loading-state {
   display: flex;

@@ -189,6 +189,6 @@
   --p-progressbar-border-radius: 0 !important;
 }
 
-.book-details-dialog .p-dialog-header {
-  padding: 0.875rem 1.0938rem !important;
+.book-details-dialog.p-dialog {
+  background: var(--color-page);
 }

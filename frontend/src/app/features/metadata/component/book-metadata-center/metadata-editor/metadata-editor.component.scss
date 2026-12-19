@@ -59,19 +59,21 @@ label {
 }
 
 :host {
-  display: block;
-  height: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
 }
 
 .metadata-form {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  height: 100%;
+  width: 100%;
+  min-width: 0;
   animation: fadeIn 0.3s ease-in;
-
-  @media (width >= 768px) {
-    min-width: 52.5rem;
-  }
 }
 
 .loading-overlay {
@@ -93,12 +95,6 @@ label {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
-  overflow: auto;
-  min-height: 0;
-
-  @media (width >= 768px) {
-    padding: 0.4375rem;
-  }
 }
 
 .main-section {
@@ -108,7 +104,7 @@ label {
   gap: 0.875rem;
   margin-bottom: 0.875rem;
 
-  @media (width >= 768px) {
+  @container (inline-size >= 56rem) {
     flex-direction: row;
   }
 }
@@ -124,7 +120,7 @@ label {
     flex-direction: row;
     gap: 0.875rem;
 
-    @media (width <= 767px) {
+    @container (inline-size < 42rem) {
       flex-direction: column;
       align-items: center;
     }
@@ -188,8 +184,9 @@ label {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
+  min-width: 0;
 
-  @media (width >= 768px) {
+  @container (inline-size >= 56rem) {
     padding-left: 0.4375rem;
   }
 }
@@ -202,7 +199,7 @@ label {
   margin-top: 0.4375rem;
   padding-bottom: 0.2188rem;
 
-  @media (width >= 768px) {
+  @container (inline-size >= 42rem) {
     flex-direction: row;
   }
 }
@@ -211,6 +208,7 @@ label {
   display: flex;
   flex-direction: column;
   gap: 0.2188rem;
+  min-width: 0;
 
   label {
     font-size: var(--app-text-sm);
@@ -218,28 +216,26 @@ label {
 }
 
 .title-field {
-  @media (width >= 768px) {
-    flex-basis: 45%;
-    flex-shrink: 0;
+  @container (inline-size >= 42rem) {
+    flex: 1 1 45%;
   }
 }
 
 .subtitle-field {
-  @media (width >= 768px) {
-    flex-basis: 40%;
+  @container (inline-size >= 42rem) {
+    flex: 1 1 35%;
   }
 }
 
 .language-field {
-  @media (width >= 768px) {
-    width: 9.625rem;
+  @container (inline-size >= 42rem) {
+    flex: 0 1 9.625rem;
   }
 }
 
 .authors-field {
-  @media (width >= 768px) {
-    flex-basis: 45%;
-    flex-shrink: 0;
+  @container (inline-size >= 42rem) {
+    flex: 1 1 45%;
   }
 }
 
@@ -267,6 +263,8 @@ label {
     padding: 0.2188rem;
     box-shadow: none !important;
     outline: none !important;
+    min-width: 0;
+    width: 100%;
   }
 }
 
@@ -320,14 +318,14 @@ label {
 }
 
 .publisher-field {
-  @media (width >= 768px) {
-    flex-basis: 35%;
+  @container (inline-size >= 42rem) {
+    flex: 1 1 35%;
   }
 }
 
 .date-field {
-  @media (width >= 768px) {
-    flex-basis: 20%;
+  @container (inline-size >= 42rem) {
+    flex: 1 1 20%;
 
     p-datepicker {
       width: 100%;
@@ -343,21 +341,21 @@ label {
 .half-width {
   width: 100%;
 
-  @media (width >= 768px) {
-    flex: 1;
+  @container (inline-size >= 42rem) {
+    flex: 1 1 0;
   }
 }
 
 .series-name-field {
-  @media (width >= 768px) {
-    flex: 4.75;
+  @container (inline-size >= 42rem) {
+    flex: 4.75 1 0;
     min-width: 0;
   }
 }
 
 .small-field {
-  @media (width >= 768px) {
-    flex: 1;
+  @container (inline-size >= 42rem) {
+    flex: 1 1 0;
     min-width: 0;
   }
 }
@@ -433,7 +431,7 @@ label {
   gap: 0.875rem;
   margin-bottom: 0.875rem;
 
-  @media (width <= 767px) {
+  @container (inline-size < 42rem) {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -444,7 +442,7 @@ label {
   gap: 0.875rem;
   margin-bottom: 0.875rem;
 
-  @media (width <= 767px) {
+  @container (inline-size < 42rem) {
     grid-template-columns: 1fr;
   }
 }
@@ -458,7 +456,7 @@ label {
   margin-top: 0.875rem;
   margin-bottom: 0.875rem;
 
-  @media (width >= 768px) {
+  @container (inline-size >= 42rem) {
     flex-direction: row;
   }
 }
@@ -481,16 +479,20 @@ label {
 
 .field-with-lock {
   display: flex;
+  min-width: 0;
 
   input,
   p-autocomplete,
   p-datepicker,
   p-select {
     width: 100%;
+    min-width: 0;
   }
 }
 
 .autocomplete-wrapper {
+  flex: 1;
+  min-width: 0;
   width: 100%;
 
   p-autocomplete {
@@ -499,7 +501,12 @@ label {
 }
 
 .form-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
   margin-top: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-page);
 }
 
 .footer-actions {
@@ -510,24 +517,26 @@ label {
   padding-top: 0.875rem;
   z-index: 10;
 
-  @media (width >= 768px) {
+  @container (inline-size >= 45rem) {
     padding: 0.875rem;
   }
 }
 
 .desktop-actions {
   display: none;
+  flex-wrap: wrap;
   justify-content: space-between;
   width: 100%;
   gap: 0.875rem;
 
-  @media (width >= 640px) {
+  @container (inline-size >= 45rem) {
     display: flex;
   }
 }
 
 .actions-right {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.875rem;
   align-items: center;
   margin-left: auto;
@@ -539,7 +548,7 @@ label {
   width: 100%;
   flex-wrap: wrap;
 
-  @media (width >= 640px) {
+  @container (inline-size >= 45rem) {
     display: none;
   }
 }
