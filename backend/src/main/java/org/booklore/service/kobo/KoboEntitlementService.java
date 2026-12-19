@@ -27,8 +27,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -41,6 +43,8 @@ public class KoboEntitlementService {
 
     private static final int MAX_MAGIC_SHELF_BOOKS_FOR_KOBO = 250;
     private static final Pattern NON_ALPHANUMERIC_LOWERCASE_PATTERN = Pattern.compile("[^a-z0-9]");
+    private static final DateTimeFormatter KOBO_TIMESTAMP_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSSS'Z'").withZone(ZoneOffset.UTC);
     private final KoboUrlBuilder koboUrlBuilder;
     private final BookAccessService bookAccessService;
     private final BookQueryService bookQueryService;
@@ -219,23 +223,40 @@ public class KoboEntitlementService {
 
     private ChangedReadingState buildChangedReadingState(UserBookProgressEntity progress,
                                                          UserBookFileProgressEntity fileProgress,
-                                                         String timestamp,
+                                                         String fallbackTimestamp,
                                                          OffsetDateTime now,
                                                          Map<Long, KoboSpanPositionMap> preloadedMaps) {
         String entitlementId = String.valueOf(progress.getBook().getId());
 
+        OffsetDateTime bookmarkFallbackTime = progress.getReadStatusModifiedTime() != null
+                ? progress.getReadStatusModifiedTime().atOffset(ZoneOffset.UTC)
+                : now;
+
         KoboReadingState.CurrentBookmark bookmark = (progress.getKoboProgressPercent() != null || (progress.getEpubProgressPercent() != null))
-                ? readingStateBuilder.buildBookmarkFromProgress(progress, fileProgress, now, preloadedMaps)
-                : readingStateBuilder.buildEmptyBookmark(now);
+                ? readingStateBuilder.buildBookmarkFromProgress(progress, fileProgress, bookmarkFallbackTime, preloadedMaps)
+                : readingStateBuilder.buildEmptyBookmark(bookmarkFallbackTime);
+
+        Instant progressInstant = resolveProgressTimestamp(progress, bookmark);
+        Instant statusInstant = progress.getReadStatusModifiedTime() != null
+                ? progress.getReadStatusModifiedTime()
+                : progressInstant;
+        Instant stateInstant = maxInstant(progressInstant, statusInstant);
+
+        String stateTimestamp = stateInstant != null ? formatTimestamp(stateInstant) : fallbackTimestamp;
+        String statusTimestamp = statusInstant != null ? formatTimestamp(statusInstant) : stateTimestamp;
+        String statisticsTimestamp = progressInstant != null ? formatTimestamp(progressInstant) : stateTimestamp;
+        String createdTimestamp = progress.getBook().getAddedOn() != null
+                ? formatTimestamp(progress.getBook().getAddedOn())
+                : stateTimestamp;
 
         KoboReadingState readingState = KoboReadingState.builder()
                 .entitlementId(entitlementId)
-                .created(timestamp)
-                .lastModified(timestamp)
-                .priorityTimestamp(timestamp)
-                .statusInfo(readingStateBuilder.buildStatusInfoFromProgress(progress, timestamp))
+                .created(createdTimestamp)
+                .lastModified(stateTimestamp)
+                .priorityTimestamp(stateTimestamp)
+                .statusInfo(readingStateBuilder.buildStatusInfoFromProgress(progress, statusTimestamp))
                 .currentBookmark(bookmark)
-                .statistics(KoboReadingState.Statistics.builder().lastModified(timestamp).build())
+                .statistics(KoboReadingState.Statistics.builder().lastModified(statisticsTimestamp).build())
                 .build();
 
         return ChangedReadingState.builder()
@@ -243,6 +264,47 @@ public class KoboEntitlementService {
                         .readingState(readingState)
                         .build())
                 .build();
+    }
+
+    private Instant resolveProgressTimestamp(UserBookProgressEntity progress, KoboReadingState.CurrentBookmark bookmark) {
+        if (bookmark != null && bookmark.getLastModified() != null && !bookmark.getLastModified().isBlank()) {
+            Instant parsed = parseTimestamp(bookmark.getLastModified());
+            if (parsed != null) {
+                return parsed;
+            }
+        }
+        if (readingStateBuilder.shouldUseWebReaderProgress(progress)) {
+            return progress.getLastReadTime();
+        }
+        return progress.getKoboProgressReceivedTime() != null
+                ? progress.getKoboProgressReceivedTime()
+                : progress.getLastReadTime();
+    }
+
+    private Instant parseTimestamp(String value) {
+        try {
+            return Instant.parse(value.trim());
+        } catch (Exception _) {
+            try {
+                return OffsetDateTime.parse(value.trim()).toInstant();
+            } catch (Exception _) {
+                return null;
+            }
+        }
+    }
+
+    private Instant maxInstant(Instant first, Instant second) {
+        if (first == null) {
+            return second;
+        }
+        if (second == null) {
+            return first;
+        }
+        return first.isAfter(second) ? first : second;
+    }
+
+    private String formatTimestamp(Instant instant) {
+        return KOBO_TIMESTAMP_FORMAT.format(instant);
     }
 
     private KoboReadingState getReadingStateForBook(BookEntity book) {

@@ -69,6 +69,34 @@ public interface UserBookProgressRepository extends JpaRepository<UserBookProgre
             @Param("snapshotId") String snapshotId
     );
 
+    @Modifying
+    @Query("""
+        UPDATE UserBookProgressEntity ubp
+        SET ubp.koboStatusSentTime = :sentTime
+        WHERE ubp.id = :id
+          AND ((:observedReadStatus IS NULL AND ubp.readStatus IS NULL) OR ubp.readStatus = :observedReadStatus)
+          AND ubp.readStatusModifiedTime <= :observedModifiedTime
+          AND (ubp.koboStatusSentTime IS NULL OR ubp.koboStatusSentTime < :sentTime)
+    """)
+    int updateKoboStatusSentTime(
+            @Param("id") Long id,
+            @Param("observedReadStatus") ReadStatus observedReadStatus,
+            @Param("observedModifiedTime") Instant observedModifiedTime,
+            @Param("sentTime") Instant sentTime
+    );
+
+    @Modifying
+    @Query("""
+        UPDATE UserBookProgressEntity ubp
+        SET ubp.koboProgressSentTime = :sentTime
+        WHERE ubp.id = :id
+          AND (ubp.koboProgressSentTime IS NULL OR ubp.koboProgressSentTime < :sentTime)
+    """)
+    int updateKoboProgressSentTime(
+            @Param("id") Long id,
+            @Param("sentTime") Instant sentTime
+    );
+
     @Query("""
             SELECT
                 YEAR(COALESCE(ubp.dateFinished, ubp.readStatusModifiedTime, ubp.lastReadTime)) as year,

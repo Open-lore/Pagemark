@@ -1,11 +1,21 @@
 package org.booklore.service.kobo;
 
+import org.booklore.model.dto.BookLoreUser;
+import org.booklore.model.dto.BookloreSyncToken;
 import org.booklore.model.dto.KoboSyncSettings;
+import org.booklore.model.dto.kobo.ChangedReadingState;
+import org.booklore.model.dto.kobo.Entitlement;
+import org.booklore.model.dto.settings.AppSettings;
+import org.booklore.model.dto.settings.KoboSettings;
+import org.booklore.model.entity.KoboLibrarySnapshotEntity;
 import org.booklore.model.entity.UserBookProgressEntity;
 import org.booklore.model.entity.BookEntity;
+import org.booklore.model.enums.ReadStatus;
 import org.booklore.repository.KoboDeletedBookProgressRepository;
 import org.booklore.repository.UserBookProgressRepository;
+import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.util.kobo.BookloreSyncTokenGenerator;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -16,9 +26,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.data.domain.Page;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -43,6 +60,8 @@ class KoboLibrarySyncServiceTest {
     @Mock
     private ObjectMapper objectMapper;
     @Mock
+    private AppSettingService appSettingService;
+    @Mock
     private KoboSettingsService koboSettingsService;
 
     @InjectMocks
@@ -54,6 +73,11 @@ class KoboLibrarySyncServiceTest {
     void setUp() {
         testSettings = new KoboSyncSettings();
         when(koboSettingsService.getCurrentUserSettings()).thenReturn(testSettings);
+    }
+
+    @AfterEach
+    void tearDown() {
+        RequestContextHolder.resetRequestAttributes();
     }
 
     @Nested
@@ -185,6 +209,86 @@ class KoboLibrarySyncServiceTest {
             progress.setKoboProgressReceivedTime(Instant.now());
 
             assertFalse(needsProgressSyncWebReader(progress));
+        }
+    }
+
+    @Nested
+    @DisplayName("Reading State Sent-Time Updates")
+    class ReadingStateSentTimeUpdates {
+
+        @Test
+        @DisplayName("Should acknowledge observed progress and status versions via targeted repository updates instead of saveAll")
+        void syncLibrary_updatesSentTimesWithoutFullEntitySaveAll() {
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+            KoboLibrarySnapshotEntity currSnapshot = KoboLibrarySnapshotEntity.builder().id("snap-2").userId(1L).build();
+            KoboLibrarySnapshotEntity prevSnapshot = KoboLibrarySnapshotEntity.builder().id("snap-1").userId(1L).build();
+
+            BookloreSyncToken syncToken = new BookloreSyncToken();
+            syncToken.setLastSuccessfulSyncPointId("snap-1");
+
+            AppSettings appSettings = new AppSettings();
+            KoboSettings koboSettings = new KoboSettings();
+            koboSettings.setForwardToKoboStore(false);
+            appSettings.setKoboSettings(koboSettings);
+
+            Instant observedKoboTime = Instant.parse("2026-06-15T10:00:00Z");
+            Instant observedWebTime = Instant.parse("2026-06-15T10:02:00Z");
+            Instant observedStatusTime = Instant.parse("2026-06-15T10:01:00Z");
+
+            UserBookProgressEntity progressOnly = createProgress(101L);
+            progressOnly.setId(11L);
+            progressOnly.setKoboProgressReceivedTime(observedKoboTime);
+
+            UserBookProgressEntity webProgressNewer = createProgress(103L);
+            webProgressNewer.setId(33L);
+            webProgressNewer.setKoboProgressReceivedTime(observedKoboTime);
+            webProgressNewer.setEpubProgressPercent(72f);
+            webProgressNewer.setLastReadTime(observedWebTime);
+
+            UserBookProgressEntity statusOnly = createProgress(102L);
+            statusOnly.setId(22L);
+            statusOnly.setReadStatus(ReadStatus.READING);
+            statusOnly.setReadStatusModifiedTime(observedStatusTime);
+
+            when(tokenGenerator.fromRequestHeaders(any())).thenReturn(syncToken);
+            when(tokenGenerator.toBase64(any())).thenReturn("encoded-token");
+            when(koboLibrarySnapshotService.findByIdAndUserId(null, 1L)).thenReturn(Optional.empty());
+            when(koboLibrarySnapshotService.create(1L)).thenReturn(currSnapshot);
+            when(koboLibrarySnapshotService.findByIdAndUserId("snap-1", 1L)).thenReturn(Optional.of(prevSnapshot));
+            when(koboLibrarySnapshotService.getNewlyAddedBooks(any(), any(), any(), eq(1L))).thenReturn(Page.empty());
+            when(koboLibrarySnapshotService.getChangedBooks(any(), any(), any())).thenReturn(Page.empty());
+            when(koboLibrarySnapshotService.getRemovedBooks(any(), any(), eq(1L), any())).thenReturn(Page.empty());
+            when(entitlementService.generateNewEntitlements(any(), any())).thenReturn(List.of());
+            when(entitlementService.generateChangedEntitlements(any(), any(), anyBoolean())).thenReturn(List.of());
+            when(entitlementService.generateTags()).thenReturn(List.of());
+            when(appSettingService.getAppSettings()).thenReturn(appSettings);
+
+            List<UserBookProgressEntity> needingSync = List.of(progressOnly, webProgressNewer, statusOnly);
+            when(userBookProgressRepository.findAllBooksNeedingKoboSync(1L, "snap-2")).thenReturn(needingSync);
+            when(entitlementService.generateChangedReadingStates(needingSync)).thenReturn(
+                    List.of(
+                            ChangedReadingState.builder().build(),
+                            ChangedReadingState.builder().build(),
+                            ChangedReadingState.builder().build()));
+
+            ResponseEntity<List<Entitlement>> response = service.syncLibrary(user, "kobo-token");
+
+            assertEquals(200, response.getStatusCode().value());
+            assertNotNull(response.getBody());
+            assertEquals(3, response.getBody().size());
+
+            verify(userBookProgressRepository, never()).saveAll(any());
+
+            verify(userBookProgressRepository).updateKoboProgressSentTime(11L, observedKoboTime);
+            verify(userBookProgressRepository).updateKoboProgressSentTime(33L, observedWebTime);
+            verify(userBookProgressRepository, never()).updateKoboProgressSentTime(eq(22L), any());
+
+            verify(userBookProgressRepository).updateKoboStatusSentTime(
+                    eq(22L), eq(ReadStatus.READING), eq(observedStatusTime), any(Instant.class));
+            verify(userBookProgressRepository, never()).updateKoboStatusSentTime(eq(11L), any(), any(), any());
+            verify(userBookProgressRepository, never()).updateKoboStatusSentTime(eq(33L), any(), any(), any());
         }
     }
 

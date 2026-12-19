@@ -954,5 +954,125 @@ class KoboEntitlementServiceTest {
             assertEquals(70, result.getFirst().getChangedReadingState().getReadingState()
                     .getCurrentBookmark().getProgressPercent());
         }
+
+        @Test
+        @DisplayName("Should preserve Kobo progress timestamp instead of stamping envelope with current time")
+        void generateChangedReadingStates_preservesKoboProgressTimestamp() {
+            Instant addedOn = Instant.parse("2025-01-01T00:00:00Z");
+            Instant koboReceived = Instant.parse("2025-06-15T10:06:00Z");
+
+            BookEntity book = createEpubBookEntity(1L);
+            book.setAddedOn(addedOn);
+
+            UserBookProgressEntity progress = new UserBookProgressEntity();
+            progress.setBook(book);
+            progress.setKoboProgressPercent(66f);
+            progress.setKoboProgressReceivedTime(koboReceived);
+            progress.setLastReadTime(koboReceived);
+            progress.setReadStatus(ReadStatus.READING);
+
+            String expectedTimestamp = "2025-06-15T10:06:00.0000000Z";
+            KoboReadingState.CurrentBookmark bookmark = KoboReadingState.CurrentBookmark.builder()
+                    .progressPercent(66)
+                    .lastModified(expectedTimestamp)
+                    .build();
+            when(readingStateBuilder.buildBookmarkFromProgress(eq(progress), isNull(), any(OffsetDateTime.class), anyMap()))
+                    .thenReturn(bookmark);
+            when(readingStateBuilder.buildStatusInfoFromProgress(eq(progress), anyString()))
+                    .thenAnswer(inv -> KoboReadingState.StatusInfo.builder()
+                            .status(KoboReadStatus.READING)
+                            .lastModified(inv.getArgument(1))
+                            .timesStartedReading(1)
+                            .build());
+
+            List<ChangedReadingState> result = koboEntitlementService.generateChangedReadingStates(List.of(progress));
+
+            assertEquals(1, result.size());
+            KoboReadingState state = result.getFirst().getChangedReadingState().getReadingState();
+            assertEquals("2025-01-01T00:00:00.0000000Z", state.getCreated());
+            assertEquals(expectedTimestamp, state.getLastModified());
+            assertEquals(expectedTimestamp, state.getPriorityTimestamp());
+            assertEquals(expectedTimestamp, state.getStatusInfo().getLastModified());
+            assertEquals(expectedTimestamp, state.getStatistics().getLastModified());
+            assertEquals(expectedTimestamp, state.getCurrentBookmark().getLastModified());
+        }
+
+        @Test
+        @DisplayName("Should use newer readStatusModifiedTime for status and envelope while keeping bookmark and statistics timestamps")
+        void generateChangedReadingStates_usesNewerReadStatusModifiedTime() {
+            Instant koboReceived = Instant.parse("2025-06-15T10:06:00Z");
+            Instant statusModified = Instant.parse("2025-06-16T08:00:00Z");
+
+            BookEntity book = createEpubBookEntity(1L);
+            book.setAddedOn(Instant.parse("2025-01-01T00:00:00Z"));
+
+            UserBookProgressEntity progress = new UserBookProgressEntity();
+            progress.setBook(book);
+            progress.setKoboProgressPercent(66f);
+            progress.setKoboProgressReceivedTime(koboReceived);
+            progress.setReadStatus(ReadStatus.READ);
+            progress.setReadStatusModifiedTime(statusModified);
+
+            String expectedKoboTimestamp = "2025-06-15T10:06:00.0000000Z";
+            String expectedStatusTimestamp = "2025-06-16T08:00:00.0000000Z";
+            KoboReadingState.CurrentBookmark bookmark = KoboReadingState.CurrentBookmark.builder()
+                    .progressPercent(66)
+                    .lastModified(expectedKoboTimestamp)
+                    .build();
+            when(readingStateBuilder.buildBookmarkFromProgress(eq(progress), isNull(), any(OffsetDateTime.class), anyMap()))
+                    .thenReturn(bookmark);
+            when(readingStateBuilder.buildStatusInfoFromProgress(eq(progress), anyString()))
+                    .thenAnswer(inv -> KoboReadingState.StatusInfo.builder()
+                            .status(KoboReadStatus.FINISHED)
+                            .lastModified(inv.getArgument(1))
+                            .timesStartedReading(1)
+                            .build());
+
+            List<ChangedReadingState> result = koboEntitlementService.generateChangedReadingStates(List.of(progress));
+
+            assertEquals(1, result.size());
+            KoboReadingState state = result.getFirst().getChangedReadingState().getReadingState();
+            assertEquals(expectedStatusTimestamp, state.getLastModified());
+            assertEquals(expectedStatusTimestamp, state.getPriorityTimestamp());
+            assertEquals(expectedStatusTimestamp, state.getStatusInfo().getLastModified());
+            assertEquals(expectedKoboTimestamp, state.getStatistics().getLastModified());
+            assertEquals(expectedKoboTimestamp, state.getCurrentBookmark().getLastModified());
+        }
+
+        @Test
+        @DisplayName("Should use readStatusModifiedTime for status-only updates without progress")
+        void generateChangedReadingStates_statusOnlyUsesStatusModifiedTime() {
+            Instant statusModified = Instant.parse("2025-06-16T08:00:00Z");
+            OffsetDateTime expectedOffset = statusModified.atOffset(ZoneOffset.UTC);
+
+            BookEntity book = createEpubBookEntity(1L);
+            book.setAddedOn(Instant.parse("2025-01-01T00:00:00Z"));
+
+            UserBookProgressEntity progress = new UserBookProgressEntity();
+            progress.setBook(book);
+            progress.setReadStatus(ReadStatus.UNREAD);
+            progress.setReadStatusModifiedTime(statusModified);
+
+            String expectedStatusTimestamp = "2025-06-16T08:00:00.0000000Z";
+            KoboReadingState.CurrentBookmark emptyBookmark = KoboReadingState.CurrentBookmark.builder()
+                    .lastModified(expectedOffset.toString())
+                    .build();
+            when(readingStateBuilder.buildEmptyBookmark(expectedOffset)).thenReturn(emptyBookmark);
+            when(readingStateBuilder.buildStatusInfoFromProgress(eq(progress), anyString()))
+                    .thenAnswer(inv -> KoboReadingState.StatusInfo.builder()
+                            .status(KoboReadStatus.READY_TO_READ)
+                            .lastModified(inv.getArgument(1))
+                            .timesStartedReading(0)
+                            .build());
+
+            List<ChangedReadingState> result = koboEntitlementService.generateChangedReadingStates(List.of(progress));
+
+            assertEquals(1, result.size());
+            KoboReadingState state = result.getFirst().getChangedReadingState().getReadingState();
+            assertEquals(expectedStatusTimestamp, state.getLastModified());
+            assertEquals(expectedStatusTimestamp, state.getPriorityTimestamp());
+            assertEquals(expectedStatusTimestamp, state.getStatusInfo().getLastModified());
+            verify(readingStateBuilder).buildEmptyBookmark(expectedOffset);
+        }
     }
 }

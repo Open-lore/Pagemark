@@ -5,6 +5,7 @@ import jakarta.persistence.PersistenceContext;
 import org.booklore.BookloreApplication;
 import org.booklore.model.entity.*;
 import org.booklore.model.enums.BookFileType;
+import org.booklore.model.enums.ReadStatus;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.LibraryRepository;
 import org.booklore.repository.UserBookProgressRepository;
@@ -135,6 +136,102 @@ class HibernateRegressionTest {
             BookFileEntity primaryFile = book.getPrimaryBookFile();
             assertThat(primaryFile).isNotNull();
             assertThat(primaryFile.getCurrentHash()).isEqualTo("kobo-hash-" + fixture.bookId());
+        }
+
+        @Test
+        void updateKoboSentTimes_respectsObservedVersionsAndPreservesConcurrentEdits() {
+            KoboProgressFixture fixture = createKoboProgressFixture();
+            Instant t0 = Instant.parse("2026-06-15T10:00:00Z");
+            Instant t1 = Instant.parse("2026-06-15T10:05:00Z");
+
+            UserBookProgressEntity progress = userBookProgressRepository
+                    .findByUserIdAndBookId(fixture.userId(), fixture.bookId())
+                    .orElseThrow();
+            progress.setLastReadTime(t1);
+            progress.setReadStatus(ReadStatus.READ);
+            progress.setReadStatusModifiedTime(t1);
+            entityManager.flush();
+            entityManager.clear();
+
+            // Acknowledging an older observed progress version t0 advances the watermark to t0,
+            // leaving the newer t1 progress eligible for the next sync and ignoring equal/older watermarks.
+            int progressUpdated = userBookProgressRepository.updateKoboProgressSentTime(progress.getId(), t0);
+            int equalWatermark = userBookProgressRepository.updateKoboProgressSentTime(progress.getId(), t0);
+            int staleRegression = userBookProgressRepository.updateKoboProgressSentTime(
+                    progress.getId(), t0.minusSeconds(60));
+            // Status guard rejects both a status mismatch (READING @ t1) and a same-status older timestamp (READ @ t0).
+            int mismatchedStatusUpdated = userBookProgressRepository.updateKoboStatusSentTime(
+                    progress.getId(), ReadStatus.READING, t1, t1.plusSeconds(10));
+            int staleTimestampStatusUpdated = userBookProgressRepository.updateKoboStatusSentTime(
+                    progress.getId(), ReadStatus.READ, t0, t1.plusSeconds(10));
+            entityManager.flush();
+            entityManager.clear();
+
+            assertThat(progressUpdated).isEqualTo(1);
+            assertThat(equalWatermark).isEqualTo(0);
+            assertThat(staleRegression).isEqualTo(0);
+            assertThat(mismatchedStatusUpdated).isEqualTo(0);
+            assertThat(staleTimestampStatusUpdated).isEqualTo(0);
+
+            UserBookProgressEntity afterStaleAck = userBookProgressRepository
+                    .findByUserIdAndBookId(fixture.userId(), fixture.bookId())
+                    .orElseThrow();
+            assertThat(afterStaleAck.getKoboProgressSentTime()).isEqualTo(t0);
+            assertThat(afterStaleAck.getKoboStatusSentTime()).isNull();
+            assertThat(afterStaleAck.getEpubProgressPercent()).isEqualTo(42f);
+            assertThat(afterStaleAck.getEpubProgress()).isEqualTo("epubcfi(/6/2!/4/2/2:1)");
+            assertThat(userBookProgressRepository.findAllBooksNeedingKoboSync(fixture.userId(), fixture.snapshotId()))
+                    .hasSize(1);
+
+            // Acknowledging the current observed versions (progress @ t1, READ @ t1) marks both as synced.
+            Instant statusSent = t1.plusSeconds(15);
+            int currentProgressUpdated = userBookProgressRepository.updateKoboProgressSentTime(progress.getId(), t1);
+            int currentStatusUpdated = userBookProgressRepository.updateKoboStatusSentTime(
+                    progress.getId(), ReadStatus.READ, t1, statusSent);
+            entityManager.flush();
+            entityManager.clear();
+
+            assertThat(currentProgressUpdated).isEqualTo(1);
+            assertThat(currentStatusUpdated).isEqualTo(1);
+
+            UserBookProgressEntity reloaded = userBookProgressRepository
+                    .findByUserIdAndBookId(fixture.userId(), fixture.bookId())
+                    .orElseThrow();
+            assertThat(reloaded.getKoboProgressSentTime()).isEqualTo(t1);
+            assertThat(reloaded.getKoboStatusSentTime()).isEqualTo(statusSent);
+            assertThat(userBookProgressRepository.findAllBooksNeedingKoboSync(fixture.userId(), fixture.snapshotId()))
+                    .isEmpty();
+        }
+
+        @Test
+        void updateKoboStatusSentTime_acknowledgesNullReadStatus() {
+            KoboProgressFixture fixture = createKoboProgressFixture();
+            Instant resetTime = Instant.parse("2026-06-15T10:10:00Z");
+            Instant statusSent = resetTime.plusSeconds(10);
+
+            UserBookProgressEntity progress = userBookProgressRepository
+                    .findByUserIdAndBookId(fixture.userId(), fixture.bookId())
+                    .orElseThrow();
+            progress.setReadStatus(null);
+            progress.setReadStatusModifiedTime(resetTime);
+            entityManager.flush();
+            entityManager.clear();
+
+            int nonNullMismatch = userBookProgressRepository.updateKoboStatusSentTime(
+                    progress.getId(), ReadStatus.UNREAD, resetTime, statusSent);
+            int nullStatusUpdated = userBookProgressRepository.updateKoboStatusSentTime(
+                    progress.getId(), null, resetTime, statusSent);
+            entityManager.flush();
+            entityManager.clear();
+
+            assertThat(nonNullMismatch).isEqualTo(0);
+            assertThat(nullStatusUpdated).isEqualTo(1);
+
+            UserBookProgressEntity reloaded = userBookProgressRepository
+                    .findByUserIdAndBookId(fixture.userId(), fixture.bookId())
+                    .orElseThrow();
+            assertThat(reloaded.getReadStatus()).isNull();
+            assertThat(reloaded.getKoboStatusSentTime()).isEqualTo(statusSent);
         }
 
         private KoboProgressFixture createKoboProgressFixture() {

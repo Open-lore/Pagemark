@@ -187,19 +187,44 @@ public class KoboLibrarySyncService {
 
         List<ChangedReadingState> changedStates = entitlementService.generateChangedReadingStates(booksNeedingSync);
 
-        Instant sentTime = Instant.now();
+        Instant statusSentTime = Instant.now();
         for (UserBookProgressEntity progress : booksNeedingSync) {
+            if (progress.getId() == null) {
+                continue;
+            }
             if (needsStatusSync(progress)) {
-                progress.setKoboStatusSentTime(sentTime);
+                Instant observedStatusTime = progress.getReadStatusModifiedTime();
+                Instant effectiveStatusSentTime = statusSentTime.isBefore(observedStatusTime)
+                        ? observedStatusTime
+                        : statusSentTime;
+                userBookProgressRepository.updateKoboStatusSentTime(
+                        progress.getId(),
+                        progress.getReadStatus(),
+                        observedStatusTime,
+                        effectiveStatusSentTime);
             }
             if (needsProgressSync(progress)) {
-                progress.setKoboProgressSentTime(sentTime);
+                Instant observedProgressTime = resolveObservedProgressTime(progress);
+                if (observedProgressTime != null) {
+                    userBookProgressRepository.updateKoboProgressSentTime(progress.getId(), observedProgressTime);
+                }
             }
         }
-        userBookProgressRepository.saveAll(booksNeedingSync);
 
         log.info("Synced {} reading states to Kobo", changedStates.size());
         return changedStates;
+    }
+
+    private Instant resolveObservedProgressTime(UserBookProgressEntity progress) {
+        Instant receivedTime = progress.getKoboProgressReceivedTime();
+        Instant webReadTime = progress.getEpubProgressPercent() != null ? progress.getLastReadTime() : null;
+        if (receivedTime == null) {
+            return webReadTime;
+        }
+        if (webReadTime == null) {
+            return receivedTime;
+        }
+        return receivedTime.isAfter(webReadTime) ? receivedTime : webReadTime;
     }
 
     private boolean needsStatusSync(UserBookProgressEntity progress) {
