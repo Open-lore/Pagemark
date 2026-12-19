@@ -64,6 +64,7 @@
 
 .section-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.875rem;
@@ -71,8 +72,9 @@
 
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.4375rem;
-    flex-shrink: 0;
+    max-width: 100%;
   }
 }
 
@@ -89,7 +91,7 @@
 }
 
 .search-input {
-  flex: 1;
+  flex: 1 1 12rem;
   max-width: 400px;
 }
 
