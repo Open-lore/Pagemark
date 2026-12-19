@@ -60,6 +60,7 @@ class BookUpdateServiceTest {
         BookEntity book = new BookEntity();
         book.setId(bookId);
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setBook(book);
         primaryFile.setBookType(BookFileType.PDF);
         book.setBookFiles(Set.of(primaryFile));
@@ -90,6 +91,7 @@ class BookUpdateServiceTest {
         BookEntity book = new BookEntity();
         book.setId(bookId);
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setBook(book);
         primaryFile.setBookType(BookFileType.EPUB);
         book.setBookFiles(Set.of(primaryFile));
@@ -140,6 +142,7 @@ class BookUpdateServiceTest {
         BookEntity book = new BookEntity();
         book.setId(bookId);
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setBook(book);
         primaryFile.setBookType(null);
         book.setBookFiles(Set.of(primaryFile));
@@ -265,6 +268,7 @@ class BookUpdateServiceTest {
         bookEntity1.setId(1L);
         bookEntity1.setShelves(new HashSet<>());
         BookFileEntity bookFileEntity1 = new BookFileEntity();
+        bookFileEntity1.setBookFormat(true);
         bookFileEntity1.setBook(bookEntity1);
         bookFileEntity1.setFileSubPath("sub1");
         bookFileEntity1.setFileName("file1.pdf");
@@ -274,6 +278,7 @@ class BookUpdateServiceTest {
         bookEntity2.setId(2L);
         bookEntity2.setShelves(new HashSet<>());
         BookFileEntity bookFileEntity2 = new BookFileEntity();
+        bookFileEntity2.setBookFormat(true);
         bookFileEntity2.setBook(bookEntity2);
         bookFileEntity2.setFileSubPath("sub2");
         bookFileEntity2.setFileName("file2.pdf");
