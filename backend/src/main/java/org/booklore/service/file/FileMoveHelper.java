@@ -158,22 +158,33 @@ public class FileMoveHelper {
         return pattern;
     }
 
-    public Path generateNewFilePath(BookEntity book, LibraryPathEntity libraryPathEntity, String pattern) {
+    private Path resolveWithin(Path parentPath, String relativePath) throws IOException {
+        Path normalizedParent = parentPath.toAbsolutePath().normalize();
+        Path normalizedPath = parentPath.resolve(relativePath).toAbsolutePath().normalize();
+
+        if (!normalizedPath.startsWith(normalizedParent)) {
+            throw new IOException("Invalid file path: not within parent");
+        }
+
+        return normalizedPath;
+    }
+
+    public Path generateNewFilePath(BookEntity book, LibraryPathEntity libraryPathEntity, String pattern) throws IOException{
         String newRelativePathStr = PathPatternResolver.resolvePattern(book, pattern);
         if (newRelativePathStr.startsWith("/") || newRelativePathStr.startsWith("\\")) {
             newRelativePathStr = newRelativePathStr.substring(1);
         }
-        String path = libraryPathEntity.getPath();
-        return Paths.get(path, newRelativePathStr);
+        Path libraryPath = Paths.get(libraryPathEntity.getPath());
+        return resolveWithin(libraryPath, newRelativePathStr);
     }
 
-    public Path generateNewFilePath(BookEntity book, BookFileEntity bookFile, LibraryPathEntity libraryPathEntity, String pattern) {
+    public Path generateNewFilePath(BookEntity book, BookFileEntity bookFile, LibraryPathEntity libraryPathEntity, String pattern) throws IOException {
         String newRelativePathStr = PathPatternResolver.resolvePattern(book, bookFile, pattern, bookFile.isFolderBased());
         if (newRelativePathStr.startsWith("/") || newRelativePathStr.startsWith("\\")) {
             newRelativePathStr = newRelativePathStr.substring(1);
         }
-        String path = libraryPathEntity.getPath();
-        return Paths.get(path, newRelativePathStr);
+        Path libraryPath = Paths.get(libraryPathEntity.getPath());
+        return resolveWithin(libraryPath, newRelativePathStr);
     }
 
     public void deleteEmptyParentDirsUpToLibraryFolders(Path currentDir, Set<Path> libraryRoots) {
