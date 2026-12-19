@@ -649,6 +649,22 @@
   overflow-wrap: break-word;
 }
 
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  gap: 0.875rem;
+  padding: 1.75rem;
+}
+
+.loading-text {
+  color: var(--color-primary);
+  font-size: var(--app-text-base);
+  font-weight: 500;
+}
+
 ::ng-deep p-togglebutton.my-visibility-toggle span[data-pc-section="label"] {
   display: none;
   padding: 0 !important;

@@ -21,6 +21,7 @@ import {Router} from '@angular/router';
 import {Menu} from '@openng/optimus-ui/menu';
 import {ResetProgressType, ResetProgressTypes} from '../../../../../shared/constants/reset-progress-type';
 import {DatePicker} from '@openng/optimus-ui/datepicker';
+import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {TieredMenu} from '@openng/optimus-ui/tieredmenu';
 import {BookDialogHelperService} from '../../../../book/service/book-dialog-helper.service';
 import {LibraryService} from '../../../../book/service/library.service';
@@ -74,7 +75,7 @@ const PAGE_COUNT_RANGES = [
   standalone: true,
   templateUrl: './metadata-viewer.component.html',
   styleUrl: './metadata-viewer.component.scss',
-  imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
+  imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
 })
 export class MetadataViewerComponent {
   private readonly bookService = inject(BookService);

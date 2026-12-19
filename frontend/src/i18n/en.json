@@ -2370,6 +2370,7 @@
       "personalRating": "Personal Rating",
       "ratingTooltip": "★ {{rating}} | {{reviews}} reviews",
       "ratingTooltipNoReviews": "★ {{rating}}",
+      "loadingBookDetails": "Loading book details...",
       "menuStreamingReader": "Streaming Reader",
       "menuStandardReader": "Standard Reader",
       "menuShelf": "Shelf",
@@ -3264,6 +3265,7 @@
       "showMoreCount": "Show {{count}} more",
       "noBooksFound": "No books found for this series.",
       "booksInSeries": "Books in Series",
+      "loadingSeriesDetails": "Loading series details...",
       "completionOwned": "You own {{ owned }} of {{ total }} books",
       "missingBooks": "Missing: #{{ numbers }}",
       "nextUp": "Next Up",
@@ -4689,6 +4691,7 @@
     },
     "detail": {
       "quickMatchTooltip": "Quick Match",
+      "loading": "Loading author details...",
       "booksTab": "Author Details",
       "editTab": "Edit Details",
       "matchTab": "Search Author",

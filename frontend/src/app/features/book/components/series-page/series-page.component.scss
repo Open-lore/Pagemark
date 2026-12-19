@@ -690,3 +690,12 @@ $list-action-btn-colors: (
   padding: 1.75rem;
   color: var(--color-text-secondary);
 }
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  gap: 0.875rem;
+}

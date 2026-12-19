@@ -851,4 +851,9 @@
       </ng-template>
     </p-dialog>
   </div>
+} @else {
+  <div class="loading-state" *transloco="let t; prefix: 'metadata.viewer'">
+    <p-progressSpinner strokeWidth="4" fill="transparent" animationDuration=".8s" />
+    <p class="loading-text">{{ t('loadingBookDetails') }}</p>
+  </div>
 }

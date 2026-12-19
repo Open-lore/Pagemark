@@ -108,3 +108,12 @@
   margin-bottom: 0.875rem;
   color: var(--color-text);
 }
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  gap: 0.875rem;
+}

@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Button } from '@openng/optimus-ui/button';
+import { ProgressSpinner } from '@openng/optimus-ui/progressspinner';
 import { Tag } from '@openng/optimus-ui/tag';
 import { translateSignal, TranslocoDirective } from '@jsverse/transloco';
 import { LucidePencil, LucideSearch, LucideUser } from '@lucide/angular';
@@ -34,6 +35,7 @@ import { injectQueryTab } from '../../../../shared/ui/tabs/query-tab';
     AppTabPanelDirective,
     AppTabContentDirective,
     Button,
+    ProgressSpinner,
     Tag,
     TranslocoDirective,
     Tooltip,

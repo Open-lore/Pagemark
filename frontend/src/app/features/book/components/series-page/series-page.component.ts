@@ -1,4 +1,5 @@
 import {FormsModule} from "@angular/forms";
+import {ProgressSpinner} from "@openng/optimus-ui/progressspinner";
 import {ActivatedRoute, Router} from "@angular/router";
 import {toSignal} from '@angular/core/rxjs-interop';
 import {DecimalPipe, KeyValuePipe} from "@angular/common";
@@ -74,6 +75,7 @@ interface SeriesStats {
     KeyValuePipe,
     FormsModule,
     ProgressBar,
+    ProgressSpinner,
     AppPageHeaderComponent,
     AppTabsDirective,
     AppTabPanelDirective,

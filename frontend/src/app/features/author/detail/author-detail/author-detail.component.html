@@ -2,6 +2,13 @@
 <div appTabs class="app-page app-page-fill">
   <app-page-header [pageHeader]="pageHeader()" titleInTrail (tabChange)="tab.select($event)" />
 
+  @if (authorQuery.isPending()) {
+    <div class="loading-state">
+      <p-progressSpinner strokeWidth="4" fill="transparent" animationDuration=".8s" />
+      <p style="color: var(--primary-color);">{{ t('loading') }}</p>
+    </div>
+  }
+
   <div appTabPanel="books" class="pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-8">
       <ng-template appTabContent>
         @if (authorQuery.data(); as author) {

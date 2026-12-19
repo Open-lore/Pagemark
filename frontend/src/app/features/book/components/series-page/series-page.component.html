@@ -2,6 +2,15 @@
 <div appTabs class="app-page">
   <app-page-header [pageHeader]="pageHeader()" titleInTrail (tabChange)="tab.select($event)" />
 
+  @if (isBooksLoading()) {
+    <div class="loading-state">
+      <p-progressSpinner strokeWidth="4" fill="transparent" animationDuration=".8s" />
+      <p style="color: var(--primary-color);">
+        {{ t('loadingSeriesDetails') }}
+      </p>
+    </div>
+  }
+
   @let books = filteredBooks();
   <div appTabPanel="view">
       <ng-template appTabContent>
