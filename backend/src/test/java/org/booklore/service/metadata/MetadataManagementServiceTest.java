@@ -68,9 +68,9 @@ class MetadataManagementServiceTest {
         AuthorEntity oldAuthor = AuthorEntity.builder().id(1L).name("Old Author").build();
         AuthorEntity targetAuthor = AuthorEntity.builder().id(2L).name("Target Author").build();
 
-        when(authorRepository.findByNameIgnoreCase("Target Author")).thenReturn(Optional.of(targetAuthor));
+        when(authorRepository.findByName("Target Author")).thenReturn(Optional.of(targetAuthor));
         when(authorRepository.save(targetAuthor)).thenReturn(targetAuthor);
-        when(authorRepository.findByNameIgnoreCase("Old Author")).thenReturn(Optional.of(oldAuthor));
+        when(authorRepository.findByName("Old Author")).thenReturn(Optional.of(oldAuthor));
 
         List<AuthorEntity> authors = new ArrayList<>(List.of(oldAuthor));
         BookMetadataEntity metadata = BookMetadataEntity.builder().authors(authors).build();
@@ -89,9 +89,9 @@ class MetadataManagementServiceTest {
         AuthorEntity oldAuthor = AuthorEntity.builder().id(1L).name("Old").build();
         AuthorEntity newAuthor = AuthorEntity.builder().id(3L).name("New Author").build();
 
-        when(authorRepository.findByNameIgnoreCase("New Author")).thenReturn(Optional.empty());
+        when(authorRepository.findByName("New Author")).thenReturn(Optional.empty());
         when(authorRepository.save(any(AuthorEntity.class))).thenReturn(newAuthor);
-        when(authorRepository.findByNameIgnoreCase("Old")).thenReturn(Optional.of(oldAuthor));
+        when(authorRepository.findByName("Old")).thenReturn(Optional.of(oldAuthor));
 
         List<AuthorEntity> authors = new ArrayList<>(List.of(oldAuthor));
         BookMetadataEntity metadata = BookMetadataEntity.builder().authors(authors).build();
@@ -107,9 +107,9 @@ class MetadataManagementServiceTest {
         CategoryEntity oldCat = CategoryEntity.builder().id(1L).name("Old Cat").build();
         CategoryEntity targetCat = CategoryEntity.builder().id(2L).name("Target Cat").build();
 
-        when(categoryRepository.findByNameIgnoreCase("Target Cat")).thenReturn(Optional.of(targetCat));
+        when(categoryRepository.findByName("Target Cat")).thenReturn(Optional.of(targetCat));
         when(categoryRepository.save(targetCat)).thenReturn(targetCat);
-        when(categoryRepository.findByNameIgnoreCase("Old Cat")).thenReturn(Optional.of(oldCat));
+        when(categoryRepository.findByName("Old Cat")).thenReturn(Optional.of(oldCat));
 
         Set<CategoryEntity> categories = new HashSet<>(List.of(oldCat));
         BookMetadataEntity metadata = BookMetadataEntity.builder().categories(categories).build();
@@ -126,9 +126,9 @@ class MetadataManagementServiceTest {
         MoodEntity oldMood = MoodEntity.builder().id(1L).name("Old Mood").build();
         MoodEntity targetMood = MoodEntity.builder().id(2L).name("Target Mood").build();
 
-        when(moodRepository.findByNameIgnoreCase("Target Mood")).thenReturn(Optional.of(targetMood));
+        when(moodRepository.findByName("Target Mood")).thenReturn(Optional.of(targetMood));
         when(moodRepository.save(targetMood)).thenReturn(targetMood);
-        when(moodRepository.findByNameIgnoreCase("Old Mood")).thenReturn(Optional.of(oldMood));
+        when(moodRepository.findByName("Old Mood")).thenReturn(Optional.of(oldMood));
 
         Set<MoodEntity> moods = new HashSet<>(List.of(oldMood));
         BookMetadataEntity metadata = BookMetadataEntity.builder().moods(moods).build();
@@ -145,9 +145,9 @@ class MetadataManagementServiceTest {
         TagEntity oldTag = TagEntity.builder().id(1L).name("Old Tag").build();
         TagEntity targetTag = TagEntity.builder().id(2L).name("Target Tag").build();
 
-        when(tagRepository.findByNameIgnoreCase("Target Tag")).thenReturn(Optional.of(targetTag));
+        when(tagRepository.findByName("Target Tag")).thenReturn(Optional.of(targetTag));
         when(tagRepository.save(targetTag)).thenReturn(targetTag);
-        when(tagRepository.findByNameIgnoreCase("Old Tag")).thenReturn(Optional.of(oldTag));
+        when(tagRepository.findByName("Old Tag")).thenReturn(Optional.of(oldTag));
 
         Set<TagEntity> tags = new HashSet<>(List.of(oldTag));
         BookMetadataEntity metadata = BookMetadataEntity.builder().tags(tags).build();
@@ -162,7 +162,7 @@ class MetadataManagementServiceTest {
     @Test
     void consolidateSeries_updatesSeriesNameOnAllBooks() {
         BookMetadataEntity metadata = BookMetadataEntity.builder().seriesName("Old Series").build();
-        when(bookMetadataRepository.findAllBySeriesNameIgnoreCase("Old Series")).thenReturn(List.of(metadata));
+        when(bookMetadataRepository.findAllBySeriesName("Old Series")).thenReturn(List.of(metadata));
 
         service.consolidateMetadata(MergeMetadataType.series, List.of("New Series"), List.of("Old Series"));
 
@@ -181,7 +181,7 @@ class MetadataManagementServiceTest {
     @Test
     void consolidatePublishers_updatesPublisherOnAllBooks() {
         BookMetadataEntity metadata = BookMetadataEntity.builder().publisher("Old Pub").build();
-        when(bookMetadataRepository.findAllByPublisherIgnoreCase("Old Pub")).thenReturn(List.of(metadata));
+        when(bookMetadataRepository.findAllByPublisher("Old Pub")).thenReturn(List.of(metadata));
 
         service.consolidateMetadata(MergeMetadataType.publishers, List.of("New Pub"), List.of("Old Pub"));
 
@@ -217,9 +217,9 @@ class MetadataManagementServiceTest {
         AuthorEntity oldAuthor = AuthorEntity.builder().id(1L).name("Old").build();
         AuthorEntity targetAuthor = AuthorEntity.builder().id(2L).name("Target").build();
 
-        when(authorRepository.findByNameIgnoreCase("Target")).thenReturn(Optional.of(targetAuthor));
+        when(authorRepository.findByName("Target")).thenReturn(Optional.of(targetAuthor));
         when(authorRepository.save(targetAuthor)).thenReturn(targetAuthor);
-        when(authorRepository.findByNameIgnoreCase("Old")).thenReturn(Optional.of(oldAuthor));
+        when(authorRepository.findByName("Old")).thenReturn(Optional.of(oldAuthor));
 
         Path tempDir = Files.createTempDirectory("test-metadata-");
         Path subDir = tempDir.resolve("sub");
@@ -278,9 +278,9 @@ class MetadataManagementServiceTest {
         AuthorEntity oldAuthor = AuthorEntity.builder().id(1L).name("Old").build();
         AuthorEntity targetAuthor = AuthorEntity.builder().id(2L).name("Target").build();
 
-        when(authorRepository.findByNameIgnoreCase("Target")).thenReturn(Optional.of(targetAuthor));
+        when(authorRepository.findByName("Target")).thenReturn(Optional.of(targetAuthor));
         when(authorRepository.save(targetAuthor)).thenReturn(targetAuthor);
-        when(authorRepository.findByNameIgnoreCase("Old")).thenReturn(Optional.of(oldAuthor));
+        when(authorRepository.findByName("Old")).thenReturn(Optional.of(oldAuthor));
 
         Path tempDir = Files.createTempDirectory("test-metadata-move-");
         Path subDir = tempDir.resolve("sub");
@@ -342,7 +342,7 @@ class MetadataManagementServiceTest {
     @Test
     void deleteCategories_removesFromBooksAndDeletesEntity() {
         CategoryEntity category = CategoryEntity.builder().id(1L).name("Cat1").build();
-        when(categoryRepository.findByNameIgnoreCase("Cat1")).thenReturn(Optional.of(category));
+        when(categoryRepository.findByName("Cat1")).thenReturn(Optional.of(category));
 
         Set<CategoryEntity> categories = new HashSet<>(List.of(category));
         BookMetadataEntity metadata = BookMetadataEntity.builder().categories(categories).build();
@@ -357,7 +357,7 @@ class MetadataManagementServiceTest {
     @Test
     void deleteMoods_removesFromBooksAndDeletesEntity() {
         MoodEntity mood = MoodEntity.builder().id(1L).name("Mood1").build();
-        when(moodRepository.findByNameIgnoreCase("Mood1")).thenReturn(Optional.of(mood));
+        when(moodRepository.findByName("Mood1")).thenReturn(Optional.of(mood));
 
         Set<MoodEntity> moods = new HashSet<>(List.of(mood));
         BookMetadataEntity metadata = BookMetadataEntity.builder().moods(moods).build();
@@ -372,7 +372,7 @@ class MetadataManagementServiceTest {
     @Test
     void deleteTags_removesFromBooksAndDeletesEntity() {
         TagEntity tag = TagEntity.builder().id(1L).name("Tag1").build();
-        when(tagRepository.findByNameIgnoreCase("Tag1")).thenReturn(Optional.of(tag));
+        when(tagRepository.findByName("Tag1")).thenReturn(Optional.of(tag));
 
         Set<TagEntity> tags = new HashSet<>(List.of(tag));
         BookMetadataEntity metadata = BookMetadataEntity.builder().tags(tags).build();
@@ -391,7 +391,7 @@ class MetadataManagementServiceTest {
                 .seriesNumber(1.0f)
                 .seriesTotal(3)
                 .build();
-        when(bookMetadataRepository.findAllBySeriesNameIgnoreCase("My Series")).thenReturn(List.of(metadata));
+        when(bookMetadataRepository.findAllBySeriesName("My Series")).thenReturn(List.of(metadata));
 
         service.deleteMetadata(MergeMetadataType.series, List.of("My Series"));
 
@@ -403,7 +403,7 @@ class MetadataManagementServiceTest {
     @Test
     void deletePublishers_clearsPublisherFromBooks() {
         BookMetadataEntity metadata = BookMetadataEntity.builder().publisher("Old Pub").build();
-        when(bookMetadataRepository.findAllByPublisherIgnoreCase("Old Pub")).thenReturn(List.of(metadata));
+        when(bookMetadataRepository.findAllByPublisher("Old Pub")).thenReturn(List.of(metadata));
 
         service.deleteMetadata(MergeMetadataType.publishers, List.of("Old Pub"));
 
@@ -422,7 +422,7 @@ class MetadataManagementServiceTest {
 
     @Test
     void deleteSeries_skipsWhenNoBooksFound() {
-        when(bookMetadataRepository.findAllBySeriesNameIgnoreCase("Missing")).thenReturn(List.of());
+        when(bookMetadataRepository.findAllBySeriesName("Missing")).thenReturn(List.of());
 
         service.deleteMetadata(MergeMetadataType.series, List.of("Missing"));
 
@@ -431,7 +431,7 @@ class MetadataManagementServiceTest {
 
     @Test
     void deletePublishers_skipsWhenNoBooksFound() {
-        when(bookMetadataRepository.findAllByPublisherIgnoreCase("Missing")).thenReturn(List.of());
+        when(bookMetadataRepository.findAllByPublisher("Missing")).thenReturn(List.of());
 
         service.deleteMetadata(MergeMetadataType.publishers, List.of("Missing"));
 
@@ -441,9 +441,9 @@ class MetadataManagementServiceTest {
     @Test
     void consolidateAuthors_skipsNonExistentMergeValues() {
         AuthorEntity targetAuthor = AuthorEntity.builder().id(2L).name("Target").build();
-        when(authorRepository.findByNameIgnoreCase("Target")).thenReturn(Optional.of(targetAuthor));
+        when(authorRepository.findByName("Target")).thenReturn(Optional.of(targetAuthor));
         when(authorRepository.save(targetAuthor)).thenReturn(targetAuthor);
-        when(authorRepository.findByNameIgnoreCase("NonExistent")).thenReturn(Optional.empty());
+        when(authorRepository.findByName("NonExistent")).thenReturn(Optional.empty());
 
         service.consolidateMetadata(MergeMetadataType.authors, List.of("Target"), List.of("NonExistent"));
 
@@ -454,7 +454,7 @@ class MetadataManagementServiceTest {
     @Test
     void writeMetadataToFile_skipsWhenBookIsNull() {
         BookMetadataEntity metadata = BookMetadataEntity.builder().book(null).build();
-        when(bookMetadataRepository.findAllBySeriesNameIgnoreCase("Old")).thenReturn(List.of(metadata));
+        when(bookMetadataRepository.findAllBySeriesName("Old")).thenReturn(List.of(metadata));
 
         service.consolidateMetadata(MergeMetadataType.series, List.of("New"), List.of("Old"));
 
@@ -477,7 +477,7 @@ class MetadataManagementServiceTest {
                 .build();
         book.setMetadata(metadata);
 
-        when(bookMetadataRepository.findAllBySeriesNameIgnoreCase("Old")).thenReturn(List.of(metadata));
+        when(bookMetadataRepository.findAllBySeriesName("Old")).thenReturn(List.of(metadata));
 
         service.consolidateMetadata(MergeMetadataType.series, List.of("New"), List.of("Old"));
 
@@ -512,7 +512,7 @@ class MetadataManagementServiceTest {
                 .build();
         book.setMetadata(metadata);
 
-        when(bookMetadataRepository.findAllBySeriesNameIgnoreCase("Old")).thenReturn(List.of(metadata));
+        when(bookMetadataRepository.findAllBySeriesName("Old")).thenReturn(List.of(metadata));
         when(metadataWriterFactory.getWriter(BookFileType.EPUB)).thenReturn(Optional.empty());
 
         service.consolidateMetadata(MergeMetadataType.series, List.of("New"), List.of("Old"));
@@ -537,9 +537,9 @@ class MetadataManagementServiceTest {
         AuthorEntity oldAuthor = AuthorEntity.builder().id(1L).name("Old").build();
         AuthorEntity targetAuthor = AuthorEntity.builder().id(2L).name("Target").build();
 
-        when(authorRepository.findByNameIgnoreCase("Target")).thenReturn(Optional.of(targetAuthor));
+        when(authorRepository.findByName("Target")).thenReturn(Optional.of(targetAuthor));
         when(authorRepository.save(targetAuthor)).thenReturn(targetAuthor);
-        when(authorRepository.findByNameIgnoreCase("Old")).thenReturn(Optional.of(oldAuthor));
+        when(authorRepository.findByName("Old")).thenReturn(Optional.of(oldAuthor));
 
         Path tempDir = Files.createTempDirectory("test-metadata-nomove-");
         Path subDir = tempDir.resolve("sub");
@@ -589,9 +589,9 @@ class MetadataManagementServiceTest {
         AuthorEntity oldAuthor = AuthorEntity.builder().id(1L).name("Old").build();
         AuthorEntity targetAuthor = AuthorEntity.builder().id(2L).name("Target").build();
 
-        when(authorRepository.findByNameIgnoreCase("Target")).thenReturn(Optional.of(targetAuthor));
+        when(authorRepository.findByName("Target")).thenReturn(Optional.of(targetAuthor));
         when(authorRepository.save(targetAuthor)).thenReturn(targetAuthor);
-        when(authorRepository.findByNameIgnoreCase("Old")).thenReturn(Optional.of(oldAuthor));
+        when(authorRepository.findByName("Old")).thenReturn(Optional.of(oldAuthor));
 
         BookFileEntity bookFile = BookFileEntity.builder()
                 .fileName("test.epub")
@@ -625,9 +625,9 @@ class MetadataManagementServiceTest {
         AuthorEntity oldAuthor = AuthorEntity.builder().id(1L).name("Old").build();
         AuthorEntity targetAuthor = AuthorEntity.builder().id(2L).name("Target").build();
 
-        when(authorRepository.findByNameIgnoreCase("Target")).thenReturn(Optional.of(targetAuthor));
+        when(authorRepository.findByName("Target")).thenReturn(Optional.of(targetAuthor));
         when(authorRepository.save(targetAuthor)).thenReturn(targetAuthor);
-        when(authorRepository.findByNameIgnoreCase("Old")).thenReturn(Optional.of(oldAuthor));
+        when(authorRepository.findByName("Old")).thenReturn(Optional.of(oldAuthor));
 
         BookEntity physicalBook = BookEntity.builder()
                 .id(1L)

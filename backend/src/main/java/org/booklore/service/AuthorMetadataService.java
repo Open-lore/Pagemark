@@ -313,7 +313,7 @@ public class AuthorMetadataService {
     }
 
     public AuthorDetails getAuthorByName(String name) {
-        AuthorEntity author = authorRepository.findByNameIgnoreCase(name)
+        AuthorEntity author = authorRepository.findByName(name)
                 .orElseThrow(() -> ApiError.AUTHOR_NOT_FOUND.createException(name));
         verifyAuthorAccess(author.getId());
         return toAuthorDetails(author);

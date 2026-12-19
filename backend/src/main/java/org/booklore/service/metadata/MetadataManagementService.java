@@ -118,7 +118,7 @@ public class MetadataManagementService {
 
     private void consolidateAuthors(List<String> targetValues, List<String> valuesToMerge, boolean moveFile) {
         List<AuthorEntity> targetAuthors = targetValues.stream()
-                .map(name -> authorRepository.findByNameIgnoreCase(name)
+                .map(name -> authorRepository.findByName(name)
                         .map(existing -> {
                             existing.setName(name);
                             return authorRepository.save(existing);
@@ -131,7 +131,7 @@ public class MetadataManagementService {
                 .toList();
 
         List<AuthorEntity> authorsToMerge = valuesToMerge.stream()
-                .map(authorRepository::findByNameIgnoreCase)
+                .map(authorRepository::findByName)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .toList();
@@ -156,7 +156,7 @@ public class MetadataManagementService {
 
     private void consolidateCategories(List<String> targetValues, List<String> valuesToMerge, boolean moveFile) {
         List<CategoryEntity> targetCategories = targetValues.stream()
-                .map(name -> categoryRepository.findByNameIgnoreCase(name)
+                .map(name -> categoryRepository.findByName(name)
                         .map(existing -> {
                             existing.setName(name);
                             return categoryRepository.save(existing);
@@ -169,7 +169,7 @@ public class MetadataManagementService {
                 .toList();
 
         List<CategoryEntity> categoriesToMerge = valuesToMerge.stream()
-                .map(categoryRepository::findByNameIgnoreCase)
+                .map(categoryRepository::findByName)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .toList();
@@ -193,7 +193,7 @@ public class MetadataManagementService {
 
     private void consolidateMoods(List<String> targetValues, List<String> valuesToMerge, boolean moveFile) {
         List<MoodEntity> targetMoods = targetValues.stream()
-                .map(name -> moodRepository.findByNameIgnoreCase(name)
+                .map(name -> moodRepository.findByName(name)
                         .map(existing -> {
                             existing.setName(name);
                             return moodRepository.save(existing);
@@ -206,7 +206,7 @@ public class MetadataManagementService {
                 .toList();
 
         List<MoodEntity> moodsToMerge = valuesToMerge.stream()
-                .map(moodRepository::findByNameIgnoreCase)
+                .map(moodRepository::findByName)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .toList();
@@ -231,7 +231,7 @@ public class MetadataManagementService {
 
     private void consolidateTags(List<String> targetValues, List<String> valuesToMerge, boolean moveFile) {
         List<TagEntity> targetTags = targetValues.stream()
-                .map(name -> tagRepository.findByNameIgnoreCase(name)
+                .map(name -> tagRepository.findByName(name)
                         .map(existing -> {
                             existing.setName(name);
                             return tagRepository.save(existing);
@@ -244,7 +244,7 @@ public class MetadataManagementService {
                 .toList();
 
         List<TagEntity> tagsToMerge = valuesToMerge.stream()
-                .map(tagRepository::findByNameIgnoreCase)
+                .map(tagRepository::findByName)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .toList();
@@ -274,7 +274,7 @@ public class MetadataManagementService {
         String targetSeriesName = targetValues.getFirst();
 
         for (String oldSeriesName : valuesToMerge) {
-            List<BookMetadataEntity> booksWithOldSeries = bookMetadataRepository.findAllBySeriesNameIgnoreCase(oldSeriesName);
+            List<BookMetadataEntity> booksWithOldSeries = bookMetadataRepository.findAllBySeriesName(oldSeriesName);
 
             for (BookMetadataEntity metadata : booksWithOldSeries) {
                 metadata.setSeriesName(targetSeriesName);
@@ -294,7 +294,7 @@ public class MetadataManagementService {
         String targetPublisher = targetValues.getFirst();
 
         for (String oldPublisher : valuesToMerge) {
-            List<BookMetadataEntity> booksWithOldPublisher = bookMetadataRepository.findAllByPublisherIgnoreCase(oldPublisher);
+            List<BookMetadataEntity> booksWithOldPublisher = bookMetadataRepository.findAllByPublisher(oldPublisher);
 
             for (BookMetadataEntity metadata : booksWithOldPublisher) {
                 metadata.setPublisher(targetPublisher);
@@ -368,7 +368,7 @@ public class MetadataManagementService {
 
     private void deleteCategories(List<String> valuesToDelete, boolean moveFile) {
         List<CategoryEntity> categoriesToDelete = valuesToDelete.stream()
-                .map(categoryRepository::findByNameIgnoreCase)
+                .map(categoryRepository::findByName)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .toList();
@@ -391,7 +391,7 @@ public class MetadataManagementService {
 
     private void deleteMoods(List<String> valuesToDelete, boolean moveFile) {
         List<MoodEntity> moodsToDelete = valuesToDelete.stream()
-                .map(moodRepository::findByNameIgnoreCase)
+                .map(moodRepository::findByName)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .toList();
@@ -414,7 +414,7 @@ public class MetadataManagementService {
 
     private void deleteTags(List<String> valuesToDelete, boolean moveFile) {
         List<TagEntity> tagsToDelete = valuesToDelete.stream()
-                .map(tagRepository::findByNameIgnoreCase)
+                .map(tagRepository::findByName)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .toList();
@@ -437,7 +437,7 @@ public class MetadataManagementService {
 
     private void deleteSeries(List<String> valuesToDelete, boolean moveFile) {
         for (String seriesName : valuesToDelete) {
-            List<BookMetadataEntity> booksWithSeries = bookMetadataRepository.findAllBySeriesNameIgnoreCase(seriesName);
+            List<BookMetadataEntity> booksWithSeries = bookMetadataRepository.findAllBySeriesName(seriesName);
 
             for (BookMetadataEntity metadata : booksWithSeries) {
                 metadata.setSeriesName(null);
@@ -456,7 +456,7 @@ public class MetadataManagementService {
 
     private void deletePublishers(List<String> valuesToDelete, boolean moveFile) {
         for (String publisher : valuesToDelete) {
-            List<BookMetadataEntity> booksWithPublisher = bookMetadataRepository.findAllByPublisherIgnoreCase(publisher);
+            List<BookMetadataEntity> booksWithPublisher = bookMetadataRepository.findAllByPublisher(publisher);
 
             for (BookMetadataEntity metadata : booksWithPublisher) {
                 metadata.setPublisher(null);

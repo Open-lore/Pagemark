@@ -2,6 +2,7 @@ package org.booklore.model.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.booklore.util.NameNormalizer;
 import org.hibernate.Hibernate;
 import org.hibernate.annotations.BatchSize;
 
@@ -22,13 +23,23 @@ public class MoodEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "name", nullable = false, unique = true)
+    @Column(name = "name", nullable = false)
     private String name;
+
+    @Setter(AccessLevel.NONE)
+    @Column(name = "normalized_name", nullable = false, unique = true, length = 512)
+    private String normalizedName;
 
     @ManyToMany(mappedBy = "moods", fetch = FetchType.LAZY)
     @BatchSize(size = 20)
     @Builder.Default
     private Set<BookMetadataEntity> bookMetadataEntityList = new HashSet<>();
+
+    @PrePersist
+    @PreUpdate
+    void computeNormalizedName() {
+        normalizedName = NameNormalizer.normalize(name);
+    }
 
     @Override
     public final boolean equals(Object o) {

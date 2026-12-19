@@ -1,6 +1,7 @@
 package org.booklore.repository;
 
 import org.booklore.model.entity.*;
+import org.booklore.util.NameNormalizer;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -33,9 +34,19 @@ public interface BookMetadataRepository extends JpaRepository<BookMetadataEntity
 
     List<BookMetadataEntity> findAllByTagsContaining(TagEntity tag);
 
-    List<BookMetadataEntity> findAllBySeriesNameIgnoreCase(String seriesName);
+    List<BookMetadataEntity> findAllByNormalizedSeriesName(String normalizedSeriesName);
 
-    List<BookMetadataEntity> findAllByPublisherIgnoreCase(String publisher);
+    default List<BookMetadataEntity> findAllBySeriesName(String seriesName) {
+        String normalized = NameNormalizer.normalizeOrNull(seriesName);
+        return normalized == null ? List.of() : findAllByNormalizedSeriesName(normalized);
+    }
+
+    List<BookMetadataEntity> findAllByNormalizedPublisher(String normalizedPublisher);
+
+    default List<BookMetadataEntity> findAllByPublisher(String publisher) {
+        String normalized = NameNormalizer.normalizeOrNull(publisher);
+        return normalized == null ? List.of() : findAllByNormalizedPublisher(normalized);
+    }
 
     List<BookMetadataEntity> findAllByLanguageIgnoreCase(String language);
 }

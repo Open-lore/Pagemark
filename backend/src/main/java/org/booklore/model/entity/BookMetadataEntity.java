@@ -1,6 +1,7 @@
 package org.booklore.model.entity;
 
 import org.booklore.util.BookUtils;
+import org.booklore.util.NameNormalizer;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
@@ -39,6 +40,10 @@ public class BookMetadataEntity {
     @Column(name = "publisher")
     private String publisher;
 
+    @Setter(AccessLevel.NONE)
+    @Column(name = "normalized_publisher", length = 2000)
+    private String normalizedPublisher;
+
     @Column(name = "published_date")
     private LocalDate publishedDate;
 
@@ -47,6 +52,10 @@ public class BookMetadataEntity {
 
     @Column(name = "series_name")
     private String seriesName;
+
+    @Setter(AccessLevel.NONE)
+    @Column(name = "normalized_series_name", length = 2000)
+    private String normalizedSeriesName;
 
     @Column(name = "series_number")
     private Float seriesNumber;
@@ -379,6 +388,12 @@ public class BookMetadataEntity {
 
     @PrePersist
     @PreUpdate
+    void computeDerivedFields() {
+        updateSearchText();
+        normalizedSeriesName = NameNormalizer.normalizeOrNull(seriesName);
+        normalizedPublisher = NameNormalizer.normalizeOrNull(publisher);
+    }
+
     public void updateSearchText() {
         trimStringFields();
         this.searchText = BookUtils.buildSearchText(this);

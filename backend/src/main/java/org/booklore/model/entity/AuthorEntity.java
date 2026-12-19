@@ -3,6 +3,7 @@ package org.booklore.model.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.booklore.util.AuthorSortName;
+import org.booklore.util.NameNormalizer;
 import org.hibernate.Hibernate;
 import org.hibernate.annotations.BatchSize;
 
@@ -25,6 +26,10 @@ public class AuthorEntity {
 
     @Column(name = "name")
     private String name;
+
+    @Setter(AccessLevel.NONE)
+    @Column(name = "normalized_name", unique = true, length = 512)
+    private String normalizedName;
 
     @Column(name = "sort_name", length = 255)
     private String sortName;
@@ -57,6 +62,11 @@ public class AuthorEntity {
 
     @PrePersist
     @PreUpdate
+    void computeDerivedNames() {
+        normalizedName = NameNormalizer.normalize(name);
+        computeSortName();
+    }
+
     public void computeSortName() {
         if (!sortNameLocked) {
             sortName = AuthorSortName.compute(name);
