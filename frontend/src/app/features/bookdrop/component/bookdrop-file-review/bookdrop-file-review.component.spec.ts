@@ -112,7 +112,7 @@ describe('BookdropFileReviewComponent', () => {
         {provide: UrlHelperService, useValue: {getBookdropCoverUrl: vi.fn((id: number) => `/covers/${id}`)}},
         {provide: ActivatedRoute, useValue: {queryParams: of({}), snapshot: {queryParams: {}}}},
         {provide: PageTitleService, useValue: {setPageTitle}},
-        {provide: TranslocoService, useValue: {translate}},
+        {provide: TranslocoService, useValue: {translate, selectTranslate: (key: string) => of(key)}},
       ],
     });
 
