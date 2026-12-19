@@ -1,6 +1,8 @@
 package org.booklore.util;
 
+import org.booklore.model.dto.Book;
 import org.booklore.model.dto.BookMetadata;
+import org.booklore.model.entity.AuthorEntity;
 import org.booklore.model.entity.BookFileEntity;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookMetadataEntity;
@@ -392,6 +394,54 @@ class PathPatternResolverTest {
         assertTrue(authorsBytes <= MAX_AUTHORS_BYTES, 
             String.format("Authors part should be truncated to <= %d bytes, got: %d", 
                 MAX_AUTHORS_BYTES, authorsBytes));
+    }
+
+    @Test
+    @DisplayName("Should prevent folder-based conflicts with reserved filesystem names like '..'")
+    void testResolvePattern_handlesFolderConflictsFilesystemNames() {
+        BookMetadataEntity metadata = BookMetadataEntity.builder()
+                .title("Example")
+                .authors(List.of(
+                        AuthorEntity.builder().name("..").build()
+                ))
+                .build();
+
+        BookFileEntity bookFileEntity = BookFileEntity.builder()
+                .folderBased(true)
+                .fileName("original")
+                .build();
+
+        BookEntity bookEntity = BookEntity.builder()
+                .metadata(metadata)
+                .build();
+
+        String actual = PathPatternResolver.resolvePattern(bookEntity, bookFileEntity, "{authors}/{title}", true);
+
+        assertEquals("/Example", actual);
+    }
+
+    @Test
+    @DisplayName("Should prevent file-based conflicts with reserved filesystem names like ..")
+    void testResolvePattern_handlesConflictsFilesystemNames() {
+        BookMetadataEntity metadata = BookMetadataEntity.builder()
+                .title("Example")
+                .authors(List.of(
+                        AuthorEntity.builder().name("..").build()
+                ))
+                .build();
+
+        BookFileEntity bookFileEntity = BookFileEntity.builder()
+                .folderBased(false)
+                .fileName("original")
+                .build();
+
+        BookEntity bookEntity = BookEntity.builder()
+                .metadata(metadata)
+                .build();
+
+        String actual = PathPatternResolver.resolvePattern(bookEntity, bookFileEntity, "{authors}/{title}", true);
+
+        assertEquals("/Example", actual);
     }
 
     @Test
